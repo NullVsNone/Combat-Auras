@@ -4,17 +4,21 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ## Unreleased
 
+### Changed
+
+- New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
+
 ### Added
 
 - **Message 1-3**: three sections that light a screen glow when a chat line matches your phrases (comma-separated, `*` wildcard), from the chat types you pick (game, NPC, public, private, friends, clan, Group Ironman, trade, broadcasts). Each has its own colour, duration, heartbeat pulse and visual style.
-- README: a Credits section for the plugins Combat Auras learned from.
+- README: a Credits section for the plugins Combat Auras learned from. Developer notes moved to CONTRIBUTING.md.
 - **Visual styles**: four new *Visual Style 1-4* sections, each with its own glow edges, intensity, edge depth,
   tint, motion and shower movement (start edge, travel distance, speed, opacity). Every reminder section has a
   *Visual style* setting (default: the shared look), so for example Low HP can glow on every edge while Thrall
   glows only at the top and bottom. When several styles show at once, each edge is drawn once by the strongest
   style using it, so mixing styles costs no extra drawing. Icon count and size stay shared.
-- Defaults: Style 1 is full-screen and urgent, Style 2 top-and-bottom and subtle, Style 3 left-and-right with
-  icons sweeping in from the left, Style 4 starts like the shared settings.
+- Defaults: Style 1 is full-screen and urgent, Style 2 top-and-bottom and subtle, Style 3 every edge with
+  icons sweeping in from the right, Style 4 starts like the shared settings.
 - Chambers of Xeric elder, twisted and kodai potions (all three strengths) as boost potions.
 - Thrall reminders need the Book of the Dead in the inventory or worn.
 - *Hunter meat heal ring* (Food): the delayed second heal shows as a small ring in the item's corner.

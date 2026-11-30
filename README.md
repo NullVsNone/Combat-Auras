@@ -2,6 +2,11 @@
 
 A RuneLite plugin that turns combat timers into auras: screen glows, icon showers and inventory highlights. It combines inventory/potion cooldown overlays, procedural health & status screen overlays, and combat spell recast/expiry reminders.
 
+## Installing
+
+Open RuneLite, go to the **Plugin Hub** (the plug icon in the sidebar), search for **Combat Auras** and install it.
+Settings are under the wrench icon; every section starts collapsed, with shared options at the top.
+
 ## Features
 
 - **Combat spell reminders**: Resurrect Thrall, Death Charge, Mark of Darkness, Ward of Arceuus, Shadow Veil, Corruption, Vengeance, Vengeance Other and Charge are tracked until they can be recast (the later of the buff ending and the recast cooldown), using the same game varbits and durations as RuneLite's Timers & Buffs. Cooldowns are drawn on the spellbook (Resource Pack aware), ready spells and the Magic tab glow, and reminders only appear for the spellbook you are on. Shadow Veil is reminded while pickpocketing (configurable) and Charge only while a god cape is worn.
@@ -17,12 +22,7 @@ A RuneLite plugin that turns combat timers into auras: screen glows, icon shower
 - **Combat detection**: combat starts from what you click (Attack, an attack spell) or hits you deal or take. Talking, trading, following, pickpocket stuns, utility spells such as Vengeance Other, and poison or venom ticks do not count.
 - **Glow edges**: choose any combination of top, bottom, left and right screen edges; corners blend only where two enabled edges meet, and a single edge runs cleanly through the corners.
 - **One look across every system**: a single *Motion strength* drives every animation (screen pulses, the low-HP heartbeat, shower sway, and pulsing, breathing or sweeping icon glows; 0% holds them steady). *Item & spellbook glow strength* (25 to 200%) brightens or dims glows on inventory items, spell icons, the Magic tab and the spec orb, and *Icon opacity* (default 66%) sets how solid showering icons are. Every icon aura (spell icons, the Magic tab, the spec orb, prayer restores) can pulse or stay steady. Every lasting screen glow can use Low Health's heartbeat pulse, and everything new fades in over one game tick (600 ms) instead of popping in.
-- **Lightweight rendering**: cached vignette paints, nothing drawn while idle, settings read from an immutable snapshot (rebuilt only when settings change) instead of per frame, and one cached classification per item id.
-
-## Installing
-
-Open RuneLite, go to the **Plugin Hub** (the plug icon in the sidebar), search for **Combat Auras** and install it.
-Settings are under the wrench icon; every section starts collapsed, with shared options at the top.
+- **Lightweight**: nothing is drawn while idle, and the plugin makes no network requests.
 
 ## Known limitations
 
@@ -50,24 +50,6 @@ Settings are under the wrench icon; every section starts collapsed, with shared 
 
 Each warning can send a RuneLite notification (all off by default); RuneLite's own notification settings and your
 OS decide how they appear. The plugin makes no network requests and stores nothing outside RuneLite's config.
-
-## Threading contract
-
-- **Client thread:** every RuneLite game event (game tick, varbits, hitsplats, menu clicks, chat), the menu
-  protection on client tick, and overlay rendering. All tracker state is owned by this thread.
-- **Swing thread:** `ConfigChanged` and `PluginChanged`. The handler only swaps the immutable settings snapshot
-  (behind a `volatile` reference) and hands everything else (cache clears, debug timers, simulated combat) to the
-  client thread with `ClientThread.invokeLater`.
-- **Per game tick:** trackers update first, then the reminder pipeline, then the status overlay's sampled values,
-  then notifications. Render code only reads what the tick produced plus time-based fades.
-
-## Adding content
-
-Each tracked thing is defined once:
-
-- **Spell / warning / reminder family / potion family**: an enum entry (`CombatSpell`, `StatusEffect`, `ReminderFamily`, `PotionFamily`), its `@ConfigItem` block, and one row in `settings/Bindings`. Tests fail if any entry has no binding.
-- **Potion, boost or food**: a name rule in `PotionItems` (timed potions and boosts) or `FoodCooldownTracker.classify` (eat / drink timers). `ConsumableCatalog` caches the result per item id and logs unrecognised dosed potions at debug level.
-- **New behaviour**: a `@Singleton` module bound in the plugin's `configure()`, plus one line in the matching event handler.
 
 ## Screenshots
 
@@ -113,3 +95,5 @@ Combat Auras brings together ideas from many plugins. Thanks to their authors:
 - **Menaphite Remedy Reminders** by jtclowner-plugins (https://github.com/jtclowner-plugins/menaphite-remedy-reminders)
 - **Health & Status Overlays** by nanopink (https://github.com/nanopink/health-status-overlays)
 - **Frozen Icon** by HamzehAdawi (https://github.com/HamzehAdawi/FrozenIcon)
+
+Want to report a bug or contribute? See [CONTRIBUTING.md](CONTRIBUTING.md).

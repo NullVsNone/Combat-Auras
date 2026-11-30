@@ -185,7 +185,7 @@ public interface CombatAurasConfig extends Config
     default GlowColorMode glowColorMode() { return GlowColorMode.BLEND; }
 
     @ConfigItem(keyName = "glowTop", name = "Glow edge: Top", description = "Draw the screen glow along the top edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 9)
-    default boolean glowTop() { return true; }
+    default boolean glowTop() { return false; }
 
     @ConfigItem(keyName = "glowBottom", name = "Glow edge: Bottom", description = "Draw the screen glow along the bottom edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 10)
     default boolean glowBottom() { return true; }
@@ -211,11 +211,11 @@ public interface CombatAurasConfig extends Config
     @Range(min = 10, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "showerScreenPercent", name = "Travel distance", description = "Percentage of screen width/height showering icons travel.", section = sharedShowerSection, position = 1)
-    default int showerScreenPercent() { return 33; }
+    default int showerScreenPercent() { return 25; }
 
     @Range(min = 1, max = 36)
     @ConfigItem(keyName = "spellShowerMaxIcons", name = "Max icons", description = "Maximum simultaneous showering icons across all active warnings.", section = sharedShowerSection, position = 2)
-    default int spellShowerMaxIcons() { return 16; }
+    default int spellShowerMaxIcons() { return 12; }
 
     @Range(min = 16, max = 48)
     @ConfigItem(keyName = "spellShowerIconSize", name = "Icon size (px)", description = "Rendered pixel size of showering icons.", section = sharedShowerSection, position = 3)
@@ -250,22 +250,22 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style1Intensity", name = "Effect intensity", description = "How strong this style's screen glow is.", section = sharedStyle1Section, position = 4)
-    default int style1Intensity() { return 85; }
+    default int style1Intensity() { return 100; }
 
     @Range(min = 10, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style1EdgeDepth", name = "Edge depth", description = "How far the glow reaches in from the edge.", section = sharedStyle1Section, position = 5)
-    default int style1EdgeDepth() { return 25; }
+    default int style1EdgeDepth() { return 100; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style1Tint", name = "Screen tint", description = "Faint full-screen tint in the glow colour.", section = sharedStyle1Section, position = 6)
-    default int style1Tint() { return 8; }
+    default int style1Tint() { return 100; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style1Motion", name = "Motion strength", description = "How much this style's glow breathes and its icons sway (0% = still).", section = sharedStyle1Section, position = 7)
-    default int style1Motion() { return 75; }
+    default int style1Motion() { return 33; }
 
     @ConfigItem(keyName = "style1ShowerStart", name = "Shower start edge", description = "Where this style's icons enter the screen.", section = sharedStyle1Section, position = 8)
     default ShowerStartLocation style1ShowerStart() { return ShowerStartLocation.BOTTOM; }
@@ -283,7 +283,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 10, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style1ShowerOpacity", name = "Shower icon opacity", description = "How opaque the shower icons are.", section = sharedStyle1Section, position = 11)
-    default int style1ShowerOpacity() { return 66; }
+    default int style1ShowerOpacity() { return 20; }
 
     // =========================================================================
     // Visual Style 2
@@ -344,10 +344,10 @@ public interface CombatAurasConfig extends Config
     // =========================================================================
 
     @ConfigItem(keyName = "style3GlowTop", name = "Glow edge: Top", description = "Glow along the top edge of the screen.", section = sharedStyle3Section, position = 0)
-    default boolean style3GlowTop() { return false; }
+    default boolean style3GlowTop() { return true; }
 
     @ConfigItem(keyName = "style3GlowBottom", name = "Glow edge: Bottom", description = "Glow along the bottom edge of the screen.", section = sharedStyle3Section, position = 1)
-    default boolean style3GlowBottom() { return false; }
+    default boolean style3GlowBottom() { return true; }
 
     @ConfigItem(keyName = "style3GlowLeft", name = "Glow edge: Left", description = "Glow along the left edge of the screen.", section = sharedStyle3Section, position = 2)
     default boolean style3GlowLeft() { return true; }
@@ -358,30 +358,30 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style3Intensity", name = "Effect intensity", description = "How strong this style's screen glow is.", section = sharedStyle3Section, position = 4)
-    default int style3Intensity() { return 65; }
+    default int style3Intensity() { return 100; }
 
     @Range(min = 10, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style3EdgeDepth", name = "Edge depth", description = "How far the glow reaches in from the edge.", section = sharedStyle3Section, position = 5)
-    default int style3EdgeDepth() { return 20; }
+    default int style3EdgeDepth() { return 33; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style3Tint", name = "Screen tint", description = "Faint full-screen tint in the glow colour.", section = sharedStyle3Section, position = 6)
-    default int style3Tint() { return 0; }
+    default int style3Tint() { return 5; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style3Motion", name = "Motion strength", description = "How much this style's glow breathes and its icons sway (0% = still).", section = sharedStyle3Section, position = 7)
-    default int style3Motion() { return 60; }
+    default int style3Motion() { return 100; }
 
     @ConfigItem(keyName = "style3ShowerStart", name = "Shower start edge", description = "Where this style's icons enter the screen.", section = sharedStyle3Section, position = 8)
-    default ShowerStartLocation style3ShowerStart() { return ShowerStartLocation.LEFT; }
+    default ShowerStartLocation style3ShowerStart() { return ShowerStartLocation.RIGHT; }
 
     @Range(min = 10, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "style3ShowerPercent", name = "Shower travel distance", description = "How far across the screen the icons travel.", section = sharedStyle3Section, position = 9)
-    default int style3ShowerPercent() { return 33; }
+    default int style3ShowerPercent() { return 50; }
 
     @Range(min = 20, max = 250)
     @Units(Units.PERCENT)
@@ -462,10 +462,10 @@ public interface CombatAurasConfig extends Config
     default boolean showCooldownTimer() { return true; }
 
     @ConfigItem(keyName = "readyStyle", name = "Ready animation", description = "Single flash: one fade-out. Pulse: repeating. Solid: steady. None: no ready highlight.", section = inventoryStyleSection, position = 3)
-    default ReadyStyle readyStyle() { return ReadyStyle.SINGLE_FLASH; }
+    default ReadyStyle readyStyle() { return ReadyStyle.PULSE; }
 
     @ConfigItem(keyName = "borderStyle", name = "Ready border", description = "Outline style around inventory items whose cooldown just finished.", section = inventoryStyleSection, position = 4)
-    default BorderStyle borderStyle() { return BorderStyle.ITEM_OUTLINE; }
+    default BorderStyle borderStyle() { return BorderStyle.ANIMATED_BORDER; }
 
     @ConfigItem(keyName = "animationMode", name = "Ready duration", description = "Timed: highlight for the duration below after the cooldown ends. Permanent: until the item is used again.", section = inventoryStyleSection, position = 5)
     default AnimationMode animationMode() { return AnimationMode.TIMED; }
@@ -477,7 +477,7 @@ public interface CombatAurasConfig extends Config
 
     @Alpha
     @ConfigItem(keyName = "readyColor", name = "Ready color", description = "Color used for inventory item ready flash/outline.", section = inventoryStyleSection, position = 7)
-    default Color readyColor() { return new Color(56, 224, 130, 210); }
+    default Color readyColor() { return new Color(0, 255, 48, 210); }
 
     @ConfigItem(keyName = "repotProtectionEnabled", name = "Re-dose protection", description = "Deprioritize left-click Drink/Invigorate/Apply/Crush on items still on cooldown.", section = inventoryStyleSection, position = 8)
     default boolean repotProtectionEnabled() { return true; }
@@ -511,7 +511,7 @@ public interface CombatAurasConfig extends Config
     default boolean spellbookTabGlow() { return true; }
 
     @ConfigItem(keyName = "spellBorderStyle", name = "Spellbook glow style", description = "Glow style for ready spells and the Magic tab (independent of the inventory ready border).", section = sharedSpellsSection, position = 7)
-    default BorderStyle spellBorderStyle() { return BorderStyle.SOFT_GLOW; }
+    default BorderStyle spellBorderStyle() { return BorderStyle.BREATHING_GLOW; }
 
     @ConfigItem(keyName = "spellGlowAnimation", name = "Spellbook glow animation", description = "Pulse: the spell and Magic tab glow pulses (its depth follows Motion strength). Steady: constant strength.", section = sharedSpellsSection, position = 8)
     default GlowAnimation spellGlowAnimation() { return GlowAnimation.PULSE; }
@@ -526,7 +526,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 5, max = 600)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "combatBreakReRemindSeconds", name = "Combat break re-remind", description = "After this long out of combat (counted from when combat ends, about 10 s after your last hit), re-entering combat shows ready-spell reminders again. Short enough to re-arm between boss kills or raid rooms.", section = sharedSpellsSection, position = 11)
-    default int combatBreakReRemindSeconds() { return 30; }
+    default int combatBreakReRemindSeconds() { return 120; }
 
     // =========================================================================
     // Shared Debug Tools
@@ -562,7 +562,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 5, max = 95)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "lowHealthThreshold", name = "Threshold", description = "HP percentage below which low-health activates.", section = warnLowHealthSection, position = 1)
-    default int lowHealthThreshold() { return 35; }
+    default int lowHealthThreshold() { return 15; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -648,10 +648,10 @@ public interface CombatAurasConfig extends Config
     @Range(min = 5, max = 95)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "lowPrayerThreshold", name = "Threshold", description = "Prayer percentage below which the warning activates.", section = warnPrayerSection, position = 1)
-    default int lowPrayerThreshold() { return 25; }
+    default int lowPrayerThreshold() { return 10; }
 
     @ConfigItem(keyName = "prayerActiveOnly", name = "Only when prayers active", description = "Only trigger when at least one prayer is active.", section = warnPrayerSection, position = 2)
-    default boolean prayerActiveOnly() { return false; }
+    default boolean prayerActiveOnly() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -732,7 +732,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 120)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "poisonDurationSeconds", name = "Reminder duration", description = "Seconds to show the screen glow and icon shower for poison, then hide until it happens again (0 = while active).", section = warnPoisonSection, position = 15)
-    default int poisonDurationSeconds() { return 0; }
+    default int poisonDurationSeconds() { return 3; }
 
     @ConfigItem(keyName = "debugPoison", name = "Debug preview", description = "Preview poison vignette & green hitsplat icon.", section = warnPoisonSection, position = 19)
     default boolean debugPoison() { return false; }
@@ -776,7 +776,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 120)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "venomDurationSeconds", name = "Reminder duration", description = "Seconds to show the screen glow and icon shower for venom, then hide until it happens again (0 = while active).", section = warnVenomSection, position = 15)
-    default int venomDurationSeconds() { return 0; }
+    default int venomDurationSeconds() { return 3; }
 
     @ConfigItem(keyName = "debugVenom", name = "Debug preview", description = "Preview venom vignette & anti-venom icon.", section = warnVenomSection, position = 19)
     default boolean debugVenom() { return false; }
@@ -879,20 +879,20 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "idlePulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = warnIdleSection, position = 9)
-    default int idlePulse() { return 0; }
+    default int idlePulse() { return 50; }
 
     @ConfigItem(keyName = "idleVisualStyle", name = "Visual style", description = "Which look this reminder's screen glow and icon shower use: the shared settings, or one of the Visual Style 1-4 sections.", section = warnIdleSection, position = 16)
-    default VisualStyle idleVisualStyle() { return VisualStyle.GLOBAL; }
+    default VisualStyle idleVisualStyle() { return VisualStyle.STYLE_1; }
 
     @Alpha
     @ConfigItem(keyName = "idleColor", name = "Color", description = "Color of the idle screen-edge glow.", section = warnIdleSection, position = 10)
-    default Color idleColor() { return new Color(235, 135, 35, 210); }
+    default Color idleColor() { return new Color(0, 0, 0, 210); }
 
     @ConfigItem(keyName = "idleGlow", name = "Screen glow", description = "Show screen-edge glow when idle.", section = warnIdleSection, position = 11)
     default boolean idleGlow() { return true; }
 
     @ConfigItem(keyName = "idleShower", name = "Shower icon", description = "Shower Lunar Dream icon when idle.", section = warnIdleSection, position = 12)
-    default boolean idleShower() { return true; }
+    default boolean idleShower() { return false; }
 
     @ConfigItem(keyName = "idleNotification", name = "Notification", description = "RuneLite notification (sound, tray, flash - configurable) sent once at critical idle time.", section = warnIdleSection, position = 14)
     default Notification idleNotification() { return Notification.OFF; }
@@ -963,15 +963,15 @@ public interface CombatAurasConfig extends Config
     // =========================================================================
 
     @ConfigItem(keyName = "lowRunEnabled", name = "Enable", description = "Track low run energy warning.", section = warnLowRunSection, position = 0)
-    default boolean lowRunEnabled() { return false; }
+    default boolean lowRunEnabled() { return true; }
 
     @Range(min = 5, max = 95)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "lowRunThreshold", name = "Threshold", description = "Run energy percentage below which warning activates.", section = warnLowRunSection, position = 1)
-    default int lowRunThreshold() { return 25; }
+    default int lowRunThreshold() { return 10; }
 
     @ConfigItem(keyName = "lowRunOnlyInCombat", name = "Only in combat", description = "Only trigger while in combat.", section = warnLowRunSection, position = 2)
-    default boolean lowRunOnlyInCombat() { return true; }
+    default boolean lowRunOnlyInCombat() { return false; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -997,7 +997,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 120)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "lowRunDurationSeconds", name = "Reminder duration", description = "Seconds to show the screen glow and icon shower for low run energy, then hide until it happens again (0 = while active).", section = warnLowRunSection, position = 15)
-    default int lowRunDurationSeconds() { return 0; }
+    default int lowRunDurationSeconds() { return 6; }
 
     @ConfigItem(keyName = "debugLowRun", name = "Debug preview", description = "Preview low run energy vignette & Run orb icon.", section = warnLowRunSection, position = 19)
     default boolean debugLowRun() { return false; }
@@ -1007,7 +1007,7 @@ public interface CombatAurasConfig extends Config
     // =========================================================================
 
     @ConfigItem(keyName = "unpottedEnabled", name = "Enable", description = "Warn when gaining combat XP without a stat boost (ignores alching and utility spells; supports cannon).", section = warnUnpottedSection, position = 0)
-    default boolean unpottedEnabled() { return true; }
+    default boolean unpottedEnabled() { return false; }
 
     @Range(min = 0, max = 10)
     @ConfigItem(keyName = "unpottedThreshold", name = "Boost threshold", description = "Trigger if boosted level is at or below real level + this value.", section = warnUnpottedSection, position = 1)
@@ -1050,12 +1050,12 @@ public interface CombatAurasConfig extends Config
     default boolean heartsEnabled() { return true; }
 
     @ConfigItem(keyName = "heartOnlyInCombat", name = "Only remind in combat", description = "Only show the Heart expiry reminder while in combat.", section = warnHeartSection, position = 1)
-    default boolean heartOnlyInCombat() { return true; }
+    default boolean heartOnlyInCombat() { return false; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "heartPreRemindSeconds", name = "Warn early", description = "Start the Heart reminder this many seconds before it can be used again, so you can re-dose without losing uptime (0 = when ready).", section = warnHeartSection, position = 2)
-    default int heartPreRemindSeconds() { return 0; }
+    default int heartPreRemindSeconds() { return 1; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1103,7 +1103,7 @@ public interface CombatAurasConfig extends Config
     default boolean buffOnlyInCombat() { return true; }
 
     @ConfigItem(keyName = "remindStamina", name = "Stamina", description = "Remind when a stamina potion effect expires.", section = potionRemindersSection, position = 1)
-    default boolean remindStamina() { return false; }
+    default boolean remindStamina() { return true; }
 
     @ConfigItem(keyName = "remindAntifire", name = "Antifire", description = "Remind when (super) antifire protection expires.", section = potionRemindersSection, position = 5)
     default boolean remindAntifire() { return true; }
@@ -1126,7 +1126,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "divinePreRemindSeconds", name = "Divine: warn early", description = "Start the divine potion reminder this many seconds before it expires, so you can re-dose without losing uptime.", section = potionRemindersSection, position = 8)
-    default int divinePreRemindSeconds() { return 0; }
+    default int divinePreRemindSeconds() { return 2; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1152,7 +1152,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 120)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "buffDurationSeconds", name = "Reminder duration", description = "Seconds to show the screen glow and icon shower for an expired potion, then hide until it happens again (0 = while active).", section = warnPotionsBuffsSection, position = 15)
-    default int buffDurationSeconds() { return 10; }
+    default int buffDurationSeconds() { return 12; }
 
     @ConfigItem(keyName = "debugBuffExpired", name = "Debug preview", description = "Preview expired potion buff screen glow & icon shower.", section = warnPotionsBuffsSection, position = 19)
     default boolean debugBuffExpired() { return false; }
@@ -1166,28 +1166,28 @@ public interface CombatAurasConfig extends Config
 
     @Range(min = 0, max = 30)
     @ConfigItem(keyName = "boostRedoseAttack", name = "Attack: re-dose at +", description = "Remind to re-dose when your Attack boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Attack.", section = boostSection, position = 1)
-    default int boostRedoseAttack() { return 15; }
+    default int boostRedoseAttack() { return 5; }
 
     @Range(min = 0, max = 30)
     @ConfigItem(keyName = "boostRedoseStrength", name = "Strength: re-dose at +", description = "Remind to re-dose when your Strength boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Strength.", section = boostSection, position = 2)
-    default int boostRedoseStrength() { return 15; }
+    default int boostRedoseStrength() { return 5; }
 
     @Range(min = 0, max = 30)
     @ConfigItem(keyName = "boostRedoseDefence", name = "Defence: re-dose at +", description = "Remind to re-dose when your Defence boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Defence.", section = boostSection, position = 3)
-    default int boostRedoseDefence() { return 15; }
+    default int boostRedoseDefence() { return 5; }
 
     @Range(min = 0, max = 30)
     @ConfigItem(keyName = "boostRedoseRanged", name = "Ranged: re-dose at +", description = "Remind to re-dose when your Ranged boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Ranged.", section = boostSection, position = 4)
-    default int boostRedoseRanged() { return 10; }
+    default int boostRedoseRanged() { return 3; }
 
     @Range(min = 0, max = 30)
     @ConfigItem(keyName = "boostRedoseMagic", name = "Magic: re-dose at +", description = "Remind to re-dose when your Magic boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Magic.", section = boostSection, position = 5)
-    default int boostRedoseMagic() { return 6; }
+    default int boostRedoseMagic() { return 5; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "boostPreRemindSeconds", name = "Warn early", description = "Start the re-dose reminder this many seconds before a boost reaches its re-dose level (0 = when it does).", section = boostSection, position = 6)
-    default int boostPreRemindSeconds() { return 0; }
+    default int boostPreRemindSeconds() { return 3; }
 
     @ConfigItem(keyName = "boostOnlyInCombat", name = "Only remind in combat", description = "Only show boost re-dose reminders while in combat.", section = boostSection, position = 7)
     default boolean boostOnlyInCombat() { return true; }
@@ -1238,19 +1238,19 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "spellThrallLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellThrallSection, position = 4)
-    default int spellThrallLeadSeconds() { return 0; }
+    default int spellThrallLeadSeconds() { return 3; }
 
     @ConfigItem(keyName = "spellThrallRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on a Resurrect spell while a thrall is still up or on cooldown (right-click still casts).", section = spellThrallSection, position = 3)
     default boolean spellThrallRecastProtection() { return true; }
 
 
     @ConfigItem(keyName = "thrallRemindOnCombatStart", name = "Remind on combat start", description = "Remind to summon a Thrall as soon as combat starts, even before your first cast.", section = spellThrallSection, position = 2)
-    default boolean thrallRemindOnCombatStart() { return false; }
+    default boolean thrallRemindOnCombatStart() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "spellThrallPulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = spellThrallSection, position = 9)
-    default int spellThrallPulse() { return 0; }
+    default int spellThrallPulse() { return 100; }
 
     @ConfigItem(keyName = "spellThrallVisualStyle", name = "Visual style", description = "Which look this reminder's screen glow and icon shower use: the shared settings, or one of the Visual Style 1-4 sections.", section = spellThrallSection, position = 16)
     default VisualStyle spellThrallVisualStyle() { return VisualStyle.GLOBAL; }
@@ -1425,7 +1425,7 @@ public interface CombatAurasConfig extends Config
     // =========================================================================
 
     @ConfigItem(keyName = "spellShadowVeilEnabled", name = "Enable", description = "Track Shadow Veil.", section = spellShadowVeilSection, position = 0)
-    default boolean spellShadowVeilEnabled() { return false; }
+    default boolean spellShadowVeilEnabled() { return true; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
@@ -1441,10 +1441,10 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "spellShadowVeilPulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = spellShadowVeilSection, position = 9)
-    default int spellShadowVeilPulse() { return 0; }
+    default int spellShadowVeilPulse() { return 100; }
 
     @ConfigItem(keyName = "spellShadowVeilVisualStyle", name = "Visual style", description = "Which look this reminder's screen glow and icon shower use: the shared settings, or one of the Visual Style 1-4 sections.", section = spellShadowVeilSection, position = 16)
-    default VisualStyle spellShadowVeilVisualStyle() { return VisualStyle.GLOBAL; }
+    default VisualStyle spellShadowVeilVisualStyle() { return VisualStyle.STYLE_3; }
 
     @Alpha
     @ConfigItem(keyName = "spellShadowVeilColor", name = "Color", description = "Glow color for Shadow Veil.", section = spellShadowVeilSection, position = 10)
@@ -1672,17 +1672,17 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "staminaLeadSeconds", name = "Stamina: warn early", description = "Start the stamina reminder this many seconds before it runs out (0 = when it runs out).", section = potionRemindersSection, position = 2)
-    default int staminaLeadSeconds() { return 0; }
+    default int staminaLeadSeconds() { return 2; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "antifireLeadSeconds", name = "Antifire: warn early", description = "Start the antifire reminder this many seconds before the protection ends.", section = potionRemindersSection, position = 6)
-    default int antifireLeadSeconds() { return 0; }
+    default int antifireLeadSeconds() { return 5; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "raidBoostLeadSeconds", name = "Overload / salts: warn early", description = "Start the overload / smelling salts reminder this many seconds before it expires.", section = potionRemindersSection, position = 20)
-    default int raidBoostLeadSeconds() { return 0; }
+    default int raidBoostLeadSeconds() { return 2; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
@@ -1697,7 +1697,7 @@ public interface CombatAurasConfig extends Config
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "prayerRegenerationLeadSeconds", name = "Prayer regeneration: warn early", description = "Start the prayer regeneration reminder this many seconds before it expires.", section = potionRemindersSection, position = 26)
-    default int prayerRegenerationLeadSeconds() { return 0; }
+    default int prayerRegenerationLeadSeconds() { return 2; }
 
     @Range(min = 0, max = 60)
     @Units(Units.SECONDS)
@@ -1720,7 +1720,7 @@ public interface CombatAurasConfig extends Config
     default String message1Text() { return ""; }
 
     @ConfigItem(keyName = "message1Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message1Section, position = 2)
-    default Set<MessageSource> message1Sources() { return EnumSet.of(MessageSource.GAME); }
+    default Set<MessageSource> message1Sources() { return EnumSet.of(MessageSource.PUBLIC, MessageSource.FRIENDS_CHAT); }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1729,7 +1729,7 @@ public interface CombatAurasConfig extends Config
 
     @Alpha
     @ConfigItem(keyName = "message1Color", name = "Color", description = "Color of this message's screen glow.", section = message1Section, position = 10)
-    default Color message1Color() { return new Color(56, 189, 248, 200); }
+    default Color message1Color() { return new Color(0, 255, 10, 200); }
 
     @ConfigItem(keyName = "message1Glow", name = "Screen glow", description = "Show the screen-edge glow when a message matches.", section = message1Section, position = 11)
     default boolean message1Glow() { return true; }
