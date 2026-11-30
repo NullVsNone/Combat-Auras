@@ -44,9 +44,4 @@ public final class VisualProfile
         this.showerSpeed = showerSpeedPct / 100f;
         this.showerOpacity = Math.max(0.10f, Math.min(1f, showerOpacityPct / 100f));
     }
-
-    public boolean anyEdge()
-    {
-        return top || bottom || left || right;
-    }
 }
