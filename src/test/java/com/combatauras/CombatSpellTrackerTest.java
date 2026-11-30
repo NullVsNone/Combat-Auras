@@ -275,6 +275,12 @@ public class CombatSpellTrackerTest
         {
             @Override
             public boolean spellDeathChargeEnabled() { return false; }
+
+            @Override
+            public boolean spellShadowVeilEnabled() { return false; }
+
+            @Override
+            public boolean thrallRemindOnCombatStart() { return false; }
         };
         Assert.assertEquals(0, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(disabled), 3, true, ords, cols));
     }
