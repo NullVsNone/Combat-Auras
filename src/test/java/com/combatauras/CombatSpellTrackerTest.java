@@ -258,9 +258,14 @@ public class CombatSpellTrackerTest
         combat.setSimulatedCombat(true);
         tracker.startCooldownTimer(CombatSpell.DEATH_CHARGE, 1);
         tracker.clearCooldown(CombatSpell.DEATH_CHARGE);
-        // Only remind on the book the spell can be cast from
-        Assert.assertEquals(0, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(DEFAULTS), 2, true, ords, cols));
-        Assert.assertEquals(1, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(DEFAULTS), 3, true, ords, cols));
+        // Only remind on the book the spell can be cast from (Shadow Veil off so Death Charge is the only Arceuus spell due)
+        CombatAurasConfig noVeil = new CombatAurasConfig()
+        {
+            @Override
+            public boolean spellShadowVeilEnabled() { return false; }
+        };
+        Assert.assertEquals(0, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(noVeil), 2, true, ords, cols));
+        Assert.assertEquals(1, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(noVeil), 3, true, ords, cols));
 
         CombatAurasConfig disabled = new CombatAurasConfig()
         {
