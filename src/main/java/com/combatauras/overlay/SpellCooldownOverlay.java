@@ -29,6 +29,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.SpritePixels;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.ui.overlay.Overlay;
@@ -44,8 +45,8 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 public class SpellCooldownOverlay extends Overlay
 {
     private static final CombatSpell[] SPELLS = CombatSpell.values();
-    private static final int SPRITE_TAB_MAGIC = 780;
-    private static final int SPRITE_SPEC_ORB = 1607;
+    private static final int SPRITE_TAB_MAGIC = SpriteID.SideiconsInterface._6;
+    private static final int SPRITE_SPEC_ORB = SpriteID.OrbFiller._9;
     private static final int[] SPEC_ORB_COMPONENTS = {
         InterfaceID.Orbs.SPECENERGY_BACKING,
         InterfaceID.OrbsNomap.SPECENERGY_BACKING,
@@ -393,11 +394,11 @@ public class SpellCooldownOverlay extends Overlay
                 return w;
             }
         }
-        // Scan modern resizable bottom-line (164), classic resizable (161), and fixed (548) for Magic tab
-        int[] groups = {164, 161, 548};
-        for (int group : groups)
+        // Scan modern resizable bottom-line, classic resizable, and fixed mode for the Magic tab
+        int[] roots = {InterfaceID.ToplevelPreEoc.CONTROL, InterfaceID.ToplevelOsrsStretch.CONTROL, InterfaceID.Toplevel.UNIVERSE};
+        for (int rootId : roots)
         {
-            Widget root = client.getWidget(group, 0);
+            Widget root = client.getWidget(rootId);
             if (root == null || root.isHidden())
             {
                 continue;

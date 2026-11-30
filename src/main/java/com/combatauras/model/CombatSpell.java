@@ -1,5 +1,6 @@
 package com.combatauras.model;
 
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.InterfaceID.MagicSpellbook;
 import net.runelite.api.gameval.VarbitID;
 
@@ -15,7 +16,7 @@ public enum CombatSpell
     RESURRECT_THRALL(
         "Resurrect Thrall",
         Spellbook.ARCEUUS,
-        2979,
+        SpriteID.MagicNecroOn._44,
         VarbitID.ARCEUUS_RESURRECTION_ACTIVE,
         VarbitID.ARCEUUS_RESURRECTION_COOLDOWN,
         17,
@@ -28,7 +29,7 @@ public enum CombatSpell
     DEATH_CHARGE(
         "Death Charge",
         Spellbook.ARCEUUS,
-        1310,
+        SpriteID.MagicNecroOn._35,
         VarbitID.ARCEUUS_DEATH_CHARGE_ACTIVE,
         VarbitID.ARCEUUS_DEATH_CHARGE_COOLDOWN,
         100,
@@ -37,7 +38,7 @@ public enum CombatSpell
     MARK_OF_DARKNESS(
         "Mark of Darkness",
         Spellbook.ARCEUUS,
-        1305,
+        SpriteID.MagicNecroOn._30,
         -1,
         -1,
         10,
@@ -46,7 +47,7 @@ public enum CombatSpell
     WARD_OF_ARCEUUS(
         "Ward of Arceuus",
         Spellbook.ARCEUUS,
-        1306,
+        SpriteID.MagicNecroOn._31,
         -1,
         VarbitID.ARCEUUS_WARD_COOLDOWN,
         50,
@@ -55,7 +56,7 @@ public enum CombatSpell
     SHADOW_VEIL(
         "Shadow Veil",
         Spellbook.ARCEUUS,
-        1315,
+        SpriteID.MagicNecroOn._40,
         VarbitID.ARCEUUS_SHADOW_VEIL_ACTIVE,
         VarbitID.ARCEUUS_SHADOW_VEIL_COOLDOWN,
         50,
@@ -64,7 +65,7 @@ public enum CombatSpell
     CORRUPTION(
         "Corruption",
         Spellbook.ARCEUUS,
-        1307,
+        SpriteID.MagicNecroOn._32,
         -1,
         VarbitID.ARCEUUS_CORRUPTION_COOLDOWN,
         50,
@@ -73,7 +74,7 @@ public enum CombatSpell
     VENGEANCE(
         "Vengeance",
         Spellbook.LUNAR,
-        564,
+        SpriteID.LunarMagicOn._21,
         -1,
         VarbitID.VENGEANCE_TIMELIMIT,
         50,
@@ -82,7 +83,7 @@ public enum CombatSpell
     VENGEANCE_OTHER(
         "Vengeance Other",
         Spellbook.LUNAR,
-        561,
+        SpriteID.LunarMagicOn._18,
         -1,
         VarbitID.VENGEANCE_TIMELIMIT,
         50,
@@ -91,7 +92,7 @@ public enum CombatSpell
     CHARGE(
         "Charge",
         Spellbook.STANDARD,
-        322,
+        SpriteID.Magicon2._3,
         -1,
         -1,
         0,

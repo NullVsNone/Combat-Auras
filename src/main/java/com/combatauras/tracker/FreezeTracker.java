@@ -1,6 +1,7 @@
 package com.combatauras.tracker;
 
 import com.combatauras.config.CombatAurasConfig;
+import net.runelite.api.gameval.SpotanimID;
 import net.runelite.api.Client;
 import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
@@ -28,7 +29,10 @@ public class FreezeTracker
         freezeStartNanos = 0L;
     }
 
-    private static final int[] FREEZE_SPOTANIMS = {181, 180, 179, 361, 363, 367, 369};
+    private static final int[] FREEZE_SPOTANIMS = {
+        SpotanimID.BIND_IMPACT, SpotanimID.SNARE_IMPACT, SpotanimID.ENTANGLE_IMPACT, SpotanimID.ICE_RUSH_IMPACT,
+        SpotanimID.ICE_BLITZ_IMPACT, SpotanimID.ICE_BURST_IMPACT, SpotanimID.ICE_BARRAGE_IMPACT
+    };
 
     /**
      * Checks every spotanim on the player (an actor can have several at once) for a freeze/bind graphic.
@@ -62,7 +66,8 @@ public class FreezeTracker
 
     private static boolean isIceSpell(int spotAnimId)
     {
-        return spotAnimId == 361 || spotAnimId == 363 || spotAnimId == 367 || spotAnimId == 369;
+        return spotAnimId == SpotanimID.ICE_RUSH_IMPACT || spotAnimId == SpotanimID.ICE_BLITZ_IMPACT
+            || spotAnimId == SpotanimID.ICE_BURST_IMPACT || spotAnimId == SpotanimID.ICE_BARRAGE_IMPACT;
     }
 
     /** Whether a player attacking us wields an Ice ancient sceptre. Runs once per freeze, not per frame. */
@@ -183,13 +188,14 @@ public class FreezeTracker
     {
         switch (spotAnimId)
         {
-            case 181: return 8;  // Bind
-            case 180: return 16; // Snare
-            case 179: return 24; // Entangle
-            case 361: return 8;  // Ice Rush
-            case 363: return 16; // Ice Burst
-            case 367: return 24; // Ice Blitz
-            case 369: return 32; // Ice Barrage
+            case SpotanimID.BIND_IMPACT: return 8;
+            case SpotanimID.SNARE_IMPACT: return 16;
+            case SpotanimID.ENTANGLE_IMPACT: return 24;
+            case SpotanimID.ICE_RUSH_IMPACT: return 8;
+            // The gameval names for Burst and Blitz are swapped; mapped as in RuneLite's Timers & Buffs
+            case SpotanimID.ICE_BLITZ_IMPACT: return 16; // Ice Burst
+            case SpotanimID.ICE_BURST_IMPACT: return 24; // Ice Blitz
+            case SpotanimID.ICE_BARRAGE_IMPACT: return 32;
             default:
                 return 0;
         }
