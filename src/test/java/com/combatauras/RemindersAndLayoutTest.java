@@ -95,22 +95,21 @@ public class RemindersAndLayoutTest
         Assert.assertEquals(5, s.leadTicks(PotionEffect.STAMINA));
         Assert.assertEquals("untouched families warn at expiry", 0, s.leadTicks(PotionEffect.ANTIVENOM));
         com.combatauras.settings.SettingsSnapshot d = com.combatauras.settings.SettingsSnapshot.of(DEFAULTS);
-        for (PotionEffect e : PotionEffect.values())
-        {
-            Assert.assertEquals("every lead is off by default: " + e, 0, d.leadTicks(e));
-        }
+        Assert.assertEquals("antivenom warns at expiry by default", 0, d.leadTicks(PotionEffect.ANTIVENOM));
+        Assert.assertTrue("stamina warns early by default", d.leadTicks(PotionEffect.STAMINA) > 0);
         for (com.combatauras.model.CombatSpell spell : com.combatauras.model.CombatSpell.values())
         {
-            Assert.assertEquals(0, d.spellLeadTicks(spell.ordinal()));
+            boolean thrall = spell == com.combatauras.model.CombatSpell.RESURRECT_THRALL;
+            Assert.assertEquals(spell.toString(), thrall, d.spellLeadTicks(spell.ordinal()) > 0);
         }
-        Assert.assertEquals(0, DEFAULTS.heartPreRemindSeconds());
-        Assert.assertEquals(0, DEFAULTS.boostPreRemindSeconds());
+        Assert.assertEquals(1, DEFAULTS.heartPreRemindSeconds());
+        Assert.assertEquals(3, DEFAULTS.boostPreRemindSeconds());
     }
 
     @Test
     public void perFamilyReminderToggles()
     {
-        Assert.assertFalse("stamina expiry reminder off by default", com.combatauras.settings.SettingsSnapshot.of(DEFAULTS).potionRemind(PotionEffect.STAMINA.ordinal()));
+        Assert.assertTrue("stamina expiry reminder on by default", com.combatauras.settings.SettingsSnapshot.of(DEFAULTS).potionRemind(PotionEffect.STAMINA.ordinal()));
         Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(DEFAULTS).potionRemind(PotionEffect.ANTIVENOM.ordinal()));
         Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(DEFAULTS).potionRemind(PotionEffect.DIVINE_MAGIC.ordinal()));
         Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(DEFAULTS).potionRemind(PotionEffect.OVERLOAD.ordinal()));

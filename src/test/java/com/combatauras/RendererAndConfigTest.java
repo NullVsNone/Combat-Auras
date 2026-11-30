@@ -218,6 +218,9 @@ public class RendererAndConfigTest
         {
             @Override
             public int screenTint() { return 0; }
+
+            @Override
+            public boolean glowTop() { return true; }
         };
         int[] colors = new int[StatusEffect.values().length];
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0xFFFF0000;
@@ -248,6 +251,9 @@ public class RendererAndConfigTest
 
             @Override
             public int screenTint() { return 0; }
+
+            @Override
+            public boolean glowTop() { return true; }
         };
         float[] s = new float[StatusEffect.values().length];
         int[] colors = new int[StatusEffect.values().length];

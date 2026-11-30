@@ -248,6 +248,9 @@ public class CombatSpellTrackerTest
         {
             @Override
             public boolean debugSpellVengeance() { return true; }
+
+            @Override
+            public boolean spellShadowVeilEnabled() { return false; }
         };
         Assert.assertEquals(1, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(debugCfg), 0, false, ords, cols));
         Assert.assertEquals(CombatSpell.VENGEANCE.ordinal(), ords[0]);

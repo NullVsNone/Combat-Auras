@@ -92,6 +92,7 @@ public class MessageTriggersTest
             Assert.assertFalse(s.statusShower(e.ordinal()));
             Assert.assertFalse("off by default", s.statusEnabled(e.ordinal()));
         }
-        Assert.assertEquals(EnumSet.of(MessageSource.GAME), cfg.message1Sources());
+        Assert.assertEquals(EnumSet.of(MessageSource.PUBLIC, MessageSource.FRIENDS_CHAT), cfg.message1Sources());
+        Assert.assertEquals(EnumSet.of(MessageSource.GAME), cfg.message2Sources());
     }
 }

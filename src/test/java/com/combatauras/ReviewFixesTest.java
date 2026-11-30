@@ -281,6 +281,12 @@ public class ReviewFixesTest
 
             @Override
             public int style2Tint() { return 0; }
+
+            @Override
+            public boolean style3GlowTop() { return false; }
+
+            @Override
+            public boolean style3GlowBottom() { return false; }
         };
         SettingsSnapshot s = SettingsSnapshot.of(cfg);
         float[] sev = new float[StatusEffect.values().length];

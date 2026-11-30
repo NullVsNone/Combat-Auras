@@ -32,6 +32,11 @@ import org.junit.Test;
 public class TrackersTest
 {
     private static final CombatAurasConfig DEFAULTS = new CombatAurasConfig() {};
+    private static final CombatAurasConfig UNPOTTED_ON = new CombatAurasConfig()
+    {
+        @Override
+        public boolean unpottedEnabled() { return true; }
+    };
 
     // ---------------------------------------------------------------- potion item matching
 
@@ -638,42 +643,42 @@ public class TrackersTest
         long now = 50_000_000_000L;
         for (Skill s : new Skill[]{Skill.MAGIC, Skill.RANGED, Skill.DEFENCE, Skill.ATTACK})
         {
-            unpotted.onStatChanged(DEFAULTS, combat, null, s, 1000, 99, 99, now);
+            unpotted.onStatChanged(UNPOTTED_ON, combat, null, s, 1000, 99, 99, now);
         }
 
         // XP lamp / Ranging Guild: XP with no hit following it
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.RANGED, 1100, 99, 99, now);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.RANGED, 1100, 99, 99, now);
         for (int i = 0; i < 8; i++)
         {
             tick(fc, combat, unpotted, now);
         }
-        Assert.assertEquals(0f, unpotted.getSeverity(DEFAULTS, now), 0.001f);
+        Assert.assertEquals(0f, unpotted.getSeverity(UNPOTTED_ON, now), 0.001f);
 
         // Defence XP never triggers
         myHit(combat);
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.DEFENCE, 1100, 99, 99, now);
-        Assert.assertEquals(0f, unpotted.getSeverity(DEFAULTS, now), 0.001f);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.DEFENCE, 1100, 99, 99, now);
+        Assert.assertEquals(0f, unpotted.getSeverity(UNPOTTED_ON, now), 0.001f);
 
         // Melee: the hit lands with the XP
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.ATTACK, 1100, 99, 99, now);
-        Assert.assertTrue(unpotted.getSeverity(DEFAULTS, now) > 0.5f);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.ATTACK, 1100, 99, 99, now);
+        Assert.assertTrue(unpotted.getSeverity(UNPOTTED_ON, now) > 0.5f);
 
         // Potting up clears it
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.ATTACK, 1200, 118, 99, now);
-        Assert.assertEquals(0f, unpotted.getSeverity(DEFAULTS, now), 0.001f);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.ATTACK, 1200, 118, 99, now);
+        Assert.assertEquals(0f, unpotted.getSeverity(UNPOTTED_ON, now), 0.001f);
 
         // Ranged: XP first, the projectile lands 3 ticks later
         for (int i = 0; i < 8; i++)
         {
             tick(fc, combat, unpotted, now);
         }
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.RANGED, 1200, 99, 99, now);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.RANGED, 1200, 99, 99, now);
         tick(fc, combat, unpotted, now);
         tick(fc, combat, unpotted, now);
-        Assert.assertEquals(0f, unpotted.getSeverity(DEFAULTS, now), 0.001f);
+        Assert.assertEquals(0f, unpotted.getSeverity(UNPOTTED_ON, now), 0.001f);
         myHit(combat);
         tick(fc, combat, unpotted, now);
-        Assert.assertTrue(unpotted.getSeverity(DEFAULTS, now) > 0.5f);
+        Assert.assertTrue(unpotted.getSeverity(UNPOTTED_ON, now) > 0.5f);
     }
 
     @Test
@@ -684,31 +689,31 @@ public class TrackersTest
         CombatStateTracker combat = new CombatStateTracker();
         UnpottedTracker unpotted = new UnpottedTracker();
         long now = 50_000_000_000L;
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.MAGIC, 1000, 99, 99, now);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.MAGIC, 1000, 99, 99, now);
 
         // Teleport right after the last hit of a fight
         myHit(combat);
         combat.onMenuOptionClicked(net.runelite.api.MenuAction.CC_OP, "Cast", "Varrock Teleport", null, now, 120);
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.MAGIC, 1035, 99, 99, now);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.MAGIC, 1035, 99, 99, now);
         tick(fc, combat, unpotted, now);
-        Assert.assertEquals("teleport XP is not combat XP", 0f, unpotted.getSeverity(DEFAULTS, now), 0.001f);
+        Assert.assertEquals("teleport XP is not combat XP", 0f, unpotted.getSeverity(UNPOTTED_ON, now), 0.001f);
 
         // Alching while a slow weapon hits
         combat.onMenuOptionClicked(net.runelite.api.MenuAction.WIDGET_TARGET_ON_WIDGET, "Cast", "High Level Alchemy -> Rune platebody", null, now, 120);
         myHit(combat);
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.MAGIC, 1100, 99, 99, now);
-        Assert.assertEquals("alch XP is vetoed", 0f, unpotted.getSeverity(DEFAULTS, now), 0.001f);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.MAGIC, 1100, 99, 99, now);
+        Assert.assertEquals("alch XP is vetoed", 0f, unpotted.getSeverity(UNPOTTED_ON, now), 0.001f);
 
         // A real attack spell later: XP, then the spell lands
         for (int i = 0; i < 6; i++)
         {
             tick(fc, combat, unpotted, now);
         }
-        unpotted.onStatChanged(DEFAULTS, combat, null, Skill.MAGIC, 1200, 99, 99, now);
+        unpotted.onStatChanged(UNPOTTED_ON, combat, null, Skill.MAGIC, 1200, 99, 99, now);
         tick(fc, combat, unpotted, now);
         myHit(combat);
         tick(fc, combat, unpotted, now);
-        Assert.assertTrue(unpotted.getSeverity(DEFAULTS, now) > 0.5f);
+        Assert.assertTrue(unpotted.getSeverity(UNPOTTED_ON, now) > 0.5f);
     }
 
     @Test
