@@ -1,11 +1,27 @@
 # Combat Auras
 
-A RuneLite plugin that turns combat timers into auras: screen glows, icon showers and inventory highlights. It combines inventory/potion cooldown overlays, procedural health & status screen overlays, and combat spell recast/expiry reminders.
+A RuneLite plugin that turns combat timers into auras: screen glows, icon showers and inventory highlights. It combines inventory/potion cooldown overlays, procedural health & status screen overlays, and combat spell recast/expiry reminders. Each notification can be customized, allowing for subtle reminders or important call outs.
 
-## Installing
 
-Open RuneLite, go to the **Plugin Hub** (the plug icon in the sidebar), search for **Combat Auras** and install it.
-Settings are under the wrench icon; every section starts collapsed, with shared options at the top.
+## Screenshots
+
+### Spell cooldowns
+<img width="257" height="152" alt="image" src="https://github.com/user-attachments/assets/2841bcea-4e45-49e7-bab5-334d5e297b33" />
+
+### Potion Cooldown + Low Prayer (glow/shower/item outline) + Eat Food (cooldown item overlay)
+<img width="3783" height="2013" alt="2026-12-02_08-22-10" src="https://github.com/user-attachments/assets/0f2984f1-a712-4f18-a8b3-8ab76a1ed378" />
+
+### Spell Ready Screen-Edge Glow & Icon Shower (three sides + bottom to top shower)
+<img width="2511" height="1346" alt="image" src="https://github.com/user-attachments/assets/c536bcb6-d2d5-4b54-b954-80eb35fed645" />
+
+### Multi-Status Vignette & Combined Icon Shower (multiple notifications at once)
+<img width="2208" height="1345" alt="image" src="https://github.com/user-attachments/assets/861d917b-0622-4b5e-a790-1a3a61e11368" />
+
+### Different visual styles + Idle indicator (no shower + higher intensity)
+<img width="2512" height="1341" alt="image" src="https://github.com/user-attachments/assets/604848e7-0d65-4b7c-acb3-ec568e82546d" />
+
+### Different visual styles (all side screen glow + right to left shower)
+<img width="2212" height="1347" alt="image" src="https://github.com/user-attachments/assets/7e834ded-9bfc-48c7-aeb4-234b4d60d496" />
 
 ## Features
 
@@ -51,31 +67,9 @@ Settings are under the wrench icon; every section starts collapsed, with shared 
 Each warning can send a RuneLite notification (all off by default); RuneLite's own notification settings and your
 OS decide how they appear. The plugin makes no network requests and stores nothing outside RuneLite's config.
 
-## Screenshots
-
-### Spell Cooldowns & Resource Pack Outlines
-<img width="257" height="152" alt="image" src="https://github.com/user-attachments/assets/2841bcea-4e45-49e7-bab5-334d5e297b33" />
-
-### Magic Tab & Inventory Item Silhouette Glow
-![Magic Tab and Item Glow](docs/screenshots/tab-and-item-glow.png)
-
-### Spell Ready Screen-Edge Glow & Icon Shower
-<img width="2511" height="1346" alt="image" src="https://github.com/user-attachments/assets/c536bcb6-d2d5-4b54-b954-80eb35fed645" />
-
-
-### Multi-Status Vignette & Combined Icon Shower
-<img width="2208" height="1345" alt="image" src="https://github.com/user-attachments/assets/861d917b-0622-4b5e-a790-1a3a61e11368" />
-
-
-### Different visual styles + Idle indicator
-<img width="2512" height="1341" alt="image" src="https://github.com/user-attachments/assets/604848e7-0d65-4b7c-acb3-ec568e82546d" />
-
-### Different visual styles
-<img width="2212" height="1347" alt="image" src="https://github.com/user-attachments/assets/7e834ded-9bfc-48c7-aeb4-234b4d60d496" />
-
 ## Credits
-
-Combat Auras brings together ideas from many plugins. Thanks to their authors:
+<details>
+<summary>Combat Auras brings together ideas from many plugins. Thank you to to their authors!</summary>
 
 - RuneLite core: **Timers & Buffs** (varbits and durations for spells and potions) and **Chat Notifications** (the phrase and wildcard format used by Message 1-3).
 - **Thrall In One** by Mylosis (https://github.com/Mylosis/thrall-in-one): in-game thrall varbit timing.
@@ -95,5 +89,7 @@ Combat Auras brings together ideas from many plugins. Thanks to their authors:
 - **Menaphite Remedy Reminders** by jtclowner-plugins (https://github.com/jtclowner-plugins/menaphite-remedy-reminders)
 - **Health & Status Overlays** by nanopink (https://github.com/nanopink/health-status-overlays)
 - **Frozen Icon** by HamzehAdawi (https://github.com/HamzehAdawi/FrozenIcon)
+  
+</details>
 
 Want to report a bug or contribute? See [CONTRIBUTING.md](CONTRIBUTING.md).
