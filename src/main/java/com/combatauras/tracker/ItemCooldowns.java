@@ -101,22 +101,12 @@ public class ItemCooldowns
             return s.isTracked(effect) ? potionTimers.getCooldown(effect) : null;
         }
         BoostPotion boost = item.boost;
-        if (boost == null || !s.familyEnabled(ReminderFamily.BOOST))
+        // Guthixian root is a free all-in-one supply (like the ToB bandage): re-use it whenever, no timer on it
+        if (boost == null || boost == BoostPotion.GUTHIXIAN_ROOT || !s.familyEnabled(ReminderFamily.BOOST))
         {
             return null;
         }
-        Cooldown boostCd = boostCooldown(boost, s, client, potionTimers, boostTimers);
-        if (boost == BoostPotion.GUTHIXIAN_ROOT)
-        {
-            // Guthixian root also restores run energy like a stamina; show whichever lasts longer
-            Cooldown stamCd = potionTimers.getCooldown(PotionEffect.STAMINA);
-            if (stamCd != null && !stamCd.isReady()
-                && (boostCd == null || boostCd.isReady() || stamCd.getRemainingTicks() > boostCd.getRemainingTicks()))
-            {
-                return stamCd;
-            }
-        }
-        return boostCd;
+        return boostCooldown(boost, s, client, potionTimers, boostTimers);
     }
 
     /**

@@ -5,13 +5,11 @@ import com.combatauras.model.Cooldown;
 import com.combatauras.model.DisplayMode;
 import com.combatauras.model.ReadyStyle;
 import com.combatauras.settings.SettingsSnapshot;
-import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Composite;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -30,11 +28,8 @@ import net.runelite.client.game.ItemManager;
 public class CooldownRenderer
 {
     private static final Stroke BOX_STROKE = new BasicStroke(1.5f);
-    private static final Stroke ANIMATED_BASE_STROKE = new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-    private static final Stroke ANIMATED_SWEEP_STROKE = new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     // Glow strength above 125% also thickens the line styles, whose alpha is already near opaque
     private static final Stroke BOLD_BOX_STROKE = new BasicStroke(2.5f);
-    private static final Stroke BOLD_SWEEP_STROKE = new BasicStroke(3.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 11);
 
     private final ItemOutlineCache outlineCache = new ItemOutlineCache();
@@ -147,19 +142,6 @@ public class CooldownRenderer
         g.fill(arc);
     }
 
-    private static final ThreadLocal<BufferedImage> SWEEP_SCRATCH = new ThreadLocal<>();
-
-    private static BufferedImage getScratchBuffer(int w, int h)
-    {
-        BufferedImage buf = SWEEP_SCRATCH.get();
-        if (buf == null || buf.getWidth() != w || buf.getHeight() != h)
-        {
-            buf = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            SWEEP_SCRATCH.set(buf);
-        }
-        return buf;
-    }
-
     /**
      * Draw {@code img} at {@code alpha}. Alpha above 1 (glow strength over 100%) adds a second layer for the
      * excess, so a stronger glow gets brighter instead of clipping.
@@ -269,66 +251,6 @@ public class CooldownRenderer
             if (outline != null)
             {
                 drawCentered(g, bounds, outline, Math.max(0.15f, Math.min(1f, (float) pulse * baseA)) * strength, oldComp);
-            }
-        }
-        else if (border == BorderStyle.ANIMATED_BORDER)
-        {
-            double angle = Motion.angle(nowNanos, Motion.SWEEP_RATE, motion);
-            if (outline != null)
-            {
-                int ow = outline.getWidth();
-                int oh = outline.getHeight();
-                int ox = bounds.x + (bounds.width - ow) / 2;
-                int oy = bounds.y + (bounds.height - oh) / 2;
-
-                // Subtle dim base outline of the sprite
-                float dimAlpha = Math.max(0.15f, Math.min(0.45f, 0.28f * (float) pulse * baseA)) * strength;
-                drawLayered(g, outline, ox, oy, ow, oh, dimAlpha, oldComp);
-
-                // Bright rotating light sweep masked strictly to the sprite's 1px outline
-                BufferedImage scratch = getScratchBuffer(ow, oh);
-                Graphics2D sg = scratch.createGraphics();
-                sg.setComposite(AlphaComposite.Clear);
-                sg.fillRect(0, 0, ow, oh);
-                sg.setComposite(AlphaComposite.SrcOver);
-                sg.drawImage(outline, 0, 0, null);
-                sg.setComposite(AlphaComposite.SrcIn);
-                float scx = ow * 0.5f;
-                float scy = oh * 0.5f;
-                float srad = Math.max(ow, oh) * 0.55f;
-                float sdx = (float) Math.cos(angle) * srad;
-                float sdy = (float) Math.sin(angle) * srad;
-                int sweepAlpha = Math.max(170, Math.min(255, (int) Math.round(base.getAlpha() * pulse)));
-                sg.setPaint(new GradientPaint(
-                    scx + sdx, scy + sdy, new Color(r, gr, b, sweepAlpha),
-                    scx - sdx, scy - sdy, new Color(r, gr, b, 0)
-                ));
-                sg.fillRect(0, 0, ow, oh);
-                sg.dispose();
-
-                drawLayered(g, scratch, ox, oy, ow, oh, strength, oldComp);
-            }
-            else
-            {
-                int baseAlpha = clampAlpha(Math.max(40, Math.min(255, base.getAlpha() * 0.30 * pulse)) * strength);
-                int sweepAlpha = clampAlpha(Math.max(140, Math.min(255, base.getAlpha() * pulse)) * strength);
-                g.setStroke(ANIMATED_BASE_STROKE);
-                g.setColor(new Color(r, gr, b, baseAlpha));
-                g.drawRoundRect(bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2, 6, 6);
-
-                float cx = bounds.x + bounds.width * 0.5f;
-                float cy = bounds.y + bounds.height * 0.5f;
-                float rad = Math.max(bounds.width, bounds.height) * 0.65f;
-                float dx = (float) Math.cos(angle) * rad;
-                float dy = (float) Math.sin(angle) * rad;
-                Paint oldPaint = g.getPaint();
-                g.setPaint(new GradientPaint(
-                    cx + dx, cy + dy, new Color(r, gr, b, sweepAlpha),
-                    cx - dx, cy - dy, new Color(r, gr, b, 0)
-                ));
-                g.setStroke(bold ? BOLD_SWEEP_STROKE : ANIMATED_SWEEP_STROKE);
-                g.drawRoundRect(bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2, 6, 6);
-                g.setPaint(oldPaint);
             }
         }
         else if (border == BorderStyle.CORNER_MARKERS)

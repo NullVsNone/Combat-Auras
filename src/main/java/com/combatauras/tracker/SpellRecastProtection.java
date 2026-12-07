@@ -39,6 +39,23 @@ public class SpellRecastProtection
         apply(client, settings.get(), spellTracker);
     }
 
+    /**
+     * Spellbook entries are interface entries, which the client adds after ClientTick, so they are handled here as
+     * they are added (the client sorts the menu after every entry is in).
+     */
+    public void onMenuEntryAdded(MenuEntry entry)
+    {
+        if (entry == null || !"Cast".equals(ChatText.clean(entry.getOption())) || entry.getTarget() == null)
+        {
+            return;
+        }
+        CombatSpell spell = castSpell(entry.getTarget());
+        if (spell != null && settings.get().spellRecastProtection(spell.ordinal()) && !canRecast(client, spell, spellTracker))
+        {
+            entry.setDeprioritized(true);
+        }
+    }
+
     public void apply(Client client, SettingsSnapshot s, CombatSpellTracker spellTracker)
     {
         boolean any = false;

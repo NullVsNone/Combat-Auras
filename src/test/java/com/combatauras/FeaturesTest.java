@@ -100,6 +100,13 @@ public class FeaturesTest
     @Test
     public void thrallAndArceuusCastsAreDeprioritizedWhileNotRecastable()
     {
+        Assert.assertFalse("thrall recast protection is off by default (early recasts to switch thrall)",
+            DEFAULTS.spellThrallRecastProtection());
+        CombatAurasConfig on = new CombatAurasConfig()
+        {
+            @Override
+            public boolean spellThrallRecastProtection() { return true; }
+        };
         SpellRecastProtection protection = new SpellRecastProtection(null, null, null);
         CombatSpellTracker spells = new CombatSpellTracker();
         FakeClient state = new FakeClient();
@@ -113,13 +120,13 @@ public class FeaturesTest
             entry("Cast", "<col=00ff00>Mark of Darkness</col>", mark),
             entry("Cast", "<col=00ff00>Charge</col>", charge));
 
-        protection.apply(client, com.combatauras.settings.SettingsSnapshot.of(DEFAULTS), spells);
+        protection.apply(client, com.combatauras.settings.SettingsSnapshot.of(on), spells);
         Assert.assertFalse("everything ready -> left-click allowed", thrall[0] || veil[0] || mark[0] || charge[0]);
 
         spells.startCooldownTimer(CombatSpell.RESURRECT_THRALL, 17);
         spells.startCooldownTimer(CombatSpell.MARK_OF_DARKNESS, 10);
         spells.startCooldownTimer(CombatSpell.CHARGE, 100);
-        protection.apply(client, com.combatauras.settings.SettingsSnapshot.of(DEFAULTS), spells);
+        protection.apply(client, com.combatauras.settings.SettingsSnapshot.of(on), spells);
         Assert.assertTrue("thrall not recastable -> deprioritized", thrall[0]);
         Assert.assertFalse("Shadow Veil is ready", veil[0]);
         Assert.assertFalse("Mark of Darkness protection is off by default", mark[0]);

@@ -6,7 +6,6 @@ public enum BorderStyle
     ITEM_OUTLINE("Steady outline"),
     BREATHING_GLOW("Breathing glow"),
     SOFT_GLOW("Soft glow"),
-    ANIMATED_BORDER("Animated border"),
     CORNER_MARKERS("Corner markers"),
     BOX("Box");
 
@@ -20,7 +19,7 @@ public enum BorderStyle
     /** Draws the 1px outline built from the icon's sprite. */
     public boolean usesOutline()
     {
-        return this == ITEM_OUTLINE || this == BREATHING_GLOW || this == SOFT_GLOW || this == ANIMATED_BORDER;
+        return this == ITEM_OUTLINE || this == BREATHING_GLOW || this == SOFT_GLOW;
     }
 
     /** Draws the soft aura built from the icon's sprite. */

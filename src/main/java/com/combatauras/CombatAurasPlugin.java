@@ -47,6 +47,7 @@ import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
@@ -415,6 +416,17 @@ public class CombatAurasPlugin extends Plugin
         }
         repotProtection.apply();
         spellRecastProtection.apply();
+    }
+
+    @Subscribe
+    public void onMenuEntryAdded(MenuEntryAdded event)
+    {
+        if (client.getGameState() != GameState.LOGGED_IN)
+        {
+            return;
+        }
+        repotProtection.onMenuEntryAdded(event.getMenuEntry());
+        spellRecastProtection.onMenuEntryAdded(event.getMenuEntry());
     }
 
     /**

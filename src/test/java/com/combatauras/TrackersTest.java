@@ -137,6 +137,50 @@ public class TrackersTest
     }
 
     @Test
+    public void redosingAntifireKeepsItsCycleAndAStepResyncsTheCountdown()
+    {
+        FakeClient fc = new FakeClient().varbit(VarbitID.ANTIFIRE_POTION, 20);
+        PotionTimers potions = new PotionTimers();
+        potions.onGameTick(fc.client);
+        Assert.assertEquals(600, potions.getCooldown(PotionEffect.ANTIFIRE).getRemainingTicks());
+        for (int i = 0; i < 10; i++)
+        {
+            potions.onGameTick(fc.client);
+        }
+        Assert.assertEquals(590, potions.getCooldown(PotionEffect.ANTIFIRE).getRemainingTicks());
+
+        // Re-dose mid-cycle: the game's 30-tick cycle keeps running, so the next step is still 20 ticks away
+        fc.varbit(VarbitID.ANTIFIRE_POTION, 40);
+        potions.onGameTick(fc.client);
+        Assert.assertEquals(19 + 39 * 30, potions.getCooldown(PotionEffect.ANTIFIRE).getRemainingTicks());
+
+        // The game steps late: hold one tick short of the step, then re-sync to the real cycle
+        for (int i = 0; i < 25; i++)
+        {
+            potions.onGameTick(fc.client);
+        }
+        Assert.assertEquals(1 + 39 * 30, potions.getCooldown(PotionEffect.ANTIFIRE).getRemainingTicks());
+        fc.varbit(VarbitID.ANTIFIRE_POTION, 39);
+        potions.onGameTick(fc.client);
+        Assert.assertEquals(39 * 30, potions.getCooldown(PotionEffect.ANTIFIRE).getRemainingTicks());
+        potions.onGameTick(fc.client);
+        Assert.assertEquals(39 * 30 - 1, potions.getCooldown(PotionEffect.ANTIFIRE).getRemainingTicks());
+    }
+
+    @Test
+    public void staminaRedoseRestartsItsCycle()
+    {
+        FakeClient fc = new FakeClient().varbit(VarbitID.STAMINA_DURATION, 20).varbit(VarbitID.STAMINA_ACTIVE, 1);
+        PotionTimers potions = new PotionTimers();
+        potions.onGameTick(fc.client);
+        potions.onGameTick(fc.client);
+        potions.onGameTick(fc.client);
+        fc.varbit(VarbitID.STAMINA_DURATION, 40);
+        potions.onGameTick(fc.client);
+        Assert.assertEquals(400, potions.getCooldown(PotionEffect.STAMINA).getRemainingTicks());
+    }
+
+    @Test
     public void menaphiteGuardSeesDivinePotionsAndSaturatedHeart()
     {
         FakeClient fc = new FakeClient();

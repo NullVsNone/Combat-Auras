@@ -39,26 +39,34 @@ public class RepotProtection
         {
             return;
         }
-        boolean guardMenaphite = config.menaphiteDivineGuard();
         for (MenuEntry entry : entries)
         {
-            if (entry == null || !isDoseOption(ChatText.clean(entry.getOption())))
-            {
-                continue;
-            }
-            int itemId = entry.getItemId();
-            if (itemId <= 0)
-            {
-                continue;
-            }
-            Cooldown cd = cooldowns.of(itemId);
-            // Inside the item's "warn early" window a left-click re-dose is allowed, so you can pre-pot
-            if ((cd != null && !cd.isReady() && cd.getRemainingTicks() > cooldowns.leadTicks(itemId))
-                || (guardMenaphite && cooldowns.catalog().get(itemId).effect == PotionEffect.MENAPHITE_REMEDY
-                    && cooldowns.isDivineBoostActive()))
-            {
-                entry.setDeprioritized(true);
-            }
+            onMenuEntryAdded(entry);
+        }
+    }
+
+    /**
+     * Inventory entries are interface entries, which the client adds after ClientTick, so they are also handled
+     * here as they are added (the client sorts the menu after every entry is in).
+     */
+    public void onMenuEntryAdded(MenuEntry entry)
+    {
+        if (!config.repotProtectionEnabled() || entry == null || !isDoseOption(ChatText.clean(entry.getOption())))
+        {
+            return;
+        }
+        int itemId = entry.getItemId();
+        if (itemId <= 0)
+        {
+            return;
+        }
+        Cooldown cd = cooldowns.of(itemId);
+        // Inside the item's "warn early" window a left-click re-dose is allowed, so you can pre-pot
+        if ((cd != null && !cd.isReady() && cd.getRemainingTicks() > cooldowns.leadTicks(itemId))
+            || (config.menaphiteDivineGuard() && cooldowns.catalog().get(itemId).effect == PotionEffect.MENAPHITE_REMEDY
+                && cooldowns.isDivineBoostActive()))
+        {
+            entry.setDeprioritized(true);
         }
     }
 

@@ -3,6 +3,7 @@ package com.combatauras.tracker;
 import com.combatauras.model.Cooldown;
 import com.combatauras.model.PotionEffect;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import net.runelite.api.Client;
 
 /**
@@ -22,7 +23,18 @@ public class PotionTimers
         int lastVarValue;
         boolean usedThisSession;
         boolean debug;
+        /** Our tick on which the varbit is next expected to drop by one; -1 while unknown. */
+        int nextDropTick = -1;
     }
+
+    /**
+     * Effects whose varbit keeps counting down on its own fixed cycle when you re-dose, so a re-dose does not restart
+     * the current bucket. Mirrors RuneLite's Timers &amp; Buffs (antifire, super antifire, overload).
+     */
+    private static final EnumSet<PotionEffect> KEEPS_PHASE_ON_REDOSE = EnumSet.of(
+        PotionEffect.ANTIFIRE, PotionEffect.SUPER_ANTIFIRE, PotionEffect.OVERLOAD, PotionEffect.BLIGHTED_OVERLOAD);
+
+    private int tick;
 
     private final EnumMap<PotionEffect, State> states = new EnumMap<>(PotionEffect.class);
 
@@ -41,6 +53,7 @@ public class PotionTimers
             state.remainingTicks = 0;
             state.totalTicks = 0;
             state.lastVarValue = 0;
+            state.nextDropTick = -1;
             state.usedThisSession = false;
             state.debug = false;
         }
@@ -55,12 +68,14 @@ public class PotionTimers
         {
             state.remainingTicks = 0;
             state.lastVarValue = 0;
+            state.nextDropTick = -1;
             state.debug = false;
         }
     }
 
     public void onGameTick(Client client)
     {
+        tick++;
         int poisonVarp = client.getVarpValue(PotionEffect.POISON_VARP);
         for (PotionEffect effect : PotionEffect.values())
         {
@@ -81,32 +96,7 @@ public class PotionTimers
                     {
                         val = 0; // stale duration value: effect is not actually running
                     }
-                    if (val <= 0)
-                    {
-                        state.remainingTicks = 0;
-                    }
-                    else
-                    {
-                        int mult = effect.getTickMultiplier();
-                        int ticks = val * mult;
-                        if (val > state.lastVarValue)
-                        {
-                            // Fresh dose (or first observation): restart the bar
-                            state.totalTicks = Math.max(effect.getStandardTicks(), ticks);
-                            state.usedThisSession = true;
-                            state.remainingTicks = ticks;
-                        }
-                        else if (val == state.lastVarValue && state.remainingTicks > 0)
-                        {
-                            // Coarse varbits (x10..x30) only change every few seconds: interpolate per tick
-                            state.remainingTicks = Math.max((val - 1) * mult + 1, state.remainingTicks - 1);
-                        }
-                        else
-                        {
-                            state.remainingTicks = ticks;
-                        }
-                    }
-                    state.lastVarValue = val;
+                    updateScaled(effect, state, val);
                     break;
                 }
                 case VAR_FLAG:
@@ -153,6 +143,42 @@ public class PotionTimers
         }
     }
 
+    /**
+     * Coarse varbits (x10..x30 ticks per step) only change every few seconds. We track when the next step is due
+     * so the countdown runs every tick, and re-sync to the game each time the varbit actually steps down.
+     */
+    private void updateScaled(PotionEffect effect, State state, int val)
+    {
+        int mult = Math.max(1, effect.getTickMultiplier());
+        if (val <= 0)
+        {
+            state.remainingTicks = 0;
+            state.nextDropTick = -1;
+            state.lastVarValue = 0;
+            return;
+        }
+        if (val > state.lastVarValue)
+        {
+            // Fresh dose (or first observation)
+            boolean running = state.lastVarValue > 0 && state.nextDropTick > tick;
+            if (!running || !KEEPS_PHASE_ON_REDOSE.contains(effect))
+            {
+                state.nextDropTick = tick + mult;
+            }
+            state.totalTicks = Math.max(effect.getStandardTicks(), val * mult);
+            state.usedThisSession = true;
+        }
+        else if (val < state.lastVarValue || state.nextDropTick < 0)
+        {
+            // The game just stepped down: this is the true phase of the cycle
+            state.nextDropTick = tick + mult;
+        }
+        // If the step is late (our guess was off), hold one tick short of it until the game catches up
+        int untilDrop = Math.max(1, state.nextDropTick - tick);
+        state.remainingTicks = untilDrop + (val - 1) * mult;
+        state.lastVarValue = val;
+    }
+
     public void onChatMessage(String rawMessage)
     {
         if (rawMessage == null || rawMessage.isEmpty())
@@ -191,6 +217,7 @@ public class PotionTimers
                 state.debug = false;
                 state.remainingTicks = 0;
                 state.lastVarValue = 0;
+            state.nextDropTick = -1;
             }
         }
     }

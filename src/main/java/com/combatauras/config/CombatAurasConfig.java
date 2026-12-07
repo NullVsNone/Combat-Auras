@@ -465,7 +465,7 @@ public interface CombatAurasConfig extends Config
     default ReadyStyle readyStyle() { return ReadyStyle.PULSE; }
 
     @ConfigItem(keyName = "borderStyle", name = "Ready border", description = "Outline style around inventory items whose cooldown just finished.", section = inventoryStyleSection, position = 4)
-    default BorderStyle borderStyle() { return BorderStyle.ANIMATED_BORDER; }
+    default BorderStyle borderStyle() { return BorderStyle.BREATHING_GLOW; }
 
     @ConfigItem(keyName = "animationMode", name = "Ready duration", description = "Timed: highlight for the duration below after the cooldown ends. Permanent: until the item is used again.", section = inventoryStyleSection, position = 5)
     default AnimationMode animationMode() { return AnimationMode.TIMED; }
@@ -1241,7 +1241,7 @@ public interface CombatAurasConfig extends Config
     default int spellThrallLeadSeconds() { return 3; }
 
     @ConfigItem(keyName = "spellThrallRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on a Resurrect spell while a thrall is still up or on cooldown (right-click still casts).", section = spellThrallSection, position = 3)
-    default boolean spellThrallRecastProtection() { return true; }
+    default boolean spellThrallRecastProtection() { return false; }
 
 
     @ConfigItem(keyName = "thrallRemindOnCombatStart", name = "Remind on combat start", description = "Remind to summon a Thrall as soon as combat starts, even before your first cast.", section = spellThrallSection, position = 2)

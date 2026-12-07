@@ -521,7 +521,6 @@ public class RendererAndConfigTest
         float m = 0.65f;
         float legacy = 0.72f + 0.28f * (float) (0.5 + 0.5 * Math.sin(timeSec * 3.4)) * m + (1f - m) * 0.28f;
         Assert.assertEquals(legacy, Motion.pulse(t, Motion.SCREEN_PULSE_RATE, 0.72f, m), 0.0001f);
-        Assert.assertEquals("no motion freezes the sweep", 0.0, Motion.angle(t, Motion.SWEEP_RATE, 0f), 0.0);
     }
 
     @Test

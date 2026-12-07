@@ -7,6 +7,14 @@ All notable changes to Combat Auras. Dates are UTC.
 ### Changed
 
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
+- Thrall recast protection is now off by default, since an early recast is often wanted to switch thrall.
+- Inventory border default is *Breathing glow*. The *Animated border* style is removed; anyone who had it falls back to the default.
+- Guthixian root has no cooldown or timer on it any more: it is a free all-in-one supply, so drink it whenever you want the boost.
+
+### Fixed
+
+- Recast and re-dose protection now work. Spellbook and inventory menu entries are added after the point where they were being deprioritized, so they are now handled as each entry is added.
+- Coarse potion timers (antifire, super antifire, overload and the like) no longer freeze for several seconds after a re-dose. The countdown follows the game's own cycle and re-syncs every time the game steps it down, matching Timers & Buffs.
 
 ### Added
 

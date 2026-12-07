@@ -15,8 +15,6 @@ public final class Motion
     public static final double READY_PULSE_RATE = 3.2;
     /** Breathing glow border style. */
     public static final double BREATH_RATE = 3.0;
-    /** Rotating light of the animated border style. */
-    public static final double SWEEP_RATE = 3.6;
     /** Screen-edge glow while a spell or reminder is ready. */
     public static final double SCREEN_PULSE_RATE = 3.4;
     /** Low-HP heartbeat on the screen glow. */
@@ -84,11 +82,5 @@ public final class Motion
     public static float heartbeat(long nowNanos, float strength, float motion)
     {
         return pulse(nowNanos, HEARTBEAT_RATE, 0.65f, strength * motion);
-    }
-
-    /** Elapsed animation angle in radians, slowed by motion (0 = frozen). */
-    public static double angle(long nowNanos, double radPerSec, float motion)
-    {
-        return nowNanos / 1_000_000_000.0 * radPerSec * motion;
     }
 }
