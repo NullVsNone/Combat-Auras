@@ -147,7 +147,9 @@ public class FeaturesTest
     {
         for (CombatSpell spell : CombatSpell.values())
         {
-            boolean expected = spell != CombatSpell.CHARGE && spell != CombatSpell.MARK_OF_DARKNESS;
+            // Off by default: Charge (no protection), Mark of Darkness, and thrall (early recasts switch thrall)
+            boolean expected = spell != CombatSpell.CHARGE && spell != CombatSpell.MARK_OF_DARKNESS
+                && spell != CombatSpell.RESURRECT_THRALL;
             Assert.assertEquals(spell.name(), expected, com.combatauras.settings.SettingsSnapshot.of(DEFAULTS).spellRecastProtection(spell.ordinal()));
         }
     }
