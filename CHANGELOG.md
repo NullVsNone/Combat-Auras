@@ -13,6 +13,9 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Fixed
 
+- A divine potion's expiry reminder now clears when you re-pot that stat with a regular potion (for example a ranging potion after Divine ranging runs out), not only when you drink the divine again.
+- The Hunter meat second-heal ring now ends on the tick the heal lands, instead of one tick early.
+- Guthixian root shows the regular eat delay. It is never used up, so the delay now starts from the click rather than from the inventory changing.
 - Recast and re-dose protection now work. Spellbook and inventory menu entries are added after the point where they were being deprioritized, so they are now handled as each entry is added.
 - Coarse potion timers (antifire, super antifire, overload and the like) no longer freeze for several seconds after a re-dose. The countdown follows the game's own cycle and re-syncs every time the game steps it down, matching Timers & Buffs.
 

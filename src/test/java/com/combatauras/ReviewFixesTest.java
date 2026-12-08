@@ -174,6 +174,35 @@ public class ReviewFixesTest
     }
 
     @Test
+    public void rePottingTheStatWithARegularPotionClearsTheDivineReminder()
+    {
+        FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 50);
+        PotionTimers potions = new PotionTimers();
+        BoostPotionTimers boosts = new BoostPotionTimers();
+        com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            null, new HeartCooldownTracker(), potions, boosts);
+        int divine = com.combatauras.tracker.ReminderPipeline.key(PotionEffect.DIVINE_RANGING);
+        long t = 1_000_000_000L;
+
+        potions.onGameTick(fc.client);
+        pipeline.update(t);
+        Assert.assertFalse(pipeline.isShowing(divine, 60, t));
+
+        // Divine runs out: the stat snaps back to base and the reminder shows
+        fc.varbit(VarbitID.DIVINERANGE_POTION_TIME, 0).level(Skill.RANGED, 99, 99);
+        potions.onGameTick(fc.client);
+        pipeline.update(t += 600_000_000L);
+        Assert.assertTrue("divine expired", pipeline.isShowing(divine, 60, t));
+
+        // A regular ranging potion boosts the stat again: nothing left to remind
+        fc.level(Skill.RANGED, 99, 112);
+        potions.onGameTick(fc.client);
+        pipeline.update(t += 600_000_000L);
+        Assert.assertFalse("re-potted with a ranging potion", pipeline.isShowing(divine, 60, t));
+    }
+
+    @Test
     public void raidPotionsAndSanfewAreClassified()
     {
         Assert.assertEquals(BoostPotion.ELDER_STRONG, PotionItems.getBoost("Elder (+)(4)"));

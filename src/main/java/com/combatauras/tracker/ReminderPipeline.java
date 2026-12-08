@@ -94,8 +94,13 @@ public class ReminderPipeline
         int boostLead = s.familyLeadTicks(ReminderFamily.BOOST.ordinal());
         for (BoostPotion boost : BoostPotion.values())
         {
-            observe(key(boost), ReminderPolicy.activeBeyondLead(
-                ItemCooldowns.boostCooldown(boost, s, client, potionTimers, boostTimers), boostLead), nowNanos);
+            boolean active = ReminderPolicy.activeBeyondLead(
+                ItemCooldowns.boostCooldown(boost, s, client, potionTimers, boostTimers), boostLead);
+            if (active && !wasActive[key(boost)])
+            {
+                clearDivinesCoveredBy(boost);
+            }
+            observe(key(boost), active, nowNanos);
         }
         collectItems(s, nowNanos);
     }
@@ -116,6 +121,21 @@ public class ReminderPipeline
             startedNanos[key] = nowNanos;
         }
         wasActive[key] = active;
+    }
+
+    /**
+     * A divine's expiry reminder asks for its stat to be boosted again. Boost reminders follow the stat itself, but a
+     * divine's follows its own varbit, so re-potting the stat with a regular potion would otherwise leave it up.
+     */
+    private void clearDivinesCoveredBy(BoostPotion boost)
+    {
+        for (PotionEffect effect : PotionEffect.values())
+        {
+            if (effect.isDivine() && ItemCooldowns.overlaps(boost, effect))
+            {
+                startedNanos[key(effect)] = 0L;
+            }
+        }
     }
 
     public boolean isShowing(int key, int durationSeconds, long nowNanos)

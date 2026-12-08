@@ -497,7 +497,14 @@ public class TrackersTest
         food.onGameTick();
         food.onGameTick();
         Assert.assertNull("eat lock is only 3 ticks", food.getCooldown(FoodCooldownTracker.ConsumableType.HUNTER_MEAT));
-        Assert.assertEquals("second heal pending, shown separately", 4, food.getHunterHealCooldown().getRemainingTicks());
+        Assert.assertEquals("second heal pending, shown separately", 5, food.getHunterHealCooldown().getRemainingTicks());
+        for (int i = 0; i < 4; i++)
+        {
+            food.onGameTick();
+        }
+        Assert.assertEquals("one tick left on tick 6 after eating", 1, food.getHunterHealCooldown().getRemainingTicks());
+        food.onGameTick();
+        Assert.assertNull("heal lands 7 ticks after eating", food.getHunterHealCooldown());
     }
 
     // ---------------------------------------------------------------- freeze & impact

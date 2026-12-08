@@ -56,6 +56,7 @@ public class FoodCooldownTracker
     private ConsumableType pendingType;
     private int pendingSlot = -1;
     private int pendingItemId = -1;
+    private boolean pendingReusable;
     private int pendingTick = 0;
 
 
@@ -68,6 +69,13 @@ public class FoodCooldownTracker
 
     public void onGameTick()
     {
+        if (pendingType != null && pendingReusable)
+        {
+            // A reusable item never leaves its slot, so the click counts once the game has processed it (this tick),
+            // the same timing an inventory change would have confirmed it on
+            start(pendingType);
+            pendingType = null;
+        }
         tick++;
         if (pendingType != null && tick - pendingTick > CONFIRM_TICKS)
         {
@@ -80,6 +88,14 @@ public class FoodCooldownTracker
      */
     public void onConsumeClick(int slot, int itemId, ConsumableType type)
     {
+        onConsumeClick(slot, itemId, type, false);
+    }
+
+    /**
+     * @param reusable the item is not used up when eaten (Guthixian root), so no inventory change will confirm it
+     */
+    public void onConsumeClick(int slot, int itemId, ConsumableType type, boolean reusable)
+    {
         if (type == null || slot < 0 || isBlocked(type))
         {
             return;
@@ -88,6 +104,7 @@ public class FoodCooldownTracker
         pendingSlot = slot;
         pendingItemId = itemId;
         pendingTick = tick;
+        pendingReusable = reusable;
     }
 
     /**
@@ -95,7 +112,7 @@ public class FoodCooldownTracker
      */
     public void onInventoryChanged(ItemContainer inventory)
     {
-        if (pendingType == null || inventory == null)
+        if (pendingType == null || pendingReusable || inventory == null)
         {
             return;
         }
@@ -130,7 +147,9 @@ public class FoodCooldownTracker
                 break;
             case HUNTER_MEAT:
                 foodUntil = tick + LOCK_TICKS;
-                hunterHealAt = tick + HUNTER_HEAL_TICKS; // a newer hunter meat replaces the pending heal
+                // The eat is seen before that tick's GameTick advances our counter, so the heal tick is one further
+                // on. (The eat lock needs no such step: a click made once it reads ready runs on the next tick.)
+                hunterHealAt = tick + 1 + HUNTER_HEAL_TICKS; // a newer hunter meat replaces the pending heal
                 break;
             case COMBO_FOOD:
                 foodUntil = tick + LOCK_TICKS;

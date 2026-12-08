@@ -44,6 +44,12 @@ public class ConsumableCatalog
             this.prayerRestore = prayerRestore;
         }
 
+        /** Eaten but never used up (Guthixian root), so eating it does not change the inventory. */
+        public boolean isReusable()
+        {
+            return boost == BoostPotion.GUTHIXIAN_ROOT;
+        }
+
         /** Something the cooldown / reminder features track. */
         public boolean isTracked()
         {

@@ -358,7 +358,8 @@ public class CombatAurasPlugin extends Plugin
         if (config.foodCooldownsEnabled() && ("Eat".equals(opt) || "Drink".equals(opt)))
         {
             // For inventory item ops param0 is the slot; the lock starts once that slot changes
-            foodTracker.onConsumeClick(event.getParam0(), itemId, catalog.get(itemId).food);
+            ConsumableCatalog.Entry item = catalog.get(itemId);
+            foodTracker.onConsumeClick(event.getParam0(), itemId, item.food, item.isReusable());
         }
     }
 
