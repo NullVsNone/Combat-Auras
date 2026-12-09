@@ -60,10 +60,16 @@ public class RepotProtection
         {
             return;
         }
+        ConsumableCatalog.Entry item = cooldowns.catalog().get(itemId);
+        // Prayer restores (sanfew, super restore, brews...) are drunk for prayer whatever their other timers say
+        if (item.prayerRestore)
+        {
+            return;
+        }
         Cooldown cd = cooldowns.of(itemId);
         // Inside the item's "warn early" window a left-click re-dose is allowed, so you can pre-pot
         if ((cd != null && !cd.isReady() && cd.getRemainingTicks() > cooldowns.leadTicks(itemId))
-            || (config.menaphiteDivineGuard() && cooldowns.catalog().get(itemId).effect == PotionEffect.MENAPHITE_REMEDY
+            || (config.menaphiteDivineGuard() && item.effect == PotionEffect.MENAPHITE_REMEDY
                 && cooldowns.isDivineBoostActive()))
         {
             entry.setDeprioritized(true);

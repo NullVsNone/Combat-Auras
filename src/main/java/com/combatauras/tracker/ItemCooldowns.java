@@ -116,6 +116,13 @@ public class ItemCooldowns
     public static Cooldown boostCooldown(BoostPotion boost, SettingsSnapshot s, Client client,
         PotionTimers potionTimers, BoostPotionTimers boostTimers)
     {
+        // What a dose would give right now decides first: a stat brewed or drained back down is worth re-dosing
+        // even while a divine timer still runs (Potion Boosts / Item Stats read a potion the same way)
+        Cooldown live = boostTimers.getCooldown(client, boost, s, 0);
+        if (live != null && live.isReady())
+        {
+            return live;
+        }
         // Skills an active divine potion holds: they snap back to base when it ends, so that is the re-dose time
         int held = 0;
         Cooldown divine = null;

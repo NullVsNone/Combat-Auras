@@ -13,6 +13,8 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Fixed
 
+- Re-dose protection never blocks a sanfew serum (or any other prayer restore, such as super restores and brews). They are often drunk for prayer while their poison immunity or other timer still runs.
+- A boost potion is no longer blocked when the stat has already dropped back to its re-dose level while a divine timer runs, for example Divine ranging then a brew sip down to 99. What a dose would actually give now decides first, as in Potion Boosts and Item Stats.
 - A divine potion's expiry reminder now clears when you re-pot that stat with a regular potion (for example a ranging potion after Divine ranging runs out), not only when you drink the divine again.
 - The Hunter meat second-heal ring now ends on the tick the heal lands, instead of one tick early.
 - Guthixian root shows the regular eat delay. It is never used up, so the delay now starts from the click rather than from the inventory changing.

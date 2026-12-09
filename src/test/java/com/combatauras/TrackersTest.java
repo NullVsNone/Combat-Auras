@@ -403,6 +403,27 @@ public class TrackersTest
         Assert.assertNotNull(menuClient.client);
     }
 
+    @Test
+    public void sanfewIsNeverDeprioritizedWhilePoisonImmunityRuns()
+    {
+        FakeClient fc = new FakeClient().varp(VarPlayerID.POISON, -200);
+        PotionTimers potions = new PotionTimers();
+        potions.onGameTick(fc.client);
+        Assert.assertFalse("immunity running", potions.getCooldown(PotionEffect.ANTIPOISON).isReady());
+
+        final boolean[] flags = {false, false};
+        com.combatauras.tracker.ConsumableCatalog catalog = new com.combatauras.tracker.ConsumableCatalog(
+            id -> item(id == 10925 ? "Sanfew serum(4)" : "Antidote++(4)", "Drink"));
+        com.combatauras.tracker.ItemCooldowns cooldowns = new com.combatauras.tracker.ItemCooldowns(
+            fc.client, new com.combatauras.settings.Settings(DEFAULTS), catalog, new HeartCooldownTracker(), potions,
+            new BoostPotionTimers());
+        RepotProtection protection = new RepotProtection(fc.client, DEFAULTS, cooldowns);
+        protection.onMenuEntryAdded(menuEntry("Drink", 10925, "Sanfew serum(4)", flags, 0));
+        protection.onMenuEntryAdded(menuEntry("Drink", 5952, "Antidote++(4)", flags, 1));
+        Assert.assertFalse("sanfew stays left-click: it doubles as a prayer restore", flags[0]);
+        Assert.assertTrue("a plain antidote is still protected", flags[1]);
+    }
+
     private static MenuEntry menuEntry(String option, int itemId, String target, boolean[] flags, int idx)
     {
         return (MenuEntry) Proxy.newProxyInstance(

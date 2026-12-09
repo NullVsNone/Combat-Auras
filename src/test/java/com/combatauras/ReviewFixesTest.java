@@ -156,6 +156,24 @@ public class ReviewFixesTest
     }
 
     @Test
+    public void aStatBrewedDownDuringADivineIsWorthReDosingRightAway()
+    {
+        // Divine ranging (+13 -> 112), then a brew / sanfew sip takes Ranged back to 99 with the divine timer still up
+        FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 99).varbit(VarbitID.DIVINERANGE_POTION_TIME, 300);
+        PotionTimers potions = new PotionTimers();
+        potions.onGameTick(fc.client);
+        BoostPotionTimers boosts = new BoostPotionTimers();
+        SettingsSnapshot s = SettingsSnapshot.of(new CombatAurasConfig() {});
+
+        Assert.assertTrue("a ranging potion would give its full boost, so it is ready",
+            ItemCooldowns.boostCooldown(BoostPotion.RANGED, s, fc.client, potions, boosts).isReady());
+
+        fc.level(Skill.RANGED, 99, 112);
+        Assert.assertFalse("still fully boosted: the divine decides again",
+            ItemCooldowns.boostCooldown(BoostPotion.RANGED, s, fc.client, potions, boosts).isReady());
+    }
+
+    @Test
     public void activeDivineDecidesWhenARegularPotionForTheSameStatIsWorthDrinking()
     {
         FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 50);
