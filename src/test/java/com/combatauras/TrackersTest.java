@@ -406,7 +406,7 @@ public class TrackersTest
     @Test
     public void sanfewIsNeverDeprioritizedWhilePoisonImmunityRuns()
     {
-        FakeClient fc = new FakeClient().varp(VarPlayerID.POISON, -200);
+        FakeClient fc = new FakeClient().varp(VarPlayerID.POISON, -10); // antipoison range (anti-venom is further below zero)
         PotionTimers potions = new PotionTimers();
         potions.onGameTick(fc.client);
         Assert.assertFalse("immunity running", potions.getCooldown(PotionEffect.ANTIPOISON).isReady());
