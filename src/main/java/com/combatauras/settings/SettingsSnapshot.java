@@ -74,6 +74,7 @@ public final class SettingsSnapshot
     /** Inventory ready border, NONE when item glows are off. */
     public final BorderStyle readyBorder;
     public final boolean foodCooldownsEnabled;
+    public final com.combatauras.model.DrainReminder boostAfterDrain;
     public final boolean hunterMeatHealRing;
     public final boolean lowPrayerInventoryGlow;
     public final Color lowPrayerColor;
@@ -325,6 +326,7 @@ public final class SettingsSnapshot
             potionLeadTicks[e.ordinal()] = secondsToTicks(b.leadSeconds.applyAsInt(c));
         }
 
+        boostAfterDrain = c.boostAfterDrain();
         redoseLevel[Skill.ATTACK.ordinal()] = c.boostRedoseAttack();
         redoseLevel[Skill.STRENGTH.ordinal()] = c.boostRedoseStrength();
         redoseLevel[Skill.DEFENCE.ordinal()] = c.boostRedoseDefence();

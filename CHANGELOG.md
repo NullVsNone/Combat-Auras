@@ -7,6 +7,7 @@ All notable changes to Combat Auras. Dates are UTC.
 ### Changed
 
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
+- **Boost potions → After a brew drain** (new): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder.
 - Thrall recast protection is now off by default, since an early recast is often wanted to switch thrall.
 - Inventory border default is *Breathing glow*. The *Animated border* style is removed; anyone who had it falls back to the default.
 - Guthixian root has no cooldown or timer on it any more: it is a free all-in-one supply, so drink it whenever you want the boost.

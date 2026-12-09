@@ -30,6 +30,7 @@ public class InventoryCooldownOverlay extends WidgetItemOverlay
     private final FoodCooldownTracker foodTracker;
     private final StatusOverlay statusOverlay;
     private final CooldownRenderer renderer;
+    private com.combatauras.tracker.ReminderPipeline reminders;
 
     // Per-inventory-slot ready transition tracking (no per-frame allocation)
     private static final int SLOT_COUNT = 28;
@@ -54,6 +55,11 @@ public class InventoryCooldownOverlay extends WidgetItemOverlay
         this.statusOverlay = statusOverlay;
         this.renderer = renderer;
         showOnInventory();
+    }
+
+    public void setReminders(com.combatauras.tracker.ReminderPipeline reminders)
+    {
+        this.reminders = reminders;
     }
 
     public void clearCache()
@@ -177,6 +183,12 @@ public class InventoryCooldownOverlay extends WidgetItemOverlay
         float readyStrength = debugSlot
             ? CooldownRenderer.readyStrength(s.readyStyle, true, s.readyDurationSeconds, 0L, nowNanos, s.motionStrength)
             : trackReady(slot, itemId, cooldown.isReady(), nowNanos);
+        // "After a brew drain: No reminder" also drops the ready outline (the outline is the "outline only" option)
+        if (!debugSlot && reminders != null && s.boostAfterDrain == com.combatauras.model.DrainReminder.NONE
+            && reminders.isDrained(item.boost))
+        {
+            readyStrength = 0f;
+        }
 
         float fade = debugSlot ? 1f : readyFade(slot, nowNanos);
         renderer.renderItemCooldown(graphics, bounds, itemId, cooldown, s, itemManager, nowNanos, readyStrength, fade);

@@ -162,6 +162,7 @@ public class CombatAurasPlugin extends Plugin
         settings.refresh();
         resetAll();
         unpottedTracker.setReminders(reminders);
+        inventoryOverlay.setReminders(reminders);
         combatState.setSimulatedCombat(config.debugSimulateCombat());
         overlayManager.add(statusOverlay);
         overlayManager.add(inventoryOverlay);

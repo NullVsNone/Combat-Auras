@@ -1192,6 +1192,9 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "boostOnlyInCombat", name = "Only remind in combat", description = "Only show boost re-dose reminders while in combat.", section = boostSection, position = 7)
     default boolean boostOnlyInCombat() { return true; }
 
+    @ConfigItem(keyName = "boostAfterDrain", name = "After a brew drain", description = "How the re-dose reminder shows when a brew or other drain (not decay) takes a boost below its re-dose level: the full reminder, only the outline on the potion in your inventory, or nothing.", section = boostSection, position = 8)
+    default com.combatauras.model.DrainReminder boostAfterDrain() { return com.combatauras.model.DrainReminder.OUTLINE; }
+
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "boostPulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = boostSection, position = 9)

@@ -44,6 +44,10 @@ public class ReminderPipeline
     private final boolean[] wasActive = new boolean[KEY_COUNT];
     private final long[] startedNanos = new long[KEY_COUNT];
     private final boolean[] seen = new boolean[KEY_COUNT];
+    /** Boost keys whose stat was knocked below its re-dose level by a brew or drain rather than by decay. */
+    private final boolean[] drained = new boolean[KEY_COUNT];
+    private final int[] lastBoosted = new int[net.runelite.api.Skill.values().length];
+    private final int[] dropThisTick = new int[net.runelite.api.Skill.values().length];
 
     private final int[] itemIds = new int[MAX_ITEMS];
     private final int[] itemColors = new int[MAX_ITEMS];
@@ -78,6 +82,8 @@ public class ReminderPipeline
     {
         Arrays.fill(wasActive, false);
         Arrays.fill(startedNanos, 0L);
+        Arrays.fill(drained, false);
+        Arrays.fill(lastBoosted, 0);
         Arrays.fill(familyLive, false);
         itemCount = 0;
     }
@@ -92,18 +98,64 @@ public class ReminderPipeline
             observe(key(effect), ReminderPolicy.activeBeyondLead(potionTimers.getCooldown(effect), s.leadTicks(effect)), nowNanos);
         }
         int boostLead = s.familyLeadTicks(ReminderFamily.BOOST.ordinal());
+        trackDrops();
         for (BoostPotion boost : BoostPotion.values())
         {
+            int key = key(boost);
             boolean active = ReminderPolicy.activeBeyondLead(
                 ItemCooldowns.boostCooldown(boost, s, client, potionTimers, boostTimers), boostLead);
-            if (active && !wasActive[key(boost)])
+            if (active && !wasActive[key])
             {
                 clearDivinesCoveredBy(boost);
             }
-            observe(key(boost), active, nowNanos);
+            if (active)
+            {
+                drained[key] = false;
+            }
+            else if (wasActive[key])
+            {
+                drained[key] = droppedSharply(boost);
+            }
+            observe(key, active, nowNanos);
         }
         collectItems(s, nowNanos);
     }
+
+    /** Boost decay takes one level per step, so a fall of two or more in one tick is a brew or other drain. */
+    private static final int DRAIN_DROP = 2;
+
+    private void trackDrops()
+    {
+        for (net.runelite.api.Skill skill : COMBAT_SKILLS)
+        {
+            int i = skill.ordinal();
+            int boosted = client.getBoostedSkillLevel(skill);
+            dropThisTick[i] = lastBoosted[i] > 0 ? lastBoosted[i] - boosted : 0;
+            lastBoosted[i] = boosted;
+        }
+    }
+
+    private boolean droppedSharply(BoostPotion boost)
+    {
+        for (net.runelite.api.Skill skill : boost.getSkills())
+        {
+            if (dropThisTick[skill.ordinal()] >= DRAIN_DROP)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether this boost's re-dose reminder was set off by a brew or drain rather than decay. */
+    public boolean isDrained(BoostPotion boost)
+    {
+        return boost != null && drained[key(boost)];
+    }
+
+    private static final net.runelite.api.Skill[] COMBAT_SKILLS = {net.runelite.api.Skill.ATTACK,
+        net.runelite.api.Skill.STRENGTH, net.runelite.api.Skill.DEFENCE, net.runelite.api.Skill.RANGED,
+        net.runelite.api.Skill.MAGIC};
 
     /**
      * Records this tick's state for one key.
@@ -178,7 +230,8 @@ public class ReminderPipeline
                     family = ReminderFamily.POTION;
                     key = key(entry.effect);
                 }
-                else if (entry.boost != null && boostOk)
+                else if (entry.boost != null && boostOk
+                    && !(drained[key(entry.boost)] && s.boostAfterDrain != com.combatauras.model.DrainReminder.FULL))
                 {
                     family = ReminderFamily.BOOST;
                     key = key(entry.boost);

@@ -192,6 +192,35 @@ public class ReviewFixesTest
     }
 
     @Test
+    public void aBrewDrainIsToldApartFromDecay()
+    {
+        FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112);
+        PotionTimers potions = new PotionTimers();
+        BoostPotionTimers boosts = new BoostPotionTimers();
+        com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            null, new HeartCooldownTracker(), potions, boosts);
+        long t = 1_000_000_000L;
+        pipeline.update(t);
+
+        fc.level(Skill.RANGED, 99, 99); // a brew sip
+        pipeline.update(t += 600_000_000L);
+        Assert.assertTrue("re-dose reminder set off by a drain", pipeline.isDrained(BoostPotion.RANGED));
+        Assert.assertEquals("its default is the inventory outline only",
+            com.combatauras.model.DrainReminder.OUTLINE, new CombatAurasConfig() {}.boostAfterDrain());
+
+        fc.level(Skill.RANGED, 99, 112); // re-potted
+        pipeline.update(t += 600_000_000L);
+        Assert.assertFalse(pipeline.isDrained(BoostPotion.RANGED));
+
+        fc.level(Skill.RANGED, 99, 103); // decays one level at a time down to the +3 re-dose level
+        pipeline.update(t += 600_000_000L);
+        fc.level(Skill.RANGED, 99, 102);
+        pipeline.update(t += 600_000_000L);
+        Assert.assertFalse("decay is not a drain", pipeline.isDrained(BoostPotion.RANGED));
+    }
+
+    @Test
     public void rePottingTheStatWithARegularPotionClearsTheDivineReminder()
     {
         FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 50);
