@@ -53,33 +53,42 @@ public class FoodCooldownTracker
     private int potionUntil = 0;
     private int hunterHealAt = 0;
 
-    private ConsumableType pendingType;
-    private int pendingSlot = -1;
-    private int pendingItemId = -1;
-    private boolean pendingReusable;
-    private int pendingTick = 0;
+    // One pending click per consumable type: combo eating (hunter meat + karambwan + a potion in one tick) clicks
+    // several before the inventory confirms any of them, and one slot would drop all but the last
+    private static final int TYPES = ConsumableType.values().length;
+    private final boolean[] pending = new boolean[TYPES];
+    private final int[] pendingSlot = new int[TYPES];
+    private final int[] pendingItemId = new int[TYPES];
+    private final boolean[] pendingReusable = new boolean[TYPES];
+    private final int[] pendingTick = new int[TYPES];
 
 
     public void reset()
     {
         foodUntil = comboUntil = potionUntil = hunterHealAt = 0;
-        pendingType = null;
-        pendingSlot = -1;
+        java.util.Arrays.fill(pending, false);
     }
 
     public void onGameTick()
     {
-        if (pendingType != null && pendingReusable)
+        ConsumableType[] types = ConsumableType.values();
+        for (int t = 0; t < TYPES; t++)
         {
-            // A reusable item never leaves its slot, so the click counts once the game has processed it (this tick),
-            // the same timing an inventory change would have confirmed it on
-            start(pendingType);
-            pendingType = null;
+            if (pending[t] && pendingReusable[t])
+            {
+                // A reusable item never leaves its slot, so the click counts once the game has processed it (this
+                // tick), the same timing an inventory change would have confirmed it on
+                start(types[t]);
+                pending[t] = false;
+            }
         }
         tick++;
-        if (pendingType != null && tick - pendingTick > CONFIRM_TICKS)
+        for (int t = 0; t < TYPES; t++)
         {
-            pendingType = null; // the game rejected the click (e.g. still stunned, menu changed)
+            if (pending[t] && tick - pendingTick[t] > CONFIRM_TICKS)
+            {
+                pending[t] = false; // the game rejected the click (e.g. still stunned, menu changed)
+            }
         }
     }
 
@@ -100,11 +109,12 @@ public class FoodCooldownTracker
         {
             return;
         }
-        pendingType = type;
-        pendingSlot = slot;
-        pendingItemId = itemId;
-        pendingTick = tick;
-        pendingReusable = reusable;
+        int t = type.ordinal();
+        pending[t] = true;
+        pendingSlot[t] = slot;
+        pendingItemId[t] = itemId;
+        pendingTick[t] = tick;
+        pendingReusable[t] = reusable;
     }
 
     /**
@@ -112,15 +122,23 @@ public class FoodCooldownTracker
      */
     public void onInventoryChanged(ItemContainer inventory)
     {
-        if (pendingType == null || pendingReusable || inventory == null)
+        if (inventory == null)
         {
             return;
         }
-        Item now = inventory.getItem(pendingSlot);
-        if (now == null || now.getId() != pendingItemId)
+        ConsumableType[] types = ConsumableType.values();
+        for (int t = 0; t < TYPES; t++)
         {
-            start(pendingType);
-            pendingType = null;
+            if (!pending[t] || pendingReusable[t])
+            {
+                continue;
+            }
+            Item now = inventory.getItem(pendingSlot[t]);
+            if (now == null || now.getId() != pendingItemId[t])
+            {
+                start(types[t]);
+                pending[t] = false;
+            }
         }
     }
 

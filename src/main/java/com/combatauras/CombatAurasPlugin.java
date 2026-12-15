@@ -330,7 +330,8 @@ public class CombatAurasPlugin extends Plugin
         if (event.getActor() == local)
         {
             damageFeedback.onLocalHitsplat(hit.getHitsplatType(), hit.getAmount(), config.damageMinAmount(),
-                client.getRealSkillLevel(Skill.HITPOINTS), config.damageScaleWithHp(), nowNanos);
+                client.getRealSkillLevel(Skill.HITPOINTS), config.damageScaleWithHp(),
+                client.getVarpValue(net.runelite.api.gameval.VarPlayerID.POISON), nowNanos);
         }
     }
 

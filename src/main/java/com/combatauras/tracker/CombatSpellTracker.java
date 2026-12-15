@@ -44,6 +44,12 @@ public class CombatSpellTracker
     private final int[] lastActiveVarbit = new int[SPELL_COUNT];
     // Ticks a chat-started buff survives while its active varbit has not turned on yet
     private final int[] activeGrace = new int[SPELL_COUNT];
+    // Ticks our countdown has been at 0 while the game's varbit still reads on. The varbit is trusted for a few
+    // ticks of drift, but after teleports, instance changes and region swaps (TFA's Ocellus quadrants) it can stay
+    // stale, which used to pin the timer at 0.6s indefinitely
+    private final int[] activeOverdue = new int[SPELL_COUNT];
+    private final int[] cooldownOverdue = new int[SPELL_COUNT];
+    public static final int MAX_OVERDUE_TICKS = 5;
     private static final int ACTIVE_VARBIT_GRACE_TICKS = 2;
     // The thrall varbit turns on about 5 ticks after the cast message (measured in game by the thrall-in-one
     // plugin), then clears (duration - 1) ticks later; so a thrall lasts duration + 4 ticks from the message
@@ -83,6 +89,8 @@ public class CombatSpellTracker
         Arrays.fill(lastCooldownVarbit, 0);
         Arrays.fill(lastActiveVarbit, 0);
         Arrays.fill(activeGrace, 0);
+        Arrays.fill(activeOverdue, 0);
+        Arrays.fill(cooldownOverdue, 0);
         thrallDuration = 0;
         hasBookOfTheDead = true;
         Arrays.fill(castSinceLogin, false);
@@ -137,6 +145,14 @@ public class CombatSpellTracker
             {
                 activeGrace[i]--;
             }
+            if (activeTicks[i] == 0 && lastActiveVarbit[i] != 0)
+            {
+                activeOverdue[i]++;
+            }
+            if (cooldownTicks[i] == 0 && lastCooldownVarbit[i] != 0)
+            {
+                cooldownOverdue[i]++;
+            }
         }
         syncVars(client);
         if (lastThrallComponent > 0 && liveWidgetIds[CombatSpell.RESURRECT_THRALL.ordinal()] != lastThrallComponent)
@@ -174,6 +190,7 @@ public class CombatSpellTracker
                 lastActiveVarbit[idx] = value;
                 if (value == 0)
                 {
+                    activeOverdue[idx] = 0;
                     // The cast message can arrive a tick before the varbit: keep a fresh chat timer for a short grace
                     if (previous != 0 || activeGrace[idx] <= 0)
                     {
@@ -185,6 +202,7 @@ public class CombatSpellTracker
                 {
                     // The varbit just turned on for the thrall we saw cast: it ends exactly (duration - 1) ticks from now
                     activeTicks[idx] = Math.max(1, thrallDuration - 1);
+                    activeOverdue[idx] = 0;
                     activeTotal[idx] = Math.max(activeTotal[idx], activeTicks[idx]);
                     thrallDuration = 0;
                 }
@@ -199,12 +217,13 @@ public class CombatSpellTracker
                             : Math.max(1, spell.getCooldownTicks());
                         activeTicks[idx] = estimate;
                         activeTotal[idx] = estimate;
+                        activeOverdue[idx] = 0;
                         markCast(idx);
                     }
-                    else
+                    else if (activeOverdue[idx] < MAX_OVERDUE_TICKS)
                     {
-                        // Our countdown ran out before the game cleared the varbit: stay "not ready" until it does,
-                        // without counting a new cast (that re-armed the reminder every 17 ticks)
+                        // Our countdown ran out before the game cleared the varbit: stay "not ready" for a few
+                        // ticks of drift, without counting a new cast (that re-armed the reminder every 17 ticks)
                         activeTicks[idx] = 1;
                     }
                 }
@@ -217,15 +236,17 @@ public class CombatSpellTracker
                 if (value == 0)
                 {
                     cooldownTicks[idx] = 0;
+                    cooldownOverdue[idx] = 0;
                 }
                 else if (lastCooldownVarbit[idx] == 0)
                 {
                     // 0 -> 1 transition: the spell was just cast
                     cooldownTicks[idx] = spell.getCooldownTicks();
                     cooldownTotal[idx] = spell.getCooldownTicks();
+                    cooldownOverdue[idx] = 0;
                     markCast(idx);
                 }
-                else if (cooldownTicks[idx] <= 0)
+                else if (cooldownTicks[idx] <= 0 && cooldownOverdue[idx] < MAX_OVERDUE_TICKS)
                 {
                     // Our countdown finished before the server cleared the varbit; stay "not ready" until it does
                     cooldownTicks[idx] = 1;
@@ -322,6 +343,7 @@ public class CombatSpellTracker
         int clamped = Math.max(1, ticks);
         activeTicks[idx] = clamped;
         activeTotal[idx] = clamped;
+        activeOverdue[idx] = 0;
         activeGrace[idx] = spell == CombatSpell.RESURRECT_THRALL ? THRALL_GRACE_TICKS : ACTIVE_VARBIT_GRACE_TICKS;
         if (spell == CombatSpell.RESURRECT_THRALL)
         {
@@ -341,6 +363,7 @@ public class CombatSpellTracker
         int clamped = Math.max(1, ticks);
         cooldownTicks[idx] = clamped;
         cooldownTotal[idx] = clamped;
+        cooldownOverdue[idx] = 0;
         markCast(idx);
         refresh(idx);
     }

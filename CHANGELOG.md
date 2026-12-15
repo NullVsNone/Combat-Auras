@@ -14,6 +14,9 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Fixed
 
+- Poison and venom splats no longer set off the poison / venom aura while you are immune (Maggot King, Zulrah and the like hit with them as plain damage). They flash as normal damage instead.
+- The Hunter meat heal ring no longer disappears when combo eating. Each kind of food and potion now has its own pending click, so a karambwan or potion clicked on the same tick no longer overwrites the hunter meat.
+- Spell timers (notably the thrall) no longer get stuck at 0.6s after teleports, instance changes or moving between areas such as Ocellus's quadrants in The Fractured Archive. A varbit still on more than 5 ticks after the countdown is now treated as stale.
 - Re-dose protection never blocks a sanfew serum (or any other prayer restore, such as super restores and brews). They are often drunk for prayer while their poison immunity or other timer still runs.
 - A boost potion is no longer blocked when the stat has already dropped back to its re-dose level while a divine timer runs, for example Divine ranging then a brew sip down to 99. What a dose would actually give now decides first, as in Potion Boosts and Item Stats.
 - A divine potion's expiry reminder now clears when you re-pot that stat with a regular potion (for example a ranging potion after Divine ranging runs out), not only when you drink the divine again.

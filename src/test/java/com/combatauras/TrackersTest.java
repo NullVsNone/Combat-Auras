@@ -528,6 +528,24 @@ public class TrackersTest
         Assert.assertNull("heal lands 7 ticks after eating", food.getHunterHealCooldown());
     }
 
+    @Test
+    public void comboEatingKeepsTheHunterMeatHealRing()
+    {
+        FoodCooldownTracker food = new FoodCooldownTracker();
+        int[] inv = {29134, 3144, 6685, -1};
+        // Hunter meat, karambwan and a brew all clicked before the inventory confirms any of them
+        food.onConsumeClick(0, 29134, FoodCooldownTracker.ConsumableType.HUNTER_MEAT);
+        food.onConsumeClick(1, 3144, FoodCooldownTracker.ConsumableType.COMBO_FOOD);
+        food.onConsumeClick(2, 6685, FoodCooldownTracker.ConsumableType.POTION);
+        inv[0] = -1;
+        inv[1] = -1;
+        inv[2] = 6687;
+        food.onInventoryChanged(inventory(inv));
+        Assert.assertNotNull("hunter meat's delayed heal still tracked", food.getHunterHealCooldown());
+        Assert.assertNotNull(food.getCooldown(FoodCooldownTracker.ConsumableType.COMBO_FOOD));
+        Assert.assertNotNull(food.getCooldown(FoodCooldownTracker.ConsumableType.POTION));
+    }
+
     // ---------------------------------------------------------------- freeze & impact
 
     @Test

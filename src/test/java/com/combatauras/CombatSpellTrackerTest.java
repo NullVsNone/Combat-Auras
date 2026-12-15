@@ -81,6 +81,26 @@ public class CombatSpellTrackerTest
     }
 
     @Test
+    public void aStaleThrallVarbitDoesNotPinTheTimerAtOneTick()
+    {
+        FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 99);
+        CombatSpellTracker tracker = new CombatSpellTracker();
+        tracker.onChatMessage(fc.client, "You resurrect a greater ghost thrall.");
+        fc.varbit(VarbitID.ARCEUUS_RESURRECTION_ACTIVE, 1);
+        // Teleport / instance change: the varbit never clears, so the countdown runs out with it still on
+        for (int i = 0; i < 200; i++)
+        {
+            tracker.onGameTick(fc.client);
+        }
+        Assert.assertTrue("ready again instead of stuck at 0.6s", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+
+        // A recast is still picked up from its chat message while the stale varbit reads on
+        tracker.onChatMessage(fc.client, "You resurrect a greater ghost thrall.");
+        tracker.onGameTick(fc.client);
+        Assert.assertFalse(tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+    }
+
+    @Test
     public void markOfDarknessUsesRealMagicTimesThreeAndPurgingStaff()
     {
         FakeClient fc = new FakeClient().level(Skill.MAGIC, 90, 99);
@@ -148,12 +168,19 @@ public class CombatSpellTrackerTest
         tracker.syncVars(fc.client);
         Assert.assertEquals(49, tracker.getCooldown(CombatSpell.VENGEANCE).getRemainingTicks());
 
-        // Countdown elapsed but server still reports cooldown: stay not-ready, do not restart at 50
-        for (int i = 0; i < 60; i++)
+        // Countdown elapsed but server still reports cooldown: stay not-ready for a few ticks of drift, no restart at 50
+        for (int i = 0; i < 51; i++)
         {
             tracker.onGameTick(fc.client);
         }
         Assert.assertEquals(1, tracker.getCooldown(CombatSpell.VENGEANCE).getRemainingTicks());
+
+        // A varbit still on well past the countdown is stale (teleport / instance change): don't pin at 0.6s forever
+        for (int i = 0; i < CombatSpellTracker.MAX_OVERDUE_TICKS; i++)
+        {
+            tracker.onGameTick(fc.client);
+        }
+        Assert.assertTrue(tracker.getCooldown(CombatSpell.VENGEANCE).isReady());
 
         fc.varbit(VarbitID.VENGEANCE_TIMELIMIT, 0);
         tracker.onGameTick(fc.client);

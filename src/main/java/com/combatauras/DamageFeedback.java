@@ -19,18 +19,27 @@ public class DamageFeedback
         this.impacts = impacts;
     }
 
-    /** A hitsplat landed on the local player. */
-    public void onLocalHitsplat(int type, int amount, int minAmount, int maxHp, boolean scaleWithHp, long nowNanos)
+    /**
+     * A hitsplat landed on the local player.
+     *
+     * @param poisonVarp the POISON varp: below 0 is poison immunity, at or below -38 venom immunity too. Some bosses
+     *                   (Maggot King, Zulrah) hit with a poison / venom coloured splat that is plain damage while you
+     *                   are immune, so it flashes as damage rather than as the poison / venom aura.
+     */
+    public void onLocalHitsplat(int type, int amount, int minAmount, int maxHp, boolean scaleWithHp, int poisonVarp,
+        long nowNanos)
     {
-        if (type == HitsplatID.POISON)
+        boolean immune = type == HitsplatID.POISON ? poisonVarp < 0
+            : type == HitsplatID.VENOM && poisonVarp <= com.combatauras.model.PotionEffect.VENOM_VALUE_CUTOFF;
+        if (type == HitsplatID.POISON && !immune)
         {
             impacts.poisonTick.trigger(nowNanos, 0.85f);
         }
-        else if (type == HitsplatID.VENOM)
+        else if (type == HitsplatID.VENOM && !immune)
         {
             impacts.venomTick.trigger(nowNanos, 0.95f);
         }
-        else if (amount > 0 && amount >= minAmount && isDamageHitsplat(type))
+        else if (amount > 0 && amount >= minAmount && (immune || isDamageHitsplat(type)))
         {
             impacts.damage.trigger(nowNanos, damageFlashStrength(amount, maxHp, scaleWithHp));
         }
