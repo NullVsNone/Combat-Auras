@@ -49,6 +49,9 @@ public class CombatSpellTracker
     // stale, which used to pin the timer at 0.6s indefinitely
     private final int[] activeOverdue = new int[SPELL_COUNT];
     private final int[] cooldownOverdue = new int[SPELL_COUNT];
+    // Whether the active countdown comes from a seen cast (exact); an estimate (missed cast message) defers to the
+    // varbit however long it stays on
+    private final boolean[] activeExact = new boolean[SPELL_COUNT];
     public static final int MAX_OVERDUE_TICKS = 5;
     private static final int ACTIVE_VARBIT_GRACE_TICKS = 2;
     // The thrall varbit turns on about 5 ticks after the cast message (measured in game by the thrall-in-one
@@ -91,6 +94,7 @@ public class CombatSpellTracker
         Arrays.fill(activeGrace, 0);
         Arrays.fill(activeOverdue, 0);
         Arrays.fill(cooldownOverdue, 0);
+        Arrays.fill(activeExact, false);
         thrallDuration = 0;
         hasBookOfTheDead = true;
         Arrays.fill(castSinceLogin, false);
@@ -203,6 +207,7 @@ public class CombatSpellTracker
                     // The varbit just turned on for the thrall we saw cast: it ends exactly (duration - 1) ticks from now
                     activeTicks[idx] = Math.max(1, thrallDuration - 1);
                     activeOverdue[idx] = 0;
+                    activeExact[idx] = true;
                     activeTotal[idx] = Math.max(activeTotal[idx], activeTicks[idx]);
                     thrallDuration = 0;
                 }
@@ -218,9 +223,10 @@ public class CombatSpellTracker
                         activeTicks[idx] = estimate;
                         activeTotal[idx] = estimate;
                         activeOverdue[idx] = 0;
+                        activeExact[idx] = false;
                         markCast(idx);
                     }
-                    else if (activeOverdue[idx] < MAX_OVERDUE_TICKS)
+                    else if (!activeExact[idx] || activeOverdue[idx] < MAX_OVERDUE_TICKS)
                     {
                         // Our countdown ran out before the game cleared the varbit: stay "not ready" for a few
                         // ticks of drift, without counting a new cast (that re-armed the reminder every 17 ticks)
@@ -344,6 +350,7 @@ public class CombatSpellTracker
         activeTicks[idx] = clamped;
         activeTotal[idx] = clamped;
         activeOverdue[idx] = 0;
+        activeExact[idx] = true;
         activeGrace[idx] = spell == CombatSpell.RESURRECT_THRALL ? THRALL_GRACE_TICKS : ACTIVE_VARBIT_GRACE_TICKS;
         if (spell == CombatSpell.RESURRECT_THRALL)
         {
