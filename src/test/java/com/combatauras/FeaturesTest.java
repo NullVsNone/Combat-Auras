@@ -98,6 +98,49 @@ public class FeaturesTest
     }
 
     @Test
+    public void castsAreNeverDeprioritizedInPvp()
+    {
+        FakeClient state = new FakeClient().varbit(VarbitID.VENGEANCE_REBOUND, 1);
+        CombatSpellTracker spells = new CombatSpellTracker();
+        boolean[] veng = {false};
+        MenuEntry cast = entry("Cast", "<col=00ff00>Vengeance</col>", veng);
+        Client client = clientWithMenu(state, cast);
+        SpellRecastProtection protection = new SpellRecastProtection(client, new com.combatauras.settings.Settings(DEFAULTS), spells);
+
+        for (int pvp : new int[]{VarbitID.INSIDE_WILDERNESS, VarbitID.PVP_AREA_CLIENT, VarbitID.BR_INGAME})
+        {
+            state.varbit(pvp, 1);
+            protection.apply();
+            protection.onMenuEntryAdded(cast);
+            Assert.assertFalse("PvP varbit " + pvp, veng[0]);
+            state.varbit(pvp, 0);
+        }
+        state.worldType = java.util.EnumSet.of(net.runelite.api.WorldType.PVP);
+        protection.apply();
+        protection.onMenuEntryAdded(cast);
+        Assert.assertFalse("PvP world", veng[0]);
+
+        state.worldType = java.util.EnumSet.of(net.runelite.api.WorldType.MEMBERS);
+        protection.onMenuEntryAdded(cast);
+        Assert.assertTrue("protected again outside PvP", veng[0]);
+    }
+
+    @Test
+    public void aSpellAimedAtAPlayerIsNeverDeprioritized()
+    {
+        FakeClient state = new FakeClient();
+        CombatSpellTracker spells = new CombatSpellTracker();
+        spells.startCooldownTimer(CombatSpell.VENGEANCE_OTHER, 20);
+        boolean[] book = {false};
+        boolean[] player = {false};
+        SpellRecastProtection protection = new SpellRecastProtection(state.client, new com.combatauras.settings.Settings(DEFAULTS), spells);
+        protection.onMenuEntryAdded(entry("Cast", "<col=00ff00>Vengeance Other</col>", book));
+        protection.onMenuEntryAdded(entry("Cast", "<col=00ff00>Vengeance Other</col><col=ffffff> -> <col=ffffff>Some Player", player));
+        Assert.assertTrue("the spellbook icon is protected", book[0]);
+        Assert.assertFalse("a player's own menu option is left alone", player[0]);
+    }
+
+    @Test
     public void thrallAndArceuusCastsAreDeprioritizedWhileNotRecastable()
     {
         Assert.assertFalse("thrall recast protection is off by default (early recasts to switch thrall)",

@@ -14,6 +14,12 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Fixed
 
+- Recast protection is now always off in PvP: the Wilderness and other PvP areas, PvP and Deadman worlds, and Last Man Standing. Jagex's third-party client guidelines prohibit deprioritizing cast options there.
+- Warnings, ready highlights and the spec orb glow no longer carry over for a moment after a world hop or switching accounts.
+- The Magic tab glow outlines the Magic icon again when Interface Styles or a resource pack replaces the tab's frame.
+- Spell glows match the icon size when spellbook filtering enlarges the icons.
+- Changing a setting, or turning an unrelated plugin on or off, no longer restarts the glows and icon shower.
+- Turning the plugin on or off resets its state on the client thread instead of the Swing thread.
 - Poison and venom splats no longer set off the poison / venom aura while you are immune (Maggot King, Zulrah and the like hit with them as plain damage). They flash as normal damage instead.
 - The Hunter meat heal ring no longer disappears when combo eating. Each kind of food and potion now has its own pending click, so a karambwan or potion clicked on the same tick no longer overwrites the hunter meat.
 - Spell timers (notably the thrall) no longer get stuck at 0.6s after teleports, instance changes or moving between areas such as Ocellus's quadrants in The Fractured Archive. A varbit still on more than 5 ticks after the countdown is now treated as stale.

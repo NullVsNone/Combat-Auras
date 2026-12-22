@@ -7,6 +7,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.WorldType;
 import net.runelite.api.gameval.VarbitID;
 
 /**
@@ -14,6 +15,7 @@ import net.runelite.api.gameval.VarbitID;
  * charged, any spell on its recast cooldown), so a misclick does not waste the click (same idea as the
  * Plugin Hub's no-misclick-veng, extended to every tracked spell with a per-spell toggle).
  * The entry is only moved below "Cancel"; it is never removed, so a right-click cast still works.
+ * Always off in PvP: Jagex's third-party client guidelines prohibit deprioritizing cast options there.
  */
 @Singleton
 public class SpellRecastProtection
@@ -50,7 +52,8 @@ public class SpellRecastProtection
             return;
         }
         CombatSpell spell = castSpell(entry.getTarget());
-        if (spell != null && settings.get().spellRecastProtection(spell.ordinal()) && !canRecast(client, spell, spellTracker))
+        if (spell != null && settings.get().spellRecastProtection(spell.ordinal()) && !canRecast(client, spell, spellTracker)
+            && !isInPvp(client))
         {
             entry.setDeprioritized(true);
         }
@@ -64,7 +67,7 @@ public class SpellRecastProtection
             blocked[i] = s.spellRecastProtection(i) && !canRecast(client, SPELLS[i], spellTracker);
             any |= blocked[i];
         }
-        if (!any)
+        if (!any || isInPvp(client))
         {
             return;
         }
@@ -86,6 +89,15 @@ public class SpellRecastProtection
                 entry.setDeprioritized(true);
             }
         }
+    }
+
+    /** Wilderness, any other PvP area, Last Man Standing, or anywhere on a PvP / Deadman world. */
+    static boolean isInPvp(Client client)
+    {
+        return client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) != 0
+            || client.getVarbitValue(VarbitID.PVP_AREA_CLIENT) != 0
+            || client.getVarbitValue(VarbitID.BR_INGAME) != 0
+            || (client.getWorldType() != null && WorldType.isPvpWorld(client.getWorldType()));
     }
 
     private static boolean canRecast(Client client, CombatSpell spell, CombatSpellTracker spellTracker)

@@ -21,6 +21,7 @@ final class FakeClient
     final Map<Skill, Integer> real = new EnumMap<>(Skill.class);
     final Map<Integer, ItemContainer> containers = new HashMap<>();
     Object localPlayer;
+    java.util.EnumSet<net.runelite.api.WorldType> worldType = java.util.EnumSet.noneOf(net.runelite.api.WorldType.class);
     final Client client;
 
     FakeClient()
@@ -73,6 +74,8 @@ final class FakeClient
                     return containers.get(a[0]);
                 }
                 return null;
+            case "getWorldType":
+                return worldType;
             case "getLocalPlayer":
                 return localPlayer;
             default:

@@ -1719,7 +1719,7 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "message1Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below.", section = message1Section, position = 0)
     default boolean message1Enabled() { return false; }
 
-    @ConfigItem(keyName = "message1Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"You have been poisoned, *smoke*\").", section = message1Section, position = 1)
+    @ConfigItem(keyName = "message1Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"need heals, *stack*\"). Listens to public and friends chat by default; pick Game under Chat types for game messages.", section = message1Section, position = 1)
     default String message1Text() { return ""; }
 
     @ConfigItem(keyName = "message1Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message1Section, position = 2)

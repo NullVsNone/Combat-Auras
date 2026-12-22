@@ -92,6 +92,17 @@ public class FoodCooldownTracker
         }
     }
 
+    /** Whether the inventory really holds this item in this slot (param0 means something else on other interfaces). */
+    public static boolean isInSlot(ItemContainer inventory, int slot, int itemId)
+    {
+        if (inventory == null || slot < 0)
+        {
+            return false;
+        }
+        Item item = inventory.getItem(slot);
+        return item != null && item.getId() == itemId;
+    }
+
     /**
      * An Eat / Drink click on an inventory slot. Ignored if the matching timer is still running.
      */

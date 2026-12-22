@@ -158,10 +158,10 @@ public class CooldownRenderer
         g.setComposite(restore);
     }
 
-    private static void drawCentered(Graphics2D g, Rectangle bounds, BufferedImage img, float alpha, Composite restore)
+    private static void drawCentered(Graphics2D g, Rectangle bounds, BufferedImage img, float scale, float alpha, Composite restore)
     {
-        int w = img.getWidth();
-        int h = img.getHeight();
+        int w = Math.round(img.getWidth() * scale);
+        int h = Math.round(img.getHeight() * scale);
         drawLayered(g, img, bounds.x + (bounds.width - w) / 2, bounds.y + (bounds.height - h) / 2, w, h, alpha, restore);
     }
 
@@ -186,6 +186,24 @@ public class CooldownRenderer
         float fade,
         long nowNanos,
         SettingsSnapshot s
+    )
+    {
+        drawStyledGlow(g, bounds, outline, aura, base, border, pulse, fade, nowNanos, s, 1f);
+    }
+
+    /** @param scale size of the outline and aura relative to their sprite (1 = drawn at its own size) */
+    public static void drawStyledGlow(
+        Graphics2D g,
+        Rectangle bounds,
+        BufferedImage outline,
+        BufferedImage aura,
+        Color base,
+        BorderStyle border,
+        double pulse,
+        float fade,
+        long nowNanos,
+        SettingsSnapshot s,
+        float scale
     )
     {
         if (border == BorderStyle.NONE || bounds == null || fade <= 0.004f)
@@ -214,14 +232,14 @@ public class CooldownRenderer
             {
                 if (breathing)
                 {
-                    float scale = 1.0f + 0.08f * motion * Motion.wave(nowNanos, Motion.BREATH_RATE);
-                    int sw = Math.round(aura.getWidth() * scale);
-                    int sh = Math.round(aura.getHeight() * scale);
+                    float breathScale = 1.0f + 0.08f * motion * Motion.wave(nowNanos, Motion.BREATH_RATE);
+                    int sw = Math.round(aura.getWidth() * scale * breathScale);
+                    int sh = Math.round(aura.getHeight() * scale * breathScale);
                     drawLayered(g, aura, bounds.x + (bounds.width - sw) / 2, bounds.y + (bounds.height - sh) / 2, sw, sh, a, oldComp);
                 }
                 else
                 {
-                    drawCentered(g, bounds, aura, a, oldComp);
+                    drawCentered(g, bounds, aura, scale, a, oldComp);
                 }
             }
             else
@@ -243,14 +261,14 @@ public class CooldownRenderer
 
             if (outline != null)
             {
-                drawCentered(g, bounds, outline, a, oldComp);
+                drawCentered(g, bounds, outline, scale, a, oldComp);
             }
         }
         else if (border == BorderStyle.ITEM_OUTLINE)
         {
             if (outline != null)
             {
-                drawCentered(g, bounds, outline, Math.max(0.15f, Math.min(1f, (float) pulse * baseA)) * strength, oldComp);
+                drawCentered(g, bounds, outline, scale, Math.max(0.15f, Math.min(1f, (float) pulse * baseA)) * strength, oldComp);
             }
         }
         else if (border == BorderStyle.CORNER_MARKERS)

@@ -27,6 +27,7 @@ import com.combatauras.tracker.RepotProtection;
 import com.combatauras.tracker.SpellRecastProtection;
 import com.combatauras.tracker.UnpottedTracker;
 import com.combatauras.tracker.WarningNotifier;
+import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Actor;
 import net.runelite.api.ChatMessageType;
@@ -72,11 +73,14 @@ import net.runelite.client.util.Text;
 @PluginDescriptor(
     name = "Combat Auras",
     description = "Screen glows, icon showers and inventory cooldowns for low HP and prayer, potions, spells and other combat warnings.",
-    tags = {"combat", "aura", "cooldown", "overlay", "thrall", "spell", "health", "prayer", "status", "potions"}
+    tags = {"combat", "aura", "cooldown", "overlay", "thrall", "spell", "health", "prayer", "status", "potions", "arceuus", "lunar"}
 )
 public class CombatAurasPlugin extends Plugin
 {
     static final String CONFIG_GROUP = "combatauras";
+    // Plugins that replace game sprites: our cached outlines and icons are rebuilt when they change
+    private static final Set<String> SPRITE_PLUGINS = Set.of("Resource packs", "Interface Styles");
+    private static final Set<String> SPRITE_CONFIG_GROUPS = Set.of("resourcepacks", "interfaceStyles");
 
     @Inject private Client client;
     @Inject private CombatAurasConfig config;
@@ -160,10 +164,15 @@ public class CombatAurasPlugin extends Plugin
     {
         resetDebugToggles();
         settings.refresh();
-        resetAll();
         unpottedTracker.setReminders(reminders);
         inventoryOverlay.setReminders(reminders);
-        combatState.setSimulatedCombat(config.debugSimulateCombat());
+        // startUp and shutDown run on the Swing thread; tracker state and caches belong to the client thread. Queued
+        // before RuneLite replays the item containers to a plugin enabled mid-session, so that replay is kept.
+        clientThread.invokeLater(() ->
+        {
+            resetAll();
+            combatState.setSimulatedCombat(config.debugSimulateCombat());
+        });
         overlayManager.add(statusOverlay);
         overlayManager.add(inventoryOverlay);
         overlayManager.add(spellOverlay);
@@ -175,8 +184,11 @@ public class CombatAurasPlugin extends Plugin
         overlayManager.remove(statusOverlay);
         overlayManager.remove(inventoryOverlay);
         overlayManager.remove(spellOverlay);
-        resetAll();
-        clearRenderCaches();
+        clientThread.invokeLater(() ->
+        {
+            resetAll();
+            clearRenderCaches();
+        });
     }
 
     /**
@@ -206,6 +218,10 @@ public class CombatAurasPlugin extends Plugin
         unpottedTracker.reset();
         reminders.reset();
         notifications.reset();
+        // What the overlays sampled from the trackers above, so nothing carries over a hop or an account switch
+        statusOverlay.resetState();
+        spellOverlay.resetState();
+        inventoryOverlay.clearCache();
     }
 
     private void clearRenderCaches()
@@ -360,8 +376,12 @@ public class CombatAurasPlugin extends Plugin
         if (config.foodCooldownsEnabled() && ("Eat".equals(opt) || "Drink".equals(opt)))
         {
             // For inventory item ops param0 is the slot; the lock starts once that slot changes
-            ConsumableCatalog.Entry item = catalog.get(itemId);
-            foodTracker.onConsumeClick(event.getParam0(), itemId, item.food, item.isReusable());
+            int slot = event.getParam0();
+            if (FoodCooldownTracker.isInSlot(client.getItemContainer(InventoryID.INV), slot, itemId))
+            {
+                ConsumableCatalog.Entry item = catalog.get(itemId);
+                foodTracker.onConsumeClick(slot, itemId, item.food, item.isReusable());
+            }
         }
     }
 
@@ -439,13 +459,16 @@ public class CombatAurasPlugin extends Plugin
     @Subscribe
     public void onPluginChanged(PluginChanged event)
     {
-        clientThread.invokeLater(this::clearRenderCaches); // e.g. Resource Packs turned on or off
+        if (SPRITE_PLUGINS.contains(event.getPlugin().getName()))
+        {
+            clientThread.invokeLater(this::clearRenderCaches);
+        }
     }
 
     @Subscribe
     public void onConfigChanged(ConfigChanged event)
     {
-        if ("resourcepacks".equals(event.getGroup()))
+        if (SPRITE_CONFIG_GROUPS.contains(event.getGroup()))
         {
             clientThread.invokeLater(this::clearRenderCaches);
             return;
@@ -465,7 +488,6 @@ public class CombatAurasPlugin extends Plugin
 
     private void onOwnConfigChanged(String key)
     {
-        proceduralRenderer.clearCaches();
         combatState.setSimulatedCombat(config.debugSimulateCombat());
         if ("debugTriggerSpellCooldowns".equals(key))
         {

@@ -46,6 +46,7 @@ public class SpellCooldownOverlay extends Overlay
 {
     private static final CombatSpell[] SPELLS = CombatSpell.values();
     private static final int SPRITE_TAB_MAGIC = SpriteID.SideiconsInterface._6;
+    private static final int SPELL_ICON_SIZE = 24;
     private static final int SPRITE_SPEC_ORB = SpriteID.OrbFiller._9;
     private static final int[] SPEC_ORB_COMPONENTS = {
         InterfaceID.Orbs.SPECENERGY_BACKING,
@@ -99,6 +100,15 @@ public class SpellCooldownOverlay extends Overlay
         setPosition(OverlayPosition.DYNAMIC);
         setLayer(OverlayLayer.ABOVE_WIDGETS);
         setPriority(PRIORITY_HIGH);
+    }
+
+    /** Client thread: forget the sampled spec state and glow start times (logout, hop, account switch). */
+    public void resetState()
+    {
+        specReadyLive = false;
+        specReadySinceNanos = 0L;
+        Arrays.fill(spellIconSince, 0L);
+        tabGlowSince = 0L;
     }
 
     public void updateSpellbook(boolean combatActive)
@@ -219,7 +229,7 @@ public class SpellCooldownOverlay extends Overlay
                 if (glow)
                 {
                     drawIconAuraAndOutline(g, bounds, componentId, icon.getSpriteId(), snap.spellAwtColor(si), pulse,
-                        Motion.fadeIn(spellIconSince[si], nowNanos));
+                        Motion.fadeIn(spellIconSince[si], nowNanos), snap.spellBorder, true);
                 }
             }
         }
@@ -292,7 +302,9 @@ public class SpellCooldownOverlay extends Overlay
         {
             tabGlowSince = nowNanos;
         }
-        drawIconAuraAndOutline(g, bounds, magicTab.getId(), SPRITE_TAB_MAGIC, tabBlend, pulse, Motion.fadeIn(tabGlowSince, nowNanos));
+        // No widget id: the component is the tab's stone, and Interface Styles / Resource Packs override its sprite
+        // with a piece of the frame, which would be outlined instead of the Magic icon
+        drawIconAuraAndOutline(g, bounds, -1, SPRITE_TAB_MAGIC, tabBlend, pulse, Motion.fadeIn(tabGlowSince, nowNanos));
         return true;
     }
 
@@ -514,13 +526,36 @@ public class SpellCooldownOverlay extends Overlay
 
     private void drawIconAuraAndOutline(Graphics2D g, Rectangle bounds, int widgetId, int spriteId, Color base, double pulse, float fade, BorderStyle style)
     {
+        drawIconAuraAndOutline(g, bounds, widgetId, spriteId, base, pulse, fade, style, false);
+    }
+
+    /** @param fillsBounds the game stretches this sprite over {@code bounds}, so the glow is stretched with it */
+    private void drawIconAuraAndOutline(Graphics2D g, Rectangle bounds, int widgetId, int spriteId, Color base, double pulse, float fade, BorderStyle style, boolean fillsBounds)
+    {
         if (style == BorderStyle.NONE)
         {
             return;
         }
         BufferedImage outline = spriteId > 0 && style.usesOutline() ? getSpriteOutline(widgetId, spriteId, base) : null;
         BufferedImage aura = spriteId > 0 && style.usesAura() ? getSpriteAura(widgetId, spriteId, base) : null;
-        CooldownRenderer.drawStyledGlow(g, bounds, outline, aura, base, style, pulse, fade, System.nanoTime(), settings.get());
+        float scale = 1f;
+        if (fillsBounds && (outline != null || aura != null))
+        {
+            int spriteSize = outline != null
+                ? Math.max(outline.getWidth(), outline.getHeight())
+                : Math.max(aura.getWidth(), aura.getHeight()) - 2 * ItemOutlineCache.AURA_PAD;
+            scale = spellIconScale(bounds.width, spriteSize);
+        }
+        CooldownRenderer.drawStyledGlow(g, bounds, outline, aura, base, style, pulse, fade, System.nanoTime(), settings.get(), scale);
+    }
+
+    /**
+     * How much the game enlarges a spell icon: with few spells shown (spellbook filtering) it draws them at 40 px
+     * instead of 24. Sprites that are already larger than the small size are drawn as they are.
+     */
+    public static float spellIconScale(int boundsWidth, int spriteSize)
+    {
+        return boundsWidth > SPELL_ICON_SIZE && spriteSize <= SPELL_ICON_SIZE ? boundsWidth / (float) SPELL_ICON_SIZE : 1f;
     }
 
     private BufferedImage resolveSprite(int widgetId, int spriteId)

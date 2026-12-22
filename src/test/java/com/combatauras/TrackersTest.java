@@ -529,6 +529,26 @@ public class TrackersTest
     }
 
     @Test
+    public void onlyClicksOnTheItemsRealInventorySlotCount()
+    {
+        net.runelite.api.ItemContainer inv = inventory(new int[]{385, -1});
+        Assert.assertTrue(FoodCooldownTracker.isInSlot(inv, 0, 385));
+        Assert.assertFalse("another item is there", FoodCooldownTracker.isInSlot(inv, 0, 3144));
+        Assert.assertFalse("empty slot", FoodCooldownTracker.isInSlot(inv, 1, 385));
+        Assert.assertFalse("not a slot", FoodCooldownTracker.isInSlot(inv, -1, 385));
+        Assert.assertFalse(FoodCooldownTracker.isInSlot(null, 0, 385));
+    }
+
+    @Test
+    public void spellGlowGrowsOnlyWithEnlargedIcons()
+    {
+        Assert.assertEquals("normal spellbook", 1f, com.combatauras.overlay.SpellCooldownOverlay.spellIconScale(24, 24), 0f);
+        Assert.assertEquals("sprite narrower than its box", 1f, com.combatauras.overlay.SpellCooldownOverlay.spellIconScale(24, 19), 0f);
+        Assert.assertEquals("filtered spellbook", 40f / 24f, com.combatauras.overlay.SpellCooldownOverlay.spellIconScale(40, 24), 0.001f);
+        Assert.assertEquals("sprite already large", 1f, com.combatauras.overlay.SpellCooldownOverlay.spellIconScale(40, 40), 0f);
+    }
+
+    @Test
     public void comboEatingKeepsTheHunterMeatHealRing()
     {
         FoodCooldownTracker food = new FoodCooldownTracker();

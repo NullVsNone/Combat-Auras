@@ -133,6 +133,16 @@ public class StatusOverlay extends Overlay
         setPriority(PRIORITY_LOW);
     }
 
+    /** Client thread: forget everything sampled or timed, so no warning carries over a logout, hop or account switch. */
+    public void resetState()
+    {
+        Arrays.fill(liveSeverity, 0f);
+        Arrays.fill(statusActiveSince, 0L);
+        Arrays.fill(spellGlowSince, 0L);
+        Arrays.fill(familyGlowSince, 0L);
+        prayerLowSince = 0L;
+    }
+
     /**
      * Client thread (game tick): samples skills, varps and varbits for the threshold warnings.
      */
