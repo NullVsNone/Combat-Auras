@@ -2,6 +2,7 @@ package com.combatauras;
 
 import com.combatauras.config.CombatAurasConfig;
 import com.combatauras.model.BorderStyle;
+import com.combatauras.model.HunterHealStyle;
 import com.combatauras.model.CombatSpell;
 import com.combatauras.model.Cooldown;
 import com.combatauras.model.GlowColorMode;
@@ -576,6 +577,92 @@ public class RendererAndConfigTest
         Assert.assertTrue("25% is dimmer than 100%", weak < normal);
         Assert.assertTrue("200% is brighter than 100%", strong > normal);
         Assert.assertEquals(100, new CombatAurasConfig() {}.iconGlowStrength());
+    }
+
+    /** Rows of a 36x32 slot where the draining heal outline is drawn at full strength. */
+    private static int brightHealRows(BufferedImage outline, int[] rows, float frac)
+    {
+        BufferedImage canvas = new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas.createGraphics();
+        CooldownRenderer.drawHealOutline(g, new Rectangle(0, 0, 36, 32), outline, rows, frac);
+        g.dispose();
+        int bright = 0;
+        for (int y = 0; y < 32; y++)
+        {
+            int alpha = 0;
+            for (int x = 0; x < 36; x++)
+            {
+                alpha = Math.max(alpha, canvas.getRGB(x, y) >>> 24);
+            }
+            bright += alpha > 150 ? 1 : 0;
+        }
+        return bright;
+    }
+
+    @Test
+    public void healOutlineDrainsEveryTickEvenOnFlatSprites()
+    {
+        // A flat, meat-like sprite: rows 9-22 of a 32px tall image
+        BufferedImage sprite = new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 9; y <= 22; y++)
+        {
+            for (int x = 4; x < 32; x++)
+            {
+                sprite.setRGB(x, y, 0xFF804020);
+            }
+        }
+        BufferedImage outline = ItemOutlineCache.buildOutline(sprite, Color.ORANGE);
+        int[] rows = ItemOutlineCache.visibleRows(outline);
+        Assert.assertArrayEquals("outline sits one pixel outside the sprite", new int[]{8, 24}, rows);
+        int previous = brightHealRows(outline, rows, 1f);
+        Assert.assertEquals("full outline at the start", 16, previous);
+        for (int ticks = 6; ticks >= 1; ticks--)
+        {
+            int bright = brightHealRows(outline, rows, ticks / 7f);
+            Assert.assertTrue("drains with " + ticks + " ticks left", bright < previous && bright > 0);
+            previous = bright;
+        }
+        Assert.assertArrayEquals("blank image", new int[]{0, 8},
+            ItemOutlineCache.visibleRows(new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB)));
+    }
+
+    @Test
+    public void healBarShrinksEvenlyTowardItsCenter()
+    {
+        int previous = Integer.MAX_VALUE;
+        for (int ticks = 7; ticks >= 1; ticks--)
+        {
+            BufferedImage canvas = new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = canvas.createGraphics();
+            CooldownRenderer.drawHealBar(g, new Rectangle(0, 0, 36, 32), ticks / 7f);
+            g.dispose();
+            int first = -1;
+            int last = -1;
+            for (int x = 0; x < 36; x++)
+            {
+                if ((canvas.getRGB(x, 29) & 0xFF0000) != 0)
+                {
+                    first = first < 0 ? x : first;
+                    last = x;
+                }
+            }
+            Assert.assertTrue("still visible with " + ticks + " ticks left", first >= 0);
+            Assert.assertEquals("centered", 35, first + last);
+            Assert.assertTrue("shrinks every tick", last - first < previous);
+            previous = last - first;
+        }
+    }
+
+    @Test
+    public void healStyleIsOffWhenTheHealTimerIsOff()
+    {
+        Assert.assertEquals(HunterHealStyle.OUTLINE, SettingsSnapshot.of(new CombatAurasConfig() {}).hunterHealStyle);
+        CombatAurasConfig off = new CombatAurasConfig()
+        {
+            @Override
+            public boolean hunterMeatHealRing() { return false; }
+        };
+        Assert.assertNull(SettingsSnapshot.of(off).hunterHealStyle);
     }
 
     @Test

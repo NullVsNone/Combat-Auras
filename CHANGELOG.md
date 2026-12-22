@@ -8,12 +8,16 @@ All notable changes to Combat Auras. Dates are UTC.
 
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
 - **Boost potions → After a brew drain** (new): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder.
+- **Food → Second heal style** (new): the Hunter meat second heal is now a thin amber outline around the meat that drains downward, instead of the small corner ring. Also available: the same outline only once the eat delay ends, or a small bar under the meat that closes in on its center.
+- Thrall recast protection, when on, only covers the style of thrall you have out (and every thrall during the recast cooldown), so switching style is never slowed down.
+- The Menaphite divine guard steps aside inside the divine or heart *warn early* time: a remedy then keeps the boost from dropping to base.
 - Thrall recast protection is now off by default, since an early recast is often wanted to switch thrall.
 - Inventory border default is *Breathing glow*. The *Animated border* style is removed; anyone who had it falls back to the default.
 - Guthixian root has no cooldown or timer on it any more: it is a free all-in-one supply, so drink it whenever you want the boost.
 
 ### Fixed
 
+- A thrall left behind (another room, or another of Ocellus's quadrants in The Fractured Archive) now counts as gone after 3 seconds: the reminder shows and recast protection lifts, instead of both waiting for its full duration to run out.
 - Recast protection is now always off in PvP: the Wilderness and other PvP areas, PvP and Deadman worlds, and Last Man Standing. Jagex's third-party client guidelines prohibit deprioritizing cast options there.
 - Warnings, ready highlights and the spec orb glow no longer carry over for a moment after a world hop or switching accounts.
 - The Magic tab glow outlines the Magic icon again when Interface Styles or a resource pack replaces the tab's frame.
@@ -21,12 +25,12 @@ All notable changes to Combat Auras. Dates are UTC.
 - Changing a setting, or turning an unrelated plugin on or off, no longer restarts the glows and icon shower.
 - Turning the plugin on or off resets its state on the client thread instead of the Swing thread.
 - Poison and venom splats no longer set off the poison / venom aura while you are immune (Maggot King, Zulrah and the like hit with them as plain damage). They flash as normal damage instead.
-- The Hunter meat heal ring no longer disappears when combo eating. Each kind of food and potion now has its own pending click, so a karambwan or potion clicked on the same tick no longer overwrites the hunter meat.
+- The Hunter meat second heal no longer disappears when combo eating. Each kind of food and potion now has its own pending click, so a karambwan or potion clicked on the same tick no longer overwrites the hunter meat.
 - Spell timers (notably the thrall) no longer get stuck at 0.6s after teleports, instance changes or moving between areas such as Ocellus's quadrants in The Fractured Archive. A varbit still on more than 5 ticks after the countdown is now treated as stale.
 - Re-dose protection never blocks a sanfew serum (or any other prayer restore, such as super restores and brews). They are often drunk for prayer while their poison immunity or other timer still runs.
 - A boost potion is no longer blocked when the stat has already dropped back to its re-dose level while a divine timer runs, for example Divine ranging then a brew sip down to 99. What a dose would actually give now decides first, as in Potion Boosts and Item Stats.
 - A divine potion's expiry reminder now clears when you re-pot that stat with a regular potion (for example a ranging potion after Divine ranging runs out), not only when you drink the divine again.
-- The Hunter meat second-heal ring now ends on the tick the heal lands, instead of one tick early.
+- The Hunter meat second heal now ends on the tick the heal lands, instead of one tick early.
 - Guthixian root shows the regular eat delay. It is never used up, so the delay now starts from the click rather than from the inventory changing.
 - Recast and re-dose protection now work. Spellbook and inventory menu entries are added after the point where they were being deprioritized, so they are now handled as each entry is added.
 - Coarse potion timers (antifire, super antifire, overload and the like) no longer freeze for several seconds after a re-dose. The countdown follows the game's own cycle and re-syncs every time the game steps it down, matching Timers & Buffs.
@@ -44,7 +48,7 @@ All notable changes to Combat Auras. Dates are UTC.
   icons sweeping in from the right, Style 4 starts like the shared settings.
 - Chambers of Xeric elder, twisted and kodai potions (all three strengths) as boost potions.
 - Thrall reminders need the Book of the Dead in the inventory or worn.
-- *Hunter meat heal ring* (Food): the delayed second heal shows as a small ring in the item's corner.
+- *Hunter meat second heal* (Food): counts down the delayed second heal on the item.
 - **Item & spellbook glow strength** (General, 25 to 200%, default 100%): brightens or dims glows on inventory
   items, spell icons, the Magic tab and the spec orb. Above 100% layers the glow, and thickens box-style borders.
 - **Icon opacity** for showering icons (Icon Shower, default 66%).

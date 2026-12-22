@@ -186,22 +186,29 @@ public class TrackersTest
         FakeClient fc = new FakeClient();
         PotionTimers potions = new PotionTimers();
         HeartCooldownTracker heart = new HeartCooldownTracker();
+        com.combatauras.settings.SettingsSnapshot defaults = com.combatauras.settings.SettingsSnapshot.of(new CombatAurasConfig() {});
         potions.onGameTick(fc.client);
         heart.onGameTick(fc.client);
-        Assert.assertFalse(com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions));
+        Assert.assertFalse(com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
 
         fc.varbit(VarbitID.DIVINECOMBAT_POTION_TIME, 300);
         potions.onGameTick(fc.client);
-        Assert.assertTrue("divine super combat running", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions));
+        Assert.assertTrue("divine super combat running", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
+
+        int lead = defaults.leadTicks(PotionEffect.DIVINE_COMBAT);
+        Assert.assertTrue("divines warn early by default", lead > 0);
+        fc.varbit(VarbitID.DIVINECOMBAT_POTION_TIME, lead);
+        potions.onGameTick(fc.client);
+        Assert.assertFalse("about to end: a remedy now keeps the boost", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
 
         fc.varbit(VarbitID.DIVINECOMBAT_POTION_TIME, 0);
         potions.onGameTick(fc.client);
         heart.onInvigorate(HeartCooldownTracker.SATURATED_HEART_ID);
         fc.varbit(VarbitID.IMBUED_HEART_TIMER, 50);
         heart.onGameTick(fc.client);
-        Assert.assertTrue("saturated heart boost running", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions));
+        Assert.assertTrue("saturated heart boost running", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
         heart.onInvigorate(HeartCooldownTracker.IMBUED_HEART_ID);
-        Assert.assertFalse("imbued heart is not divine", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions));
+        Assert.assertFalse("imbued heart is not divine", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
     }
 
     @Test
@@ -549,7 +556,7 @@ public class TrackersTest
     }
 
     @Test
-    public void comboEatingKeepsTheHunterMeatHealRing()
+    public void comboEatingKeepsTheHunterMeatSecondHeal()
     {
         FoodCooldownTracker food = new FoodCooldownTracker();
         int[] inv = {29134, 3144, 6685, -1};

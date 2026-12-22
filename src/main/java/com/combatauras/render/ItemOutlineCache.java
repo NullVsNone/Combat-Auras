@@ -14,6 +14,7 @@ public class ItemOutlineCache
     public static final int AURA_PAD = 5;
 
     private final KeyedCache<BufferedImage> outlineCache = new KeyedCache<>(256);
+    private final KeyedCache<int[]> visibleRowsCache = new KeyedCache<>(32);
     private final KeyedCache<BufferedImage> auraCache = new KeyedCache<>(256);
     private final KeyedCache<BufferedImage> fillMaskCache = new KeyedCache<>(256);
 
@@ -41,6 +42,7 @@ public class ItemOutlineCache
     public void clear()
     {
         outlineCache.clear();
+        visibleRowsCache.clear();
         auraCache.clear();
         fillMaskCache.clear();
     }
@@ -65,6 +67,38 @@ public class ItemOutlineCache
         BufferedImage outline = buildOutline(sprite, color);
         outlineCache.put(key, outline);
         return outline;
+    }
+
+    /** First row and last row + 1 that {@code itemId}'s outline occupies (cached). */
+    public int[] getVisibleRows(int itemId, BufferedImage outline)
+    {
+        int[] rows = visibleRowsCache.get(itemId);
+        if (rows == null)
+        {
+            rows = visibleRows(outline);
+            visibleRowsCache.put(itemId, rows);
+        }
+        return rows;
+    }
+
+    /** First row and last row + 1 with any visible pixel; the full height for a blank image. */
+    public static int[] visibleRows(BufferedImage image)
+    {
+        int top = -1;
+        int bottom = 0;
+        for (int y = 0; y < image.getHeight(); y++)
+        {
+            for (int x = 0; x < image.getWidth(); x++)
+            {
+                if ((image.getRGB(x, y) >>> 24) != 0)
+                {
+                    top = top < 0 ? y : top;
+                    bottom = y + 1;
+                    break;
+                }
+            }
+        }
+        return top < 0 ? new int[]{0, image.getHeight()} : new int[]{top, bottom};
     }
 
     public BufferedImage getAura(ItemManager itemManager, int itemId, Color color)

@@ -5,6 +5,7 @@ import com.combatauras.model.BorderStyle;
 import com.combatauras.model.DisplayMode;
 import com.combatauras.model.GlowAnimation;
 import com.combatauras.model.GlowColorMode;
+import com.combatauras.model.HunterHealStyle;
 import com.combatauras.model.MessageSource;
 import com.combatauras.model.Preset;
 import com.combatauras.model.ReadyStyle;
@@ -482,7 +483,7 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "repotProtectionEnabled", name = "Re-dose protection", description = "Deprioritize left-click Drink/Invigorate/Apply/Crush on items still on cooldown.", section = inventoryStyleSection, position = 8)
     default boolean repotProtectionEnabled() { return true; }
 
-    @ConfigItem(keyName = "menaphiteDivineGuard", name = "Menaphite divine guard", description = "Deprioritize left-click Drink on a Menaphite remedy while a divine potion or saturated heart boost is active, since the remedy removes divine effects (right-click still drinks).", section = inventoryStyleSection, position = 9)
+    @ConfigItem(keyName = "menaphiteDivineGuard", name = "Menaphite divine guard", description = "Deprioritize left-click Drink on a Menaphite remedy while a divine potion or saturated heart boost is active, since the remedy removes divine effects (right-click still drinks). Allowed again inside the divine or heart \"warn early\" time, when a remedy keeps the boost from dropping to base.", section = inventoryStyleSection, position = 9)
     default boolean menaphiteDivineGuard() { return true; }
 
     // =========================================================================
@@ -1228,8 +1229,11 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "foodCooldownsEnabled", name = "Enable", description = "Show 3-tick eat, combo-eat and potion locks on inventory items.", section = foodSection, position = 0)
     default boolean foodCooldownsEnabled() { return true; }
 
-    @ConfigItem(keyName = "hunterMeatHealRing", name = "Hunter meat heal ring", description = "After eating Hunter meat, show its delayed second heal (7 ticks) as a small ring in the item's corner. The eat lock itself is the normal 3 ticks.", section = foodSection, position = 1)
+    @ConfigItem(keyName = "hunterMeatHealRing", name = "Hunter meat second heal", description = "After eating Hunter meat, count down its delayed second heal (7 ticks) on the item. Eating more Hunter meat before it lands replaces it. The eat delay itself is the normal 3 ticks.", section = foodSection, position = 1)
     default boolean hunterMeatHealRing() { return true; }
+
+    @ConfigItem(keyName = "hunterHealStyle", name = "Second heal style", description = "Draining outline: a thin outline around the meat that drains downward.<br>Outline after eat delay: the same outline, only once you can eat again.<br>Shrinking bar: a small bar under the meat that closes in on its center.", section = foodSection, position = 2)
+    default HunterHealStyle hunterHealStyle() { return HunterHealStyle.OUTLINE; }
 
     // =========================================================================
     // Spell: Resurrect Thrall
@@ -1243,7 +1247,7 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "spellThrallLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellThrallSection, position = 4)
     default int spellThrallLeadSeconds() { return 3; }
 
-    @ConfigItem(keyName = "spellThrallRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on a Resurrect spell while a thrall is still up or on cooldown (right-click still casts).", section = spellThrallSection, position = 3)
+    @ConfigItem(keyName = "spellThrallRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on the same style of thrall while yours is still with you, and on every Resurrect spell during the recast cooldown. Switching style (e.g. ghost to zombie) is always allowed. Right-click still casts.", section = spellThrallSection, position = 3)
     default boolean spellThrallRecastProtection() { return false; }
 
 

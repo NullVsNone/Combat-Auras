@@ -147,12 +147,13 @@ public class InventoryCooldownOverlay extends WidgetItemOverlay
         {
             cooldown = foodTracker.getCooldown(item.food);
         }
-        if (item.food == FoodCooldownTracker.ConsumableType.HUNTER_MEAT && s.foodCooldownsEnabled && s.hunterMeatHealRing)
+        if (item.food == FoodCooldownTracker.ConsumableType.HUNTER_MEAT && s.foodCooldownsEnabled && s.hunterHealStyle != null)
         {
             Cooldown heal = foodTracker.getHunterHealCooldown();
             if (heal != null)
             {
-                CooldownRenderer.drawHealRing(graphics, bounds, heal.getRemainingFraction());
+                boolean locked = cooldown != null && !cooldown.isReady();
+                renderer.drawHunterHeal(graphics, bounds, itemManager, itemId, s.hunterHealStyle, locked, heal.getRemainingFraction());
             }
         }
         int slot = widgetItem.getWidget() != null ? widgetItem.getWidget().getIndex() : -1;

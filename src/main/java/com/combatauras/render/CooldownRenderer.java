@@ -3,6 +3,7 @@ package com.combatauras.render;
 import com.combatauras.model.BorderStyle;
 import com.combatauras.model.Cooldown;
 import com.combatauras.model.DisplayMode;
+import com.combatauras.model.HunterHealStyle;
 import com.combatauras.model.ReadyStyle;
 import com.combatauras.settings.SettingsSnapshot;
 import java.awt.BasicStroke;
@@ -340,33 +341,72 @@ public class CooldownRenderer
         }
     }
 
+    // Amber, not green: green is the "ready" highlight
+    private static final Color HEAL_COLOR = new Color(245, 196, 81);
+    private static final Color HEAL_BAR_BACK = new Color(0, 0, 0, 140);
+    private static final int HEAL_BAR_INSET = 5;
+
+    /**
+     * Count down Hunter meat's delayed second heal on the item. Not a lock, and never followed by a ready flash.
+     *
+     * @param locked the item's own eat delay is still running
+     */
+    public void drawHunterHeal(Graphics2D g, Rectangle bounds, ItemManager itemManager, int itemId, HunterHealStyle style, boolean locked, float frac)
+    {
+        if (style == HunterHealStyle.BAR)
+        {
+            drawHealBar(g, bounds, frac);
+            return;
+        }
+        if (style == HunterHealStyle.LATE_OUTLINE && locked)
+        {
+            return;
+        }
+        BufferedImage outline = outlineCache.getOutline(itemManager, itemId, HEAL_COLOR);
+        if (outline != null)
+        {
+            drawHealOutline(g, bounds, outline, outlineCache.getVisibleRows(itemId, outline), frac);
+        }
+    }
+
+    /**
+     * Sprite outline that drains downward over a faint full outline. The drain covers only the rows the outline
+     * occupies ({@code rows} = first row, last row + 1), so every tick moves it even on flat sprites.
+     */
+    public static void drawHealOutline(Graphics2D g, Rectangle bounds, BufferedImage outline, int[] rows, float frac)
+    {
+        int w = outline.getWidth();
+        int x = bounds.x + (bounds.width - w) / 2;
+        int y = bounds.y + (bounds.height - outline.getHeight()) / 2;
+        int bottom = rows[1];
+        int top = bottom - Math.max(1, Math.round((bottom - rows[0]) * Math.max(0f, Math.min(1f, frac))));
+
+        Composite old = g.getComposite();
+        g.setComposite(ProceduralRenderer.quantizedAlpha(0.22f));
+        g.drawImage(outline, x, y, null);
+        g.setComposite(ProceduralRenderer.quantizedAlpha(0.9f));
+        g.drawImage(outline, x, y + top, x + w, y + bottom, 0, top, w, bottom, null);
+        g.setComposite(old);
+    }
+
+    /** 2px bar at the bottom of the slot whose ends close in on its center. */
+    public static void drawHealBar(Graphics2D g, Rectangle bounds, float frac)
+    {
+        int x = bounds.x + HEAL_BAR_INSET;
+        int y = bounds.y + bounds.height - 3;
+        int full = bounds.width - HEAL_BAR_INSET * 2;
+        int trim = Math.round(full * (1f - Math.max(0f, Math.min(1f, frac))) / 2f);
+        g.setColor(HEAL_BAR_BACK);
+        g.fillRect(x - 1, y - 1, full + 2, 4);
+        g.setColor(HEAL_COLOR);
+        g.fillRect(x + trim, y, full - trim * 2, 2);
+    }
+
     // Timer labels by remaining ticks: cooldowns only change once per tick, so each label is built once and reused
     // every frame instead of formatting a new String per icon per frame. Client thread only.
     private static final String[] TICK_LABELS = new String[6000]; // one hour
 
     /** Timer label for a cooldown with {@code ticks} game ticks left (cached). */
-    private static final Color HEAL_RING = new Color(64, 224, 192, 230);
-    private static final Color HEAL_RING_BACK = new Color(0, 0, 0, 140);
-    private static final BasicStroke HEAL_STROKE = new BasicStroke(2f);
-
-    /**
-     * Small teal ring in the item's top-right corner counting down a delayed heal (Hunter meat). Not a lock and
-     * never followed by a ready flash.
-     */
-    public static void drawHealRing(Graphics2D g, Rectangle bounds, float remainingFraction)
-    {
-        int d = Math.max(8, bounds.width / 3);
-        int x = bounds.x + bounds.width - d - 1;
-        int y = bounds.y + 1;
-        java.awt.Stroke old = g.getStroke();
-        g.setStroke(HEAL_STROKE);
-        g.setColor(HEAL_RING_BACK);
-        g.drawOval(x, y, d, d);
-        g.setColor(HEAL_RING);
-        g.drawArc(x, y, d, d, 90, -Math.round(360f * Math.max(0f, Math.min(1f, remainingFraction))));
-        g.setStroke(old);
-    }
-
     public static String formatTicks(int ticks)
     {
         if (ticks < 0 || ticks >= TICK_LABELS.length)

@@ -53,7 +53,7 @@ public class SpellRecastProtection
         }
         CombatSpell spell = castSpell(entry.getTarget());
         if (spell != null && settings.get().spellRecastProtection(spell.ordinal()) && !canRecast(client, spell, spellTracker)
-            && !isInPvp(client))
+            && !isThrallSwitch(spell, entry.getTarget(), spellTracker) && !isInPvp(client))
         {
             entry.setDeprioritized(true);
         }
@@ -84,7 +84,7 @@ public class SpellRecastProtection
                 continue;
             }
             CombatSpell spell = castSpell(entry.getTarget());
-            if (spell != null && blocked[spell.ordinal()])
+            if (spell != null && blocked[spell.ordinal()] && !isThrallSwitch(spell, entry.getTarget(), spellTracker))
             {
                 entry.setDeprioritized(true);
             }
@@ -98,6 +98,12 @@ public class SpellRecastProtection
             || client.getVarbitValue(VarbitID.PVP_AREA_CLIENT) != 0
             || client.getVarbitValue(VarbitID.BR_INGAME) != 0
             || (client.getWorldType() != null && WorldType.isPvpWorld(client.getWorldType()));
+    }
+
+    /** Swapping the running thrall for another style is deliberate, so only a repeat of the same style is protected. */
+    private static boolean isThrallSwitch(CombatSpell spell, String target, CombatSpellTracker spellTracker)
+    {
+        return spell == CombatSpell.RESURRECT_THRALL && spellTracker.isThrallSwitch(ChatText.clean(target));
     }
 
     private static boolean canRecast(Client client, CombatSpell spell, CombatSpellTracker spellTracker)

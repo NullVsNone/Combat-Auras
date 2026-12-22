@@ -8,9 +8,13 @@ import com.combatauras.tracker.CombatStateTracker;
 import java.lang.reflect.Proxy;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.NPC;
+import net.runelite.api.Player;
 import net.runelite.api.Skill;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import org.junit.Assert;
@@ -39,6 +43,142 @@ public class CombatSpellTrackerTest
         Assert.assertEquals(50, CombatSpell.CORRUPTION.getCooldownTicks());
         Assert.assertEquals(50, CombatSpell.VENGEANCE.getCooldownTicks());
         Assert.assertEquals(10, CombatSpell.MARK_OF_DARKNESS.getCooldownTicks());
+    }
+
+    /** A thrall or player standing at {@code at[0]}, playing {@code animation[0]}. */
+    private static <T> T actor(Class<T> type, int id, int index, WorldPoint[] at, int[] animation)
+    {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (p, m, a) -> {
+            switch (m.getName())
+            {
+                case "getId":
+                    return id;
+                case "getIndex":
+                    return index;
+                case "getWorldLocation":
+                    return at[0];
+                case "getAnimation":
+                    return animation[0];
+                case "equals":
+                    return p == a[0];
+                case "hashCode":
+                    return System.identityHashCode(p);
+                default:
+                    return FakeClient.defaultValue(m.getReturnType());
+            }
+        }));
+    }
+
+    private static void ticks(CombatSpellTracker tracker, FakeClient fc, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            tracker.onGameTick(fc.client);
+        }
+    }
+
+    /** Casts a greater ghost with {@code ghost} appearing beside the player, then runs out the recast cooldown. */
+    private static void summon(CombatSpellTracker tracker, FakeClient fc, NPC... ghosts)
+    {
+        fc.varbit(VarbitID.ARCEUUS_RESURRECTION_ACTIVE, 0);
+        tracker.onChatMessage(fc.client, "You resurrect a greater ghostly thrall.");
+        for (NPC ghost : ghosts)
+        {
+            tracker.onNpcSpawned(ghost, (Player) fc.localPlayer);
+        }
+        ticks(tracker, fc, 5);
+        fc.varbit(VarbitID.ARCEUUS_RESURRECTION_ACTIVE, 1);
+        ticks(tracker, fc, 15);
+        Assert.assertFalse("thrall is up", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+    }
+
+    @Test
+    public void aThrallLeftBehindIsReadyToRecast()
+    {
+        WorldPoint[] me = {new WorldPoint(3200, 3200, 0)};
+        WorldPoint[] ghostAt = {new WorldPoint(3201, 3200, 0)};
+        int[] idle = {-1};
+        int[] ghostAnimation = {-1};
+        FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 99);
+        fc.localPlayer = actor(Player.class, 0, 0, me, idle);
+        NPC ghost = actor(NPC.class, NpcID.ARCEUUS_THRALL_GHOST_GREATER, 7, ghostAt, ghostAnimation);
+        CombatSpellTracker tracker = new CombatSpellTracker();
+        summon(tracker, fc, ghost);
+
+        // Ocellus: we hop to the next quadrant, it stays 14 tiles away while the varbit stays on
+        me[0] = new WorldPoint(3215, 3200, 0);
+        ghostAnimation[0] = 5000;
+        ticks(tracker, fc, 10);
+        Assert.assertFalse("far off but still attacking", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+        ghostAnimation[0] = -1;
+        ticks(tracker, fc, 4);
+        Assert.assertFalse("it may still be on its way", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+        ticks(tracker, fc, 1);
+        Assert.assertTrue("left behind", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+
+        ghostAt[0] = new WorldPoint(3214, 3200, 0);
+        ticks(tracker, fc, 1);
+        Assert.assertFalse("back with us", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+
+        // Another room: it leaves the scene entirely. A teammate's thrall beside us is not ours
+        tracker.onNpcDespawned(ghost);
+        tracker.onNpcSpawned(actor(NPC.class, NpcID.ARCEUUS_THRALL_GHOST_GREATER, 8, me, idle), (Player) fc.localPlayer);
+        ticks(tracker, fc, 5);
+        Assert.assertTrue("gone from the room", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+
+        // The recast one (here with the impish whistle's look) is followed in turn
+        WorldPoint[] impAt = {new WorldPoint(3215, 3201, 0)};
+        summon(tracker, fc, actor(NPC.class, NpcID.THRALL_IMP_MAGIC_GREATER, 9, impAt, idle));
+        me[0] = new WorldPoint(3200, 3200, 0);
+        ticks(tracker, fc, 5);
+        Assert.assertTrue("left behind again", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+    }
+
+    @Test
+    public void aMapReloadOrATeammatesCastIsNotAThrallLeftBehind()
+    {
+        WorldPoint[] me = {new WorldPoint(3200, 3200, 0)};
+        WorldPoint[] near = {new WorldPoint(3206, 3200, 0)};
+        int[] idle = {-1};
+        FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 99);
+        fc.localPlayer = actor(Player.class, 0, 0, me, idle);
+        CombatSpellTracker tracker = new CombatSpellTracker();
+
+        // Two of the same thrall appear at once (a teammate casts too); one walks off with its owner
+        WorldPoint[] theirs = {new WorldPoint(3200, 3201, 0)};
+        WorldPoint[] ours = {new WorldPoint(3201, 3200, 0)};
+        NPC ghost = actor(NPC.class, NpcID.ARCEUUS_THRALL_GHOST_GREATER, 7, ours, idle);
+        summon(tracker, fc, actor(NPC.class, NpcID.ARCEUUS_THRALL_GHOST_GREATER, 8, theirs, idle), ghost);
+        theirs[0] = new WorldPoint(3240, 3200, 0);
+        ticks(tracker, fc, 10);
+        Assert.assertFalse("ours is still here", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+
+        // A map load spawns the same thrall again as a new object, a few tiles away in melee range of the boss
+        tracker.onNpcDespawned(ghost);
+        tracker.onNpcSpawned(actor(NPC.class, NpcID.ARCEUUS_THRALL_GHOST_GREATER, 7, near, idle), (Player) fc.localPlayer);
+        ticks(tracker, fc, 10);
+        Assert.assertFalse("same thrall after the reload", tracker.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+
+        // Never saw it appear: nothing is known, so the game's timer stands
+        CombatSpellTracker unseen = new CombatSpellTracker();
+        fc.varbit(VarbitID.ARCEUUS_RESURRECTION_ACTIVE, 1);
+        ticks(unseen, fc, 20);
+        Assert.assertFalse(unseen.getCooldown(CombatSpell.RESURRECT_THRALL).isReady());
+    }
+
+    @Test
+    public void switchingThrallStyleIsNotARepeatCast()
+    {
+        FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 99);
+        CombatSpellTracker tracker = new CombatSpellTracker();
+        Assert.assertFalse("no thrall seen yet", tracker.isThrallSwitch("Resurrect Greater Zombie"));
+        tracker.onChatMessage(fc.client, "You resurrect a greater ghostly thrall.");
+        Assert.assertTrue(tracker.isThrallSwitch("Resurrect Greater Zombie"));
+        Assert.assertTrue(tracker.isThrallSwitch("Resurrect Superior Skeleton"));
+        Assert.assertFalse("same thrall", tracker.isThrallSwitch("Resurrect Greater Ghost"));
+        Assert.assertFalse("same style, weaker tier", tracker.isThrallSwitch("Resurrect Lesser Ghost"));
+        tracker.startCooldownTimer(CombatSpell.RESURRECT_THRALL, 10);
+        Assert.assertFalse("nothing can be cast yet", tracker.isThrallSwitch("Resurrect Greater Zombie"));
     }
 
     @Test

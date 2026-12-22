@@ -7,6 +7,7 @@ import com.combatauras.model.CombatSpell;
 import com.combatauras.model.DisplayMode;
 import com.combatauras.model.GlowAnimation;
 import com.combatauras.model.GlowColorMode;
+import com.combatauras.model.HunterHealStyle;
 import com.combatauras.model.MessageSource;
 import com.combatauras.model.PotionEffect;
 import com.combatauras.model.ReminderContext;
@@ -75,7 +76,8 @@ public final class SettingsSnapshot
     public final BorderStyle readyBorder;
     public final boolean foodCooldownsEnabled;
     public final com.combatauras.model.DrainReminder boostAfterDrain;
-    public final boolean hunterMeatHealRing;
+    /** How the second heal is drawn; null when it is off. */
+    public final HunterHealStyle hunterHealStyle;
     public final boolean lowPrayerInventoryGlow;
     public final Color lowPrayerColor;
     public final BorderStyle spellBorder;
@@ -211,7 +213,7 @@ public final class SettingsSnapshot
         readyColor = c.readyColor();
         readyBorder = allowItemGlows ? c.borderStyle() : BorderStyle.NONE;
         foodCooldownsEnabled = c.foodCooldownsEnabled();
-        hunterMeatHealRing = c.hunterMeatHealRing();
+        hunterHealStyle = c.hunterMeatHealRing() ? c.hunterHealStyle() : null;
         lowPrayerInventoryGlow = allowItemGlows && c.lowPrayerInventoryGlow();
         lowPrayerColor = c.lowPrayerColor();
         spellBorder = c.spellBorderStyle();

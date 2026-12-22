@@ -8,6 +8,8 @@ import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.NPC;
+import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -66,6 +68,7 @@ public class CombatSpellTracker
     // Sprite per thrall icon, same order as RESURRECT_THRALL.getWidgetComponentIds()
     private final int[] thrallSprites = new int[THRALL_COMPONENTS.length];
     private static final int[] THRALL_COMPONENTS = CombatSpell.RESURRECT_THRALL.getWidgetComponentIds();
+    private final ThrallPresence thrallPresence = new ThrallPresence();
     private boolean hasBookOfTheDead = true;
     private final boolean[] castSinceLogin = new boolean[SPELL_COUNT];
     private final boolean[] debugTimer = new boolean[SPELL_COUNT];
@@ -96,6 +99,7 @@ public class CombatSpellTracker
         Arrays.fill(cooldownOverdue, 0);
         Arrays.fill(activeExact, false);
         thrallDuration = 0;
+        thrallPresence.reset();
         hasBookOfTheDead = true;
         Arrays.fill(castSinceLogin, false);
         Arrays.fill(debugTimer, false);
@@ -158,6 +162,7 @@ public class CombatSpellTracker
                 cooldownOverdue[i]++;
             }
         }
+        thrallPresence.onGameTick(client.getLocalPlayer());
         syncVars(client);
         if (lastThrallComponent > 0 && liveWidgetIds[CombatSpell.RESURRECT_THRALL.ordinal()] != lastThrallComponent)
         {
@@ -224,6 +229,10 @@ public class CombatSpellTracker
                         activeTotal[idx] = estimate;
                         activeOverdue[idx] = 0;
                         activeExact[idx] = false;
+                        if (spell == CombatSpell.RESURRECT_THRALL)
+                        {
+                            thrallPresence.onUnseenCast();
+                        }
                         markCast(idx);
                     }
                     else if (!activeExact[idx] || activeOverdue[idx] < MAX_OVERDUE_TICKS)
@@ -306,6 +315,7 @@ public class CombatSpellTracker
                 lastThrallComponent = component;
                 resolveThrallSprite(client);
             }
+            thrallPresence.onCast(thrallSlot(component));
             int duration = thrallDurationTicks(client);
             startActive(CombatSpell.RESURRECT_THRALL, duration + THRALL_VARBIT_DELAY_TICKS - 1);
             thrallDuration = duration;
@@ -338,6 +348,29 @@ public class CombatSpellTracker
                 refresh(CombatSpell.MARK_OF_DARKNESS.ordinal());
             }
         }
+    }
+
+    public void onNpcSpawned(NPC npc, Player local)
+    {
+        thrallPresence.onNpcSpawned(npc, local);
+    }
+
+    public void onNpcDespawned(NPC npc)
+    {
+        thrallPresence.onNpcDespawned(npc);
+    }
+
+    /**
+     * Whether casting {@code spellName} would swap a running thrall for another style (say ghost to zombie), which
+     * is done on purpose. False for the same style, when the running one is unknown, or while the spells are on
+     * their recast cooldown.
+     */
+    public boolean isThrallSwitch(String spellName)
+    {
+        int current = thrallSlot(lastThrallComponent);
+        int next = thrallSlot(thrallComponentFor(spellName));
+        return current >= 0 && next >= 0 && current % 3 != next % 3
+            && cooldownTicks[CombatSpell.RESURRECT_THRALL.ordinal()] <= 0;
     }
 
     /**
@@ -411,6 +444,7 @@ public class CombatSpellTracker
      */
     public void onPlayerDeath()
     {
+        thrallPresence.reset();
         for (int i = 0; i < SPELL_COUNT; i++)
         {
             activeTicks[i] = 0;
@@ -618,7 +652,9 @@ public class CombatSpellTracker
 
     private void refresh(int idx)
     {
-        int active = activeTicks[idx];
+        // A thrall left in another room is as good as gone: only the recast cooldown still counts
+        boolean strandedThrall = idx == CombatSpell.RESURRECT_THRALL.ordinal() && !debugTimer[idx] && thrallPresence.isLeftBehind();
+        int active = strandedThrall ? 0 : activeTicks[idx];
         int cd = cooldownTicks[idx];
         if (active <= 0 && cd <= 0)
         {

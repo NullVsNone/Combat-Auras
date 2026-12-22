@@ -152,26 +152,29 @@ public class ItemCooldowns
 
     /**
      * A Menaphite remedy strips divine effects (divine potions, saturated heart), so drinking one by
-     * accident while they run throws away the no-decay part of those boosts.
+     * accident while they run throws away the no-decay part of those boosts. Near their end it is the right
+     * move instead: the boosted stat then decays normally rather than dropping to base when the divine expires.
+     * So a boost inside its "warn early" lead no longer counts.
      */
-    public static boolean isDivineBoostActive(HeartCooldownTracker heartTracker, PotionTimers potionTimers)
+    public static boolean isDivineBoostActive(HeartCooldownTracker heartTracker, PotionTimers potionTimers, SettingsSnapshot s)
     {
         for (PotionEffect effect : PotionEffect.values())
         {
             if (effect.isDivine())
             {
                 Cooldown cd = potionTimers.getCooldown(effect);
-                if (cd != null && !cd.isReady())
+                if (cd != null && !cd.isReady() && cd.getRemainingTicks() > s.leadTicks(effect))
                 {
                     return true;
                 }
             }
         }
-        return heartTracker.isSaturatedBoostActive();
+        return heartTracker.isSaturatedBoostActive()
+            && heartTracker.getCooldown().getRemainingTicks() > s.familyLeadTicks(ReminderFamily.HEART.ordinal());
     }
 
     public boolean isDivineBoostActive()
     {
-        return isDivineBoostActive(heartTracker, potionTimers);
+        return isDivineBoostActive(heartTracker, potionTimers, settings.get());
     }
 }
