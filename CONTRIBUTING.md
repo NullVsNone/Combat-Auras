@@ -26,6 +26,9 @@ Each tracked thing is defined once:
 - **Swing thread:** `ConfigChanged` and `PluginChanged`. The handler only swaps the immutable settings snapshot
   (behind a `volatile` reference) and hands everything else (cache clears, debug timers, simulated combat) to the
   client thread with `ClientThread.invokeLater`.
+- **Any thread:** `PluginMessage` runs on whichever thread the sending plugin posted from. The handler only reads the
+  message, then triggers the glow with `ClientThread.invoke`. Its format is public (README, *For plugin developers*):
+  add optional keys if needed, but never rename or repurpose existing ones.
 - **Per game tick:** trackers update first, then the reminder pipeline, then the status overlay's sampled values,
   then notifications. Render code only reads what the tick produced plus time-based fades.
 

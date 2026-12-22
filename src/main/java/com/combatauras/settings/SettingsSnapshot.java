@@ -113,6 +113,7 @@ public final class SettingsSnapshot
     private final java.util.regex.Pattern[][] messagePatterns = new java.util.regex.Pattern[ChatTriggers.SLOTS][];
     private final int[] messageSourceMask = new int[ChatTriggers.SLOTS];
     private final long[] messageDurationNanos = new long[ChatTriggers.SLOTS];
+    private final boolean[] messageFromPlugins;
     private final byte[] statusStyle = new byte[STATUSES];
 
     // ---- spells (index: CombatSpell.ordinal())
@@ -253,6 +254,7 @@ public final class SettingsSnapshot
         String[] messageTexts = {c.message1Text(), c.message2Text(), c.message3Text()};
         java.util.List<java.util.Set<MessageSource>> messageSources =
             java.util.Arrays.asList(c.message1Sources(), c.message2Sources(), c.message3Sources());
+        messageFromPlugins = new boolean[]{c.message1FromPlugins(), c.message2FromPlugins(), c.message3FromPlugins()};
         int[] messageSeconds = {c.message1DurationSeconds(), c.message2DurationSeconds(), c.message3DurationSeconds()};
         for (int i = 0; i < ChatTriggers.SLOTS; i++)
         {
@@ -543,6 +545,12 @@ public final class SettingsSnapshot
     public int messageSourceMask(int slot)
     {
         return messageSourceMask[slot];
+    }
+
+    /** Other plugins may light the section with a plugin message. */
+    public boolean messageFromPlugins(int slot)
+    {
+        return messageFromPlugins[slot];
     }
 
     public long messageDurationNanos(int slot)

@@ -1720,7 +1720,7 @@ public interface CombatAurasConfig extends Config
     // Message 1
     // =========================================================================
 
-    @ConfigItem(keyName = "message1Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below.", section = message1Section, position = 0)
+    @ConfigItem(keyName = "message1Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below, or another plugin asks for it.", section = message1Section, position = 0)
     default boolean message1Enabled() { return false; }
 
     @ConfigItem(keyName = "message1Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"need heals, *stack*\"). Listens to public and friends chat by default; pick Game under Chat types for game messages.", section = message1Section, position = 1)
@@ -1728,6 +1728,9 @@ public interface CombatAurasConfig extends Config
 
     @ConfigItem(keyName = "message1Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message1Section, position = 2)
     default Set<MessageSource> message1Sources() { return EnumSet.of(MessageSource.PUBLIC, MessageSource.FRIENDS_CHAT); }
+
+    @ConfigItem(keyName = "message1FromPlugins", name = "Allow other plugins", description = "Let your other plugins light this glow by messaging Combat Auras. Works with or without phrases.", section = message1Section, position = 3)
+    default boolean message1FromPlugins() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1756,7 +1759,7 @@ public interface CombatAurasConfig extends Config
     // Message 2
     // =========================================================================
 
-    @ConfigItem(keyName = "message2Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below.", section = message2Section, position = 0)
+    @ConfigItem(keyName = "message2Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below, or another plugin asks for it.", section = message2Section, position = 0)
     default boolean message2Enabled() { return false; }
 
     @ConfigItem(keyName = "message2Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"You have been poisoned, *smoke*\").", section = message2Section, position = 1)
@@ -1764,6 +1767,9 @@ public interface CombatAurasConfig extends Config
 
     @ConfigItem(keyName = "message2Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message2Section, position = 2)
     default Set<MessageSource> message2Sources() { return EnumSet.of(MessageSource.GAME); }
+
+    @ConfigItem(keyName = "message2FromPlugins", name = "Allow other plugins", description = "Let your other plugins light this glow by messaging Combat Auras. Works with or without phrases.", section = message2Section, position = 3)
+    default boolean message2FromPlugins() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1792,7 +1798,7 @@ public interface CombatAurasConfig extends Config
     // Message 3
     // =========================================================================
 
-    @ConfigItem(keyName = "message3Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below.", section = message3Section, position = 0)
+    @ConfigItem(keyName = "message3Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below, or another plugin asks for it.", section = message3Section, position = 0)
     default boolean message3Enabled() { return false; }
 
     @ConfigItem(keyName = "message3Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"You have been poisoned, *smoke*\").", section = message3Section, position = 1)
@@ -1800,6 +1806,9 @@ public interface CombatAurasConfig extends Config
 
     @ConfigItem(keyName = "message3Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message3Section, position = 2)
     default Set<MessageSource> message3Sources() { return EnumSet.of(MessageSource.GAME); }
+
+    @ConfigItem(keyName = "message3FromPlugins", name = "Allow other plugins", description = "Let your other plugins light this glow by messaging Combat Auras. Works with or without phrases.", section = message3Section, position = 3)
+    default boolean message3FromPlugins() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)

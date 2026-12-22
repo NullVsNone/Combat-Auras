@@ -62,6 +62,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
+import net.runelite.client.events.PluginMessage;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -305,6 +306,17 @@ public class CombatAurasPlugin extends Plugin
         spellTracker.onChatMessage(client, msg);
         potionTimers.onChatMessage(msg);
         freezeTracker.onChatMessage(client.getLocalPlayer(), msg, System.nanoTime());
+    }
+
+    /** Another plugin asking for a Message 1-3 glow. Runs on the sender's thread, so the trigger is handed over. */
+    @Subscribe
+    public void onPluginMessage(PluginMessage event)
+    {
+        int slot = ChatTriggers.requestedSlot(event.getNamespace(), event.getName(), event.getData());
+        if (slot >= 0)
+        {
+            clientThread.invoke(() -> chatTriggers.onPluginRequest(slot, settings.get(), System.nanoTime()));
+        }
     }
 
     @Subscribe

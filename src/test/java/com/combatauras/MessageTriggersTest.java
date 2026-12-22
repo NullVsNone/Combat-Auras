@@ -6,7 +6,9 @@ import com.combatauras.model.StatusEffect;
 import com.combatauras.settings.Bindings;
 import com.combatauras.settings.SettingsSnapshot;
 import com.combatauras.tracker.ChatTriggers;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import net.runelite.api.ChatMessageType;
 import org.junit.Assert;
@@ -79,6 +81,61 @@ public class MessageTriggersTest
         ChatTriggers off = new ChatTriggers();
         off.onChatMessage(ChatMessageType.GAMEMESSAGE, "special attack", SettingsSnapshot.of(new CombatAurasConfig() { }), t);
         Assert.assertEquals(0f, off.getSeverity(1, s, t), 0f);
+    }
+
+    @Test
+    public void pluginMessagesNameASlotFromOneToThree()
+    {
+        Assert.assertEquals(0, ChatTriggers.requestedSlot("combatauras", "notify", Map.of("slot", 1)));
+        Assert.assertEquals(2, ChatTriggers.requestedSlot("combatauras", "notify", Map.of("slot", 3)));
+        Assert.assertEquals("unknown keys are ignored", 1,
+            ChatTriggers.requestedSlot("combatauras", "notify", Map.of("slot", 2, "later", "x")));
+
+        Assert.assertEquals("JSON numbers arrive as doubles (Watchdog's Plugin Message)", 0,
+            ChatTriggers.requestedSlot("combatauras", "notify", Map.of("slot", 1.0)));
+        Assert.assertEquals(2, ChatTriggers.requestedSlot("combatauras", "notify", Map.of("slot", 3L)));
+
+        Assert.assertEquals("another plugin's message", -1, ChatTriggers.requestedSlot("dink", "notify", Map.of("slot", 1)));
+        Assert.assertEquals("unknown name", -1, ChatTriggers.requestedSlot("combatauras", "other", Map.of("slot", 1)));
+        Assert.assertEquals("no slot", -1, ChatTriggers.requestedSlot("combatauras", "notify", Collections.emptyMap()));
+        Assert.assertEquals(-1, ChatTriggers.requestedSlot("combatauras", "notify", null));
+        for (Object bad : new Object[]{0, 4, -1, Integer.MIN_VALUE, Integer.MAX_VALUE, "1", 1.5, 0.9, 3.1, Double.NaN,
+            Double.POSITIVE_INFINITY, (1L << 32) + 1, true})
+        {
+            Assert.assertEquals("slot " + bad, -1, ChatTriggers.requestedSlot("combatauras", "notify", Map.of("slot", bad)));
+        }
+    }
+
+    @Test
+    public void pluginRequestLightsOnlySectionsThatAreOnAndAllowIt()
+    {
+        SettingsSnapshot s = SettingsSnapshot.of(new CombatAurasConfig()
+        {
+            @Override
+            public boolean message1Enabled() { return true; }
+
+            @Override
+            public int message1DurationSeconds() { return 3; }
+
+            @Override
+            public boolean message2Enabled() { return true; }
+
+            @Override
+            public boolean message2FromPlugins() { return false; }
+        });
+        ChatTriggers triggers = new ChatTriggers();
+        long t = 50 * SEC;
+        for (int slot = 0; slot < ChatTriggers.SLOTS; slot++)
+        {
+            triggers.onPluginRequest(slot, s, t);
+        }
+        Assert.assertEquals("no phrases needed", 1f, triggers.getSeverity(0, s, t + SEC), 0f);
+        Assert.assertEquals("not allowed", 0f, triggers.getSeverity(1, s, t + SEC), 0f);
+        Assert.assertEquals("section off", 0f, triggers.getSeverity(2, s, t + SEC), 0f);
+
+        triggers.onPluginRequest(0, s, t + 2 * SEC);
+        Assert.assertEquals("sending again restarts the duration", 1f, triggers.getSeverity(0, s, t + 4 * SEC), 0f);
+        Assert.assertEquals("ends after the section's own duration", 0f, triggers.getSeverity(0, s, t + 5 * SEC), 0f);
     }
 
     @Test

@@ -33,7 +33,7 @@ A RuneLite plugin that turns combat timers into auras: screen glows, icon shower
 - **Expiry-only reminders with expiring-soon warnings**: Heart, potion and boost reminders fire when something you used runs out, never just because a potion is in your inventory. Every spell, the Heart, boost potions and each potion family (stamina, antifire, divine, overload / salts, surge, goading, prayer regeneration, other) has its own *Warn early* lead; antipoison and anti-venom expiry show as the Poison / Venom warning, with their own lead in those sections, so the reminder can start a few seconds before it expires.
 - **Per-stat re-dose levels**: e.g. remind when Ranged drops to +7 and Defence to +5 (Preserve-aware decay estimate).
 - **Status warnings**: low HP, damage flash (scaled by % of max HP, minimum-damage threshold), low prayer, poison, venom, disease, freeze, idle, special attack ready, low run energy, unpotted-in-combat (only XP backed by a hit you dealt counts, so teleports, alchemy, lamps and utility casts never trigger it).
-- **Message triggers (Message 1-3)**: paste one or more chat phrases (comma-separated, `*` as a wildcard, like Chat Notifications) and pick which chat types count (game messages, NPC chat, public, private, friends, clan, Group Ironman, trade, broadcasts). A match lights that section's screen glow for its duration, with its own colour, pulse and visual style.
+- **Message triggers (Message 1-3)**: paste one or more chat phrases (comma-separated, `*` as a wildcard, like Chat Notifications) and pick which chat types count (game messages, NPC chat, public, private, friends, clan, Group Ironman, trade, broadcasts). A match lights that section's screen glow for its duration, with its own colour, pulse and visual style. Other plugins can light them too, including [Watchdog](#using-it-with-watchdog) alerts.
 - **Consistent settings**: every warning and spell section has the same layout (Enable, options, Color, Screen glow, Shower icon, extra glow, Notification, Reminder duration, Visual style, Debug preview), its own reminder duration and its own RuneLite notification (sound / tray / flash). Global *Allow* switches and Minimal / Standard / Everything presets sit in the shared sections at the top, along with four *Visual Style* sections: pick one per reminder to give it its own glow edges, strength, depth, tint, motion and shower movement.
 - **Combat detection**: combat starts from what you click (Attack, an attack spell) or hits you deal or take. Talking, trading, following, pickpocket stuns, utility spells such as Vengeance Other, and poison or venom ticks do not count.
 - **Glow edges**: choose any combination of top, bottom, left and right screen edges; corners blend only where two enabled edges meet, and a single edge runs cleanly through the corners.
@@ -66,6 +66,51 @@ A RuneLite plugin that turns combat timers into auras: screen glows, icon shower
 
 Each warning can send a RuneLite notification (all off by default); RuneLite's own notification settings and your
 OS decide how they appear. The plugin makes no network requests and stores nothing outside RuneLite's config.
+
+## Using it with Watchdog
+
+A [Watchdog](https://github.com/adamk33n3r/runelite-watchdog) alert can light a Message glow, with no coding:
+
+1. In Combat Auras, open **Message 1** and turn on *Enable*.
+2. In Watchdog, add a **Plugin Message** action (under *Advanced*) to your alert.
+3. Set *Namespace* to `combatauras`, *Method* to `notify` and *Data (JSON)* to `{"slot": 1}`.
+
+Use `2` or `3` for the other Message sections.
+
+## For plugin developers
+
+Your plugin can light one of the three **Message** glows by posting RuneLite's
+[`PluginMessage`](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/events/PluginMessage.java)
+event. You don't need a dependency on Combat Auras; if it isn't installed, nothing happens.
+
+```java
+@Inject
+private EventBus eventBus;
+
+// Lights the Message 1 glow
+eventBus.post(new PluginMessage("combatauras", "notify", Map.of("slot", 1)));
+```
+
+| Part | Value |
+| --- | --- |
+| Namespace | `combatauras` |
+| Name | `notify` |
+| `slot` (required) | Whole number from 1 to 3: which Message section to light |
+
+Imports: `net.runelite.client.eventbus.EventBus`, `net.runelite.client.events.PluginMessage` and `java.util.Map`.
+
+**What your users need to do:** turn on *Enable* in that Message section, which is off by default. *Allow other
+plugins*, in the same section, is on by default. No phrases are needed.
+
+**How it behaves**
+
+- The user's settings decide the color, duration, pulse and visual style. A message can't change them.
+- Sending again while the glow is up restarts its duration. Post when something happens, not on every tick.
+- You can post from any thread.
+- A glow only shows while logged in, and is cleared by a login or world hop.
+- You get no reply. A wrong `slot` is ignored and logged at debug level; a section that is off, or doesn't allow
+  other plugins, is ignored silently.
+- Let your users choose the slot, since they may already use one for chat phrases or another plugin.
 
 ## Credits
 <details>

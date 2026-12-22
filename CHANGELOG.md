@@ -38,6 +38,7 @@ All notable changes to Combat Auras. Dates are UTC.
 ### Added
 
 - **Message 1-3**: three sections that light a screen glow when a chat line matches your phrases (comma-separated, `*` wildcard), from the chat types you pick (game, NPC, public, private, friends, clan, Group Ironman, trade, broadcasts). Each has its own colour, duration, heartbeat pulse and visual style.
+- **Messages from other plugins**: another plugin can light a Message 1-3 glow by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with a `slot` from 1 to 3). Each section has an *Allow other plugins* switch, on by default; the section itself must be enabled. Works with Watchdog's *Plugin Message* action. Setup and format are in the README.
 - README: a Credits section for the plugins Combat Auras learned from. Developer notes moved to CONTRIBUTING.md.
 - **Visual styles**: four new *Visual Style 1-4* sections, each with its own glow edges, intensity, edge depth,
   tint, motion and shower movement (start edge, travel distance, speed, opacity). Every reminder section has a
