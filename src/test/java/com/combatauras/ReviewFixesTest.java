@@ -221,6 +221,109 @@ public class ReviewFixesTest
     }
 
     @Test
+    public void aDivineRunningOutIsNotABrewDrain()
+    {
+        CombatAurasConfig noLead = new CombatAurasConfig()
+        {
+            @Override
+            public int boostPreRemindSeconds()
+            {
+                return 0;
+            }
+        };
+        // The stat can snap to base a tick before, on, or a tick after the varbit clears
+        for (int statDelay = -1; statDelay <= 1; statDelay++)
+        {
+            FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 3);
+            PotionTimers potions = new PotionTimers();
+            com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
+                new com.combatauras.settings.Settings(noLead), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+                null, new HeartCooldownTracker(), potions, new BoostPotionTimers());
+            long t = 1_000_000_000L;
+            for (int tick = 0; tick <= 5; tick++)
+            {
+                fc.varbit(VarbitID.DIVINERANGE_POTION_TIME, Math.max(0, 3 - tick));
+                fc.level(Skill.RANGED, 99, tick >= 3 + statDelay ? 99 : 112);
+                potions.onGameTick(fc.client);
+                pipeline.update(t += 600_000_000L);
+            }
+            Assert.assertTrue("re-dose reminder shows, stat delay " + statDelay,
+                pipeline.isShowing(com.combatauras.tracker.ReminderPipeline.key(BoostPotion.RANGED), 60, t));
+            Assert.assertFalse("full reminder, not the drained one, stat delay " + statDelay, pipeline.isDrained(BoostPotion.RANGED));
+        }
+    }
+
+    @Test
+    public void saltsRunningOutIsNotABrewDrainOnDefaultSettings()
+    {
+        FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 125).varbit(VarbitID.TOA_MIDRAIDLOOT_STATS_TIMER, 1);
+        PotionTimers potions = new PotionTimers();
+        com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            null, new HeartCooldownTracker(), potions, new BoostPotionTimers());
+        long t = 1_000_000_000L;
+        potions.onGameTick(fc.client);
+        pipeline.update(t);
+
+        fc.varbit(VarbitID.TOA_MIDRAIDLOOT_STATS_TIMER, 0).level(Skill.RANGED, 99, 99);
+        potions.onGameTick(fc.client);
+        pipeline.update(t += 600_000_000L);
+        Assert.assertTrue(pipeline.isShowing(com.combatauras.tracker.ReminderPipeline.key(BoostPotion.RANGED), 60, t));
+        Assert.assertFalse(pipeline.isDrained(BoostPotion.RANGED));
+    }
+
+    @Test
+    public void aQuietDrainReminderStillHoldsBackUnpotted()
+    {
+        CombatAurasConfig config = new CombatAurasConfig()
+        {
+            @Override
+            public boolean boostOnlyInCombat()
+            {
+                return false;
+            }
+        };
+        net.runelite.api.Item[] inventory = {new net.runelite.api.Item(1, 1)};
+        FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112);
+        fc.containers.put(net.runelite.api.gameval.InventoryID.INV, (net.runelite.api.ItemContainer) java.lang.reflect.Proxy.newProxyInstance(
+            net.runelite.api.ItemContainer.class.getClassLoader(), new Class<?>[]{net.runelite.api.ItemContainer.class},
+            (p, m, a) -> "getItems".equals(m.getName()) ? inventory : FakeClient.defaultValue(m.getReturnType())));
+        com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
+            new com.combatauras.settings.Settings(config),
+            new com.combatauras.tracker.ConsumableCatalog(id -> TrackersTest.item("Ranging potion(4)", "Drink")),
+            new com.combatauras.tracker.CombatStateTracker(), new HeartCooldownTracker(), new PotionTimers(), new BoostPotionTimers());
+        long t = 1_000_000_000L;
+        pipeline.update(t);
+        Assert.assertFalse(pipeline.isRepotShowing(Skill.RANGED));
+
+        fc.level(Skill.RANGED, 99, 99); // a brew sip
+        pipeline.update(t += 600_000_000L);
+        Assert.assertEquals("no glow or shower", 0, pipeline.itemCount());
+        Assert.assertTrue("Unpotted stays quiet too", pipeline.isRepotShowing(Skill.RANGED));
+        Assert.assertFalse(pipeline.isRepotShowing(Skill.MAGIC));
+
+        pipeline.update(t += 60_000_000_000L);
+        Assert.assertFalse("until the reminder's time is up", pipeline.isRepotShowing(Skill.RANGED));
+    }
+
+    @Test
+    public void aBrewDuringADivineIsStillADrain()
+    {
+        FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 100);
+        PotionTimers potions = new PotionTimers();
+        com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            null, new HeartCooldownTracker(), potions, new BoostPotionTimers());
+        potions.onGameTick(fc.client);
+        pipeline.update(1_000_000_000L);
+
+        fc.level(Skill.RANGED, 99, 99).varbit(VarbitID.DIVINERANGE_POTION_TIME, 99);
+        potions.onGameTick(fc.client);
+        pipeline.update(1_600_000_000L);
+        Assert.assertTrue(pipeline.isDrained(BoostPotion.RANGED));
+    }
+
+    @Test
     public void rePottingTheStatWithARegularPotionClearsTheDivineReminder()
     {
         FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 50);

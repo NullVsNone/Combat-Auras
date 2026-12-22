@@ -46,8 +46,13 @@ public class ReminderPipeline
     private final boolean[] seen = new boolean[KEY_COUNT];
     /** Boost keys whose stat was knocked below its re-dose level by a brew or drain rather than by decay. */
     private final boolean[] drained = new boolean[KEY_COUNT];
+    /** Drained boosts whose item is carried but kept off the screen by the "after a brew drain" setting. */
+    private final boolean[] quietDrain = new boolean[BoostPotion.values().length];
     private final int[] lastBoosted = new int[net.runelite.api.Skill.values().length];
     private final int[] dropThisTick = new int[net.runelite.api.Skill.values().length];
+    /** Ticks per skill in which a sharp fall is a divine potion, overload or salts running out, not a drain. */
+    private final int[] snapGrace = new int[net.runelite.api.Skill.values().length];
+    private final boolean[] holdRunning = new boolean[PotionEffect.values().length];
 
     private final int[] itemIds = new int[MAX_ITEMS];
     private final int[] itemColors = new int[MAX_ITEMS];
@@ -83,7 +88,10 @@ public class ReminderPipeline
         Arrays.fill(wasActive, false);
         Arrays.fill(startedNanos, 0L);
         Arrays.fill(drained, false);
+        Arrays.fill(quietDrain, false);
         Arrays.fill(lastBoosted, 0);
+        Arrays.fill(snapGrace, 0);
+        Arrays.fill(holdRunning, false);
         Arrays.fill(familyLive, false);
         itemCount = 0;
     }
@@ -99,6 +107,7 @@ public class ReminderPipeline
         }
         int boostLead = s.familyLeadTicks(ReminderFamily.BOOST.ordinal());
         trackDrops();
+        trackSnaps();
         for (BoostPotion boost : BoostPotion.values())
         {
             int key = key(boost);
@@ -135,11 +144,42 @@ public class ReminderPipeline
         }
     }
 
+    /**
+     * Divine potions, overloads and smelling salts hold a stat up and drop it straight to base when they end. The
+     * stat and the timer can change a tick apart, so the last tick and the one after the end both count.
+     */
+    private void trackSnaps()
+    {
+        for (int i = 0; i < snapGrace.length; i++)
+        {
+            snapGrace[i] = Math.max(0, snapGrace[i] - 1);
+        }
+        for (PotionEffect effect : PotionEffect.values())
+        {
+            boolean raidBoost = effect.getFamily() == com.combatauras.model.PotionFamily.RAID_BOOST;
+            if (!raidBoost && !effect.isDivine())
+            {
+                continue;
+            }
+            com.combatauras.model.Cooldown cd = potionTimers.getCooldown(effect);
+            int left = cd == null || cd.isReady() ? 0 : cd.getRemainingTicks();
+            boolean ended = left == 0 && holdRunning[effect.ordinal()];
+            holdRunning[effect.ordinal()] = left > 0;
+            if (left == 1 || ended)
+            {
+                for (net.runelite.api.Skill skill : raidBoost ? COMBAT_SKILLS : effect.getDivineSkills())
+                {
+                    snapGrace[skill.ordinal()] = 2;
+                }
+            }
+        }
+    }
+
     private boolean droppedSharply(BoostPotion boost)
     {
         for (net.runelite.api.Skill skill : boost.getSkills())
         {
-            if (dropThisTick[skill.ordinal()] >= DRAIN_DROP)
+            if (dropThisTick[skill.ordinal()] >= DRAIN_DROP && snapGrace[skill.ordinal()] == 0)
             {
                 return true;
             }
@@ -199,6 +239,7 @@ public class ReminderPipeline
     {
         Arrays.fill(familyLive, false);
         Arrays.fill(seen, false);
+        Arrays.fill(quietDrain, false);
         int count = 0;
         ItemContainer inv = client.getItemContainer(InventoryID.INV);
         if (inv != null)
@@ -230,9 +271,14 @@ public class ReminderPipeline
                     family = ReminderFamily.POTION;
                     key = key(entry.effect);
                 }
-                else if (entry.boost != null && boostOk
-                    && !(drained[key(entry.boost)] && s.boostAfterDrain != com.combatauras.model.DrainReminder.FULL))
+                else if (entry.boost != null && boostOk)
                 {
+                    if (drained[key(entry.boost)] && s.boostAfterDrain != com.combatauras.model.DrainReminder.FULL)
+                    {
+                        quietDrain[entry.boost.ordinal()] = isShowing(key(entry.boost),
+                            s.familyDurationSeconds(ReminderFamily.BOOST.ordinal()), nowNanos);
+                        continue;
+                    }
                     family = ReminderFamily.BOOST;
                     key = key(entry.boost);
                 }
@@ -349,10 +395,18 @@ public class ReminderPipeline
 
     /**
      * Whether a showing expiry reminder already asks for a re-pot of this stat: a divine potion holding it, a boost
-     * potion raising it, or an overload / smelling salts. Client thread; scans at most {@link #MAX_ITEMS} entries.
+     * potion raising it (also one kept quiet after a brew drain), or an overload / smelling salts. Client
+     * thread; scans at most {@link #MAX_ITEMS} entries.
      */
     public boolean isRepotShowing(net.runelite.api.Skill skill)
     {
+        for (BoostPotion boost : BoostPotion.values())
+        {
+            if (quietDrain[boost.ordinal()] && contains(boost.getSkills(), skill))
+            {
+                return true;
+            }
+        }
         for (int i = 0; i < itemCount; i++)
         {
             ConsumableCatalog.Entry entry = catalog.get(itemIds[i]);

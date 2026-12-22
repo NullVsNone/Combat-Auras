@@ -135,6 +135,40 @@ public class CombatSpellTrackerTest
     }
 
     @Test
+    public void aThrallThatWasAwayForAWhileStillRemindsWhenItExpires()
+    {
+        WorldPoint[] me = {new WorldPoint(3200, 3200, 0)};
+        WorldPoint[] ghostAt = {new WorldPoint(3201, 3200, 0)};
+        int[] idle = {-1};
+        FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 99);
+        fc.localPlayer = actor(Player.class, 0, 0, me, idle);
+        CombatSpellTracker tracker = new CombatSpellTracker();
+        com.combatauras.settings.SettingsSnapshot s = com.combatauras.settings.SettingsSnapshot.of(new CombatAurasConfig() {});
+        long second = 1_000_000_000L;
+        long now = 100 * second;
+        tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 1, s, now);
+        summon(tracker, fc, actor(NPC.class, NpcID.ARCEUUS_THRALL_GHOST_GREATER, 7, ghostAt, idle));
+
+        me[0] = new WorldPoint(3215, 3200, 0);
+        ticks(tracker, fc, 5);
+        Assert.assertTrue("left behind", tracker.isDue(CombatSpell.RESURRECT_THRALL, s));
+        Assert.assertTrue(tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 1, s, now));
+        now += 13 * second;
+        ticks(tracker, fc, 1);
+        Assert.assertFalse("that reminder ran its course", tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 1, s, now));
+
+        me[0] = new WorldPoint(3200, 3200, 0);
+        ticks(tracker, fc, 1);
+        Assert.assertFalse("back with us", tracker.isDue(CombatSpell.RESURRECT_THRALL, s));
+
+        fc.varbit(VarbitID.ARCEUUS_RESURRECTION_ACTIVE, 0);
+        ticks(tracker, fc, 1);
+        now += 30 * second;
+        Assert.assertTrue("expired", tracker.isDue(CombatSpell.RESURRECT_THRALL, s));
+        Assert.assertTrue("its real expiry gets a full reminder", tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 1, s, now));
+    }
+
+    @Test
     public void aMapReloadOrATeammatesCastIsNotAThrallLeftBehind()
     {
         WorldPoint[] me = {new WorldPoint(3200, 3200, 0)};

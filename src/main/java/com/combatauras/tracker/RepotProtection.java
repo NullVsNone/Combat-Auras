@@ -61,8 +61,9 @@ public class RepotProtection
             return;
         }
         ConsumableCatalog.Entry item = cooldowns.catalog().get(itemId);
-        // Prayer restores (sanfew, super restore, brews...) are drunk for prayer whatever their other timers say
-        if (item.prayerRestore)
+        // Prayer restores (sanfew, super restore, brews...) are drunk for prayer whatever their other timers say.
+        // Prayer regeneration and prayer enhance only restore over time, so a second dose while one runs is wasted
+        if (item.prayerRestore && item.effect != PotionEffect.PRAYER_REGENERATION && item.effect != PotionEffect.PRAYER_ENHANCE)
         {
             return;
         }

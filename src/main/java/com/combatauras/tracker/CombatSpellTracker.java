@@ -69,6 +69,7 @@ public class CombatSpellTracker
     private final int[] thrallSprites = new int[THRALL_COMPONENTS.length];
     private static final int[] THRALL_COMPONENTS = CombatSpell.RESURRECT_THRALL.getWidgetComponentIds();
     private final ThrallPresence thrallPresence = new ThrallPresence();
+    private boolean thrallWasLeftBehind = false;
     private boolean hasBookOfTheDead = true;
     private final boolean[] castSinceLogin = new boolean[SPELL_COUNT];
     private final boolean[] debugTimer = new boolean[SPELL_COUNT];
@@ -100,6 +101,7 @@ public class CombatSpellTracker
         Arrays.fill(activeExact, false);
         thrallDuration = 0;
         thrallPresence.reset();
+        thrallWasLeftBehind = false;
         hasBookOfTheDead = true;
         Arrays.fill(castSinceLogin, false);
         Arrays.fill(debugTimer, false);
@@ -654,6 +656,15 @@ public class CombatSpellTracker
     {
         // A thrall left in another room is as good as gone: only the recast cooldown still counts
         boolean strandedThrall = idx == CombatSpell.RESURRECT_THRALL.ordinal() && !debugTimer[idx] && thrallPresence.isLeftBehind();
+        if (idx == CombatSpell.RESURRECT_THRALL.ordinal())
+        {
+            if (thrallWasLeftBehind && !strandedThrall && activeTicks[idx] > 0)
+            {
+                // It is with us again: its real expiry is a new event with its own full reminder
+                reminderStartNanos[idx] = 0L;
+            }
+            thrallWasLeftBehind = strandedThrall;
+        }
         int active = strandedThrall ? 0 : activeTicks[idx];
         int cd = cooldownTicks[idx];
         if (active <= 0 && cd <= 0)

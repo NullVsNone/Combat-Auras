@@ -431,6 +431,31 @@ public class TrackersTest
         Assert.assertTrue("a plain antidote is still protected", flags[1]);
     }
 
+    @Test
+    public void gradualPrayerPotionsAreProtectedButInstantRestoresAreNot()
+    {
+        FakeClient fc = new FakeClient().varbit(VarbitID.PRAYER_REGENERATION_POTION_TIMER, 30)
+            .varbit(VarbitID.RAIDS_PRAYERENHANCE_TIMER, 1).varbit(VarbitID.MOONLIGHT_POTION_TIME, 300);
+        PotionTimers potions = new PotionTimers();
+        potions.onGameTick(fc.client);
+        String[] names = {"Prayer regeneration potion(4)", "Prayer enhance (+)(4)", "Moonlight potion(4)"};
+        PotionEffect[] effects = {PotionEffect.PRAYER_REGENERATION, PotionEffect.PRAYER_ENHANCE, PotionEffect.MOONLIGHT};
+        com.combatauras.tracker.ItemCooldowns cooldowns = new com.combatauras.tracker.ItemCooldowns(
+            fc.client, new com.combatauras.settings.Settings(DEFAULTS),
+            new com.combatauras.tracker.ConsumableCatalog(id -> item(names[id - 1], "Drink")), new HeartCooldownTracker(), potions,
+            new BoostPotionTimers());
+        RepotProtection protection = new RepotProtection(fc.client, DEFAULTS, cooldowns);
+        boolean[] flags = new boolean[3];
+        for (int i = 0; i < names.length; i++)
+        {
+            Assert.assertFalse(names[i] + " running", potions.getCooldown(effects[i]).isReady());
+            protection.onMenuEntryAdded(menuEntry("Drink", i + 1, names[i], flags, i));
+        }
+        Assert.assertTrue("restores over time: a second dose is wasted", flags[0]);
+        Assert.assertTrue("restores over time: a second dose is wasted", flags[1]);
+        Assert.assertFalse("restores prayer at once", flags[2]);
+    }
+
     private static MenuEntry menuEntry(String option, int itemId, String target, boolean[] flags, int idx)
     {
         return (MenuEntry) Proxy.newProxyInstance(
