@@ -9,7 +9,6 @@ import com.combatauras.settings.Settings;
 import com.combatauras.settings.SettingsSnapshot;
 import com.combatauras.tracker.CombatSpellTracker;
 import com.combatauras.tracker.CombatStateTracker;
-import com.combatauras.tracker.FreezeTracker;
 import com.combatauras.tracker.ReminderPipeline;
 import com.combatauras.tracker.UnpottedTracker;
 import com.combatauras.tracker.WarningNotifier;
@@ -38,7 +37,6 @@ public class NotificationDispatcher
     private final WarningNotifier warnings;
     private final StatusOverlay statusOverlay;
     private final ReminderPipeline reminders;
-    private final FreezeTracker freezeTracker;
     private final UnpottedTracker unpottedTracker;
     private final CombatSpellTracker spellTracker;
     private final CombatStateTracker combatState;
@@ -46,7 +44,7 @@ public class NotificationDispatcher
 
     @Inject
     public NotificationDispatcher(Client client, CombatAurasConfig config, Settings settings, Notifier notifier,
-        WarningNotifier warnings, StatusOverlay statusOverlay, ReminderPipeline reminders, FreezeTracker freezeTracker,
+        WarningNotifier warnings, StatusOverlay statusOverlay, ReminderPipeline reminders,
         UnpottedTracker unpottedTracker, CombatSpellTracker spellTracker,
         CombatStateTracker combatState)
     {
@@ -57,7 +55,6 @@ public class NotificationDispatcher
         this.warnings = warnings;
         this.statusOverlay = statusOverlay;
         this.reminders = reminders;
-        this.freezeTracker = freezeTracker;
         this.unpottedTracker = unpottedTracker;
         this.spellTracker = spellTracker;
         this.combatState = combatState;
@@ -105,8 +102,6 @@ public class NotificationDispatcher
         int i = effect.ordinal();
         switch (effect)
         {
-            case FREEZE:
-                return s.statusEnabled(i) && freezeTracker.getSeverity(config, nowNanos) > 0f;
             case UNPOTTED:
                 return s.statusEnabled(i) && unpottedTracker.getSeverity(config, nowNanos) > 0f;
             default:
@@ -124,7 +119,6 @@ public class NotificationDispatcher
             case POISON: return Warning.POISON;
             case VENOM: return Warning.VENOM;
             case DISEASE: return Warning.DISEASE;
-            case FREEZE: return Warning.FREEZE;
             case SPEC_READY: return Warning.SPEC_READY;
             case LOW_RUN_ENERGY: return Warning.LOW_RUN;
             case UNPOTTED: return Warning.UNPOTTED;

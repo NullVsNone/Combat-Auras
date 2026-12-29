@@ -17,15 +17,10 @@ public enum StatusEffect
     POISON_TICK(-1, -1),
     VENOM_TICK(-1, -1),
     DAMAGE(SpriteID.Hitmark._1, -1),
-    FREEZE(SpriteID.Magicon2._9, -1),
     IDLE(SpriteID.LunarMagicOn._37, -1),
     SPEC_READY(SpriteID.SideIcons._0, -1),
     LOW_RUN_ENERGY(SpriteID.OrbIcon._3, -1),
-    UNPOTTED(SpriteID.SideIcons._1, -1),
-    // Message 1-3: chat-triggered glows (no icon shower)
-    MESSAGE_1(-1, -1),
-    MESSAGE_2(-1, -1),
-    MESSAGE_3(-1, -1);
+    UNPOTTED(SpriteID.SideIcons._1, -1);
 
     private final int showerSpriteId;
     private final int showerItemId;

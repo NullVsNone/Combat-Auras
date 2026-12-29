@@ -1,18 +1,19 @@
 package com.combatauras.overlay;
 
 import com.combatauras.config.CombatAurasConfig;
+import com.combatauras.message.CustomMessages;
+import com.combatauras.message.MessageTrigger;
 import com.combatauras.model.CombatSpell;
 import com.combatauras.model.PotionEffect;
 import com.combatauras.model.ReminderFamily;
 import com.combatauras.model.StatusEffect;
-import com.combatauras.render.Motion;
 import com.combatauras.render.ProceduralRenderer;
+import com.combatauras.render.ScreenEffects;
 import com.combatauras.settings.Settings;
 import com.combatauras.settings.SettingsSnapshot;
 import com.combatauras.tracker.ChatTriggers;
 import com.combatauras.tracker.CombatSpellTracker;
 import com.combatauras.tracker.CombatStateTracker;
-import com.combatauras.tracker.FreezeTracker;
 import com.combatauras.tracker.HeartCooldownTracker;
 import com.combatauras.tracker.IdleTracker;
 import com.combatauras.tracker.ImpactTrackers;
@@ -22,6 +23,7 @@ import com.combatauras.tracker.UnpottedTracker;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.util.Arrays;
+import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -40,8 +42,8 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  * Full-screen procedural warnings, spell reminders and item reminders.
  * <p>
  * Client state is sampled on the client thread at game tick ({@link #updateClientState()}); {@link #render} only
- * combines those values with time-based trackers into reusable primitive arrays (no per-frame allocation) and
- * hands them to the {@link ProceduralRenderer}. Every warning is handled by the same indexed loop over the
+ * turns those values and the time-based trackers into {@link ScreenEffects} (no per-frame allocation), which fade in
+ * and out on their own, and hands them to the {@link ProceduralRenderer}. Every warning is handled by the same indexed loop over the
  * settings snapshot, so a new warning needs no code here beyond its live severity source.
  */
 @Singleton
@@ -49,7 +51,12 @@ public class StatusOverlay extends Overlay
 {
     private static final StatusEffect[] STATUSES = StatusEffect.values();
     private static final CombatSpell[] SPELLS = CombatSpell.values();
-    private static final int MAX_ITEMS = ReminderPipeline.MAX_ITEMS + 2;
+    /** Glow strength of a ready spell or item reminder. */
+    private static final float REMINDER_STRENGTH = 0.65f;
+    private static final int KIND_STATUS = 1;
+    private static final int KIND_SPELL = 2;
+    private static final int KIND_ITEM = 3;
+    private static final int KIND_MESSAGE = 4;
 
     private final Client client;
     private final CombatAurasConfig config;
@@ -60,10 +67,10 @@ public class StatusOverlay extends Overlay
     private final CombatStateTracker combatState;
     private final CombatSpellTracker spellTracker;
     private final ImpactTrackers impacts;
-    private final FreezeTracker freezeTracker;
     private final IdleTracker idleTracker;
     private final UnpottedTracker unpottedTracker;
     private final ChatTriggers chatTriggers;
+    private final CustomMessages messages;
     private final ReminderPipeline reminders;
 
     // Client-thread-sampled live severities (index: StatusEffect ordinal; only tick-sampled ones are written)
@@ -72,28 +79,12 @@ public class StatusOverlay extends Overlay
     private long prayerLowSince;
 
     // Render-thread reusable primitive buffers (zero per-frame heap allocations)
-    private final float[] statusSeverities = new float[STATUSES.length];
     private final float[] rawStatusSeverities = new float[STATUSES.length];
-    private final int[] statusColors = new int[STATUSES.length];
     private final long[] statusActiveSince = new long[STATUSES.length];
     private final int[] readySpellOrdinals = new int[SPELLS.length];
     private final int[] readySpellColors = new int[SPELLS.length];
-    private final int[] showerSpriteIds = new int[SPELLS.length + STATUSES.length];
-    private final int[] showerSpriteColors = new int[SPELLS.length + STATUSES.length];
-    private final int[] showerSpriteStyles = new int[SPELLS.length + STATUSES.length];
-    private final int[] glowExtraColors = new int[SPELLS.length + MAX_ITEMS];
-    private final float[] glowExtraPulse = new float[SPELLS.length + MAX_ITEMS];
-    private final float[] glowExtraFade = new float[SPELLS.length + MAX_ITEMS];
-    private final int[] glowExtraStyles = new int[SPELLS.length + MAX_ITEMS];
-    // When each spell / reminder family's screen glow appeared, for its one-tick fade-in (0 = not showing)
-    private final long[] spellGlowSince = new long[SPELLS.length];
-    private final boolean[] spellGlowSeen = new boolean[SPELLS.length];
-    private final long[] familyGlowSince = new long[ReminderFamily.values().length];
-    private final boolean[] familyGlowSeen = new boolean[ReminderFamily.values().length];
-    private final int[] readyItemIds = new int[MAX_ITEMS + STATUSES.length];
-    private final int[] readyItemColors = new int[MAX_ITEMS + STATUSES.length];
-    private final int[] readyItemFamilies = new int[MAX_ITEMS + STATUSES.length];
-    private final int[] readyItemStyles = new int[MAX_ITEMS + STATUSES.length];
+    /** What is on screen, including what is still fading away. */
+    private final ScreenEffects effects = new ScreenEffects();
 
     @Inject
     public StatusOverlay(
@@ -106,10 +97,10 @@ public class StatusOverlay extends Overlay
         CombatStateTracker combatState,
         CombatSpellTracker spellTracker,
         ImpactTrackers impacts,
-        FreezeTracker freezeTracker,
         IdleTracker idleTracker,
         UnpottedTracker unpottedTracker,
         ChatTriggers chatTriggers,
+        CustomMessages messages,
         ReminderPipeline reminders
     )
     {
@@ -122,10 +113,10 @@ public class StatusOverlay extends Overlay
         this.combatState = combatState;
         this.spellTracker = spellTracker;
         this.impacts = impacts;
-        this.freezeTracker = freezeTracker;
         this.idleTracker = idleTracker;
         this.unpottedTracker = unpottedTracker;
         this.chatTriggers = chatTriggers;
+        this.messages = messages;
         this.reminders = reminders;
 
         setPosition(OverlayPosition.DYNAMIC);
@@ -138,8 +129,7 @@ public class StatusOverlay extends Overlay
     {
         Arrays.fill(liveSeverity, 0f);
         Arrays.fill(statusActiveSince, 0L);
-        Arrays.fill(spellGlowSince, 0L);
-        Arrays.fill(familyGlowSince, 0L);
+        effects.clear();
         prayerLowSince = 0L;
     }
 
@@ -231,28 +221,24 @@ public class StatusOverlay extends Overlay
         {
             prayerLowSince = nowNanos;
         }
-        populateStatusArrays(s, nowNanos);
+        effects.begin(nowNanos);
+        showStatuses(s, nowNanos);
         int rawSpellCount = s.anyDebugPreview
             ? collectDebugSpells(s)
             : spellTracker.collectReadySpells(combatState, s, cachedSpellbook, true, readySpellOrdinals, readySpellColors);
         int readySpellCount = filterSpellsByDuration(s, rawSpellCount, nowNanos);
-        int readyItemCount = collectReadyItems(s);
-        int glowExtraCount = buildGlowExtras(s, readySpellCount, readyItemCount, nowNanos);
-        int showerSpriteCount = buildSpriteShower(s, readySpellCount);
-        int showerItemCount = buildItemShower(s, readyItemCount);
+        showSpells(s, readySpellCount);
+        showItems(s);
+        showMessages(s, nowNanos);
+        effects.end();
 
         renderer.render(graphics, client.getCanvasWidth(), client.getCanvasHeight(), nowNanos, s,
-            client, spriteManager, itemManager,
-            statusSeverities, statusColors,
-            glowExtraCount, glowExtraColors, glowExtraPulse, glowExtraFade, glowExtraStyles,
-            showerSpriteCount, showerSpriteIds, showerSpriteColors, showerSpriteStyles,
-            showerItemCount, readyItemIds, readyItemColors, readyItemStyles);
+            client, spriteManager, itemManager, effects);
         return null;
     }
 
-    private void populateStatusArrays(SettingsSnapshot s, long nowNanos)
+    private void showStatuses(SettingsSnapshot s, long nowNanos)
     {
-        Arrays.fill(statusSeverities, 0f);
         Arrays.fill(rawStatusSeverities, 0f);
 
         if (s.anyDebugPreview)
@@ -263,7 +249,7 @@ public class StatusOverlay extends Overlay
                 {
                     rawStatusSeverities[e.ordinal()] = s.previewIntensity;
                 }
-                applyDuration(e.ordinal(), 0, nowNanos); // tracks when the preview appeared, for its fade-in
+                applyDuration(e.ordinal(), 0, nowNanos);
             }
         }
         else
@@ -276,14 +262,23 @@ public class StatusOverlay extends Overlay
             }
         }
 
-        for (int i = 0; i < STATUSES.length; i++)
+        for (StatusEffect e : STATUSES)
         {
-            statusColors[i] = s.statusColor(i);
-            if (s.statusGlow(i))
+            int i = e.ordinal();
+            boolean shower = s.statusShower(i) && (e.getShowerSpriteId() > 0 || e.getShowerItemId() > 0);
+            if (rawStatusSeverities[i] <= 0.005f || (!s.statusGlow(i) && !shower))
             {
-                // Warnings ease in over one tick; hit flashes (damage, poison / venom ticks) stay instant
-                float fade = isImpact(STATUSES[i]) ? 1f : Motion.fadeIn(statusActiveSince[i], nowNanos);
-                statusSeverities[i] = rawStatusSeverities[i] * fade;
+                continue;
+            }
+            ScreenEffects.Effect effect = effects.show(key(KIND_STATUS, 0, i), s.statusColor(i), s.statusStyle(i))
+                .glow(s.statusGlow(i), rawStatusSeverities[i], s.statusPulse(i), false);
+            if (shower)
+            {
+                effect.icon(e.getShowerSpriteId(), e.getShowerItemId());
+            }
+            if (isImpact(e))
+            {
+                effect.instant(); // hit flashes (damage, poison / venom ticks) never ease in
             }
         }
     }
@@ -302,18 +297,10 @@ public class StatusOverlay extends Overlay
                 return impacts.poisonTick.getSeverity(nowNanos, 500_000_000L);
             case VENOM_TICK:
                 return impacts.venomTick.getSeverity(nowNanos, 500_000_000L);
-            case FREEZE:
-                return freezeTracker.getSeverity(config, nowNanos);
             case IDLE:
                 return idleTracker.getSeverity(config, nowNanos);
             case UNPOTTED:
                 return unpottedTracker.getSeverity(config, nowNanos);
-            case MESSAGE_1:
-                return chatTriggers.getSeverity(0, settings.get(), nowNanos);
-            case MESSAGE_2:
-                return chatTriggers.getSeverity(1, settings.get(), nowNanos);
-            case MESSAGE_3:
-                return chatTriggers.getSeverity(2, settings.get(), nowNanos);
             default:
                 return liveSeverity[effect.ordinal()];
         }
@@ -373,158 +360,83 @@ public class StatusOverlay extends Overlay
         return kept;
     }
 
-    private int collectReadyItems(SettingsSnapshot s)
+    /** Item reminders; while previewing, a sample item for each previewed family instead. */
+    private void showItems(SettingsSnapshot s)
     {
-        int count = 0;
-        if (s.familyDebug(ReminderFamily.HEART.ordinal()))
-        {
-            count = addItem(count, HeartCooldownTracker.SATURATED_HEART_ID, s.familyColor(ReminderFamily.HEART.ordinal()), ReminderFamily.HEART.ordinal());
-        }
-        if (s.familyDebug(ReminderFamily.POTION.ordinal()))
-        {
-            count = addItem(count, ItemID._4DOSEDIVINECOMBAT, s.familyColor(ReminderFamily.POTION.ordinal()), ReminderFamily.POTION.ordinal());
-        }
         if (s.anyDebugPreview)
         {
-            return count;
+            int heart = ReminderFamily.HEART.ordinal();
+            int potion = ReminderFamily.POTION.ordinal();
+            if (s.familyDebug(heart))
+            {
+                showItem(s, HeartCooldownTracker.SATURATED_HEART_ID, s.familyColor(heart), heart);
+            }
+            if (s.familyDebug(potion))
+            {
+                showItem(s, ItemID._4DOSEDIVINECOMBAT, s.familyColor(potion), potion);
+            }
+            return;
         }
-        int live = reminders.itemCount();
-        for (int i = 0; i < live && count < MAX_ITEMS; i++)
+        for (int i = 0; i < reminders.itemCount(); i++)
         {
-            count = addItem(count, reminders.itemId(i), reminders.itemColor(i), reminders.itemFamily(i));
+            showItem(s, reminders.itemId(i), reminders.itemColor(i), reminders.itemFamily(i));
         }
-        return count;
     }
 
-    private int addItem(int idx, int itemId, int argb, int family)
+    private void showItem(SettingsSnapshot s, int itemId, int argb, int family)
     {
-        readyItemIds[idx] = itemId;
-        readyItemColors[idx] = argb;
-        readyItemFamilies[idx] = family;
-        return idx + 1;
+        if (s.familyGlow(family) || s.familyShower(family))
+        {
+            effects.show(key(KIND_ITEM, family, itemId), argb, s.familyStyle(family))
+                .glow(s.familyGlow(family), REMINDER_STRENGTH, s.familyPulse(family), true)
+                .icon(0, s.familyShower(family) ? itemId : 0);
+        }
+    }
+
+    private void showSpells(SettingsSnapshot s, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            int ord = readySpellOrdinals[i];
+            boolean shower = s.allowIconShowers && s.spellShower(ord);
+            if (s.spellGlow(ord) || shower)
+            {
+                effects.show(key(KIND_SPELL, 0, ord), readySpellColors[i], s.spellStyle(ord))
+                    .glow(s.spellGlow(ord), REMINDER_STRENGTH, s.spellPulse(ord), true)
+                    .icon(shower ? spellTracker.getResolvedSpriteId(SPELLS[ord]) : 0, 0);
+            }
+        }
+    }
+
+    private void showMessages(SettingsSnapshot s, long nowNanos)
+    {
+        List<MessageTrigger> triggers = messages.triggers();
+        for (int i = 0; i < triggers.size(); i++)
+        {
+            MessageTrigger t = triggers.get(i);
+            if (!chatTriggers.isShowing(t, nowNanos) || (s.anyDebugPreview && !chatTriggers.isPreviewing(t)))
+            {
+                continue;
+            }
+            boolean glow = s.allowScreenGlows && t.glow;
+            boolean shower = s.allowIconShowers && (t.spriteId > 0 || t.itemId > 0);
+            if (glow || shower)
+            {
+                effects.show(key(KIND_MESSAGE, 0, t.slot), t.color, t.style)
+                    .glow(glow, 1f, t.pulse, false)
+                    .icon(shower ? t.spriteId : 0, shower ? t.itemId : 0);
+            }
+        }
+    }
+
+    private static long key(int kind, int group, int id)
+    {
+        return (long) kind << 56 | (long) group << 32 | id;
     }
 
     private static boolean isImpact(StatusEffect e)
     {
         return e == StatusEffect.DAMAGE || e == StatusEffect.POISON_TICK || e == StatusEffect.VENOM_TICK;
-    }
-
-    private static float trackFade(long[] since, boolean[] seen, int i, long nowNanos)
-    {
-        seen[i] = true;
-        if (since[i] == 0L)
-        {
-            since[i] = nowNanos;
-        }
-        return Motion.fadeIn(since[i], nowNanos);
-    }
-
-    private static void forgetUnseen(long[] since, boolean[] seen)
-    {
-        for (int i = 0; i < since.length; i++)
-        {
-            if (!seen[i])
-            {
-                since[i] = 0L;
-            }
-            seen[i] = false;
-        }
-    }
-
-    private int buildGlowExtras(SettingsSnapshot s, int spellCount, int itemCount, long nowNanos)
-    {
-        int out = 0;
-        for (int i = 0; i < spellCount; i++)
-        {
-            int ord = readySpellOrdinals[i];
-            if (s.spellGlow(ord))
-            {
-                glowExtraColors[out] = readySpellColors[i];
-                glowExtraPulse[out] = s.spellPulse(ord);
-                glowExtraStyles[out] = s.spellStyle(ord);
-                glowExtraFade[out] = trackFade(spellGlowSince, spellGlowSeen, ord, nowNanos);
-                out++;
-            }
-        }
-        for (int i = 0; i < itemCount; i++)
-        {
-            int fam = readyItemFamilies[i];
-            if (s.familyGlow(fam))
-            {
-                glowExtraColors[out] = readyItemColors[i];
-                glowExtraPulse[out] = s.familyPulse(fam);
-                glowExtraStyles[out] = s.familyStyle(fam);
-                glowExtraFade[out] = trackFade(familyGlowSince, familyGlowSeen, fam, nowNanos);
-                out++;
-            }
-        }
-        forgetUnseen(spellGlowSince, spellGlowSeen);
-        forgetUnseen(familyGlowSince, familyGlowSeen);
-        return out;
-    }
-
-    private int buildSpriteShower(SettingsSnapshot s, int spellCount)
-    {
-        if (!s.allowIconShowers)
-        {
-            return 0;
-        }
-        int out = 0;
-        for (int i = 0; i < spellCount; i++)
-        {
-            CombatSpell spell = SPELLS[readySpellOrdinals[i]];
-            if (s.spellShower(spell.ordinal()))
-            {
-                showerSpriteIds[out] = spellTracker.getResolvedSpriteId(spell);
-                showerSpriteColors[out] = readySpellColors[i];
-                showerSpriteStyles[out] = s.spellStyle(spell.ordinal());
-                out++;
-            }
-        }
-        for (StatusEffect e : STATUSES)
-        {
-            int i = e.ordinal();
-            if (e.getShowerSpriteId() > 0 && s.statusShower(i) && rawStatusSeverities[i] > 0.01f)
-            {
-                showerSpriteIds[out] = e.getShowerSpriteId();
-                showerSpriteColors[out] = statusColors[i];
-                showerSpriteStyles[out] = s.statusStyle(i);
-                out++;
-            }
-        }
-        return out;
-    }
-
-    private int buildItemShower(SettingsSnapshot s, int itemCount)
-    {
-        if (!s.allowIconShowers)
-        {
-            return 0;
-        }
-        int out = 0;
-        for (int i = 0; i < itemCount; i++)
-        {
-            if (s.familyShower(readyItemFamilies[i]))
-            {
-                readyItemIds[out] = readyItemIds[i];
-                readyItemColors[out] = readyItemColors[i];
-                readyItemFamilies[out] = readyItemFamilies[i];
-                readyItemStyles[out] = s.familyStyle(readyItemFamilies[i]);
-                out++;
-            }
-        }
-        for (StatusEffect e : STATUSES)
-        {
-            int i = e.ordinal();
-            if (e.getShowerItemId() > 0 && s.statusShower(i) && rawStatusSeverities[i] > 0.01f && out < readyItemIds.length)
-            {
-                readyItemIds[out] = e.getShowerItemId();
-                readyItemColors[out] = statusColors[i];
-                readyItemStyles[out] = s.statusStyle(i);
-                out++;
-            }
-        }
-        return out;
     }
 
     /** Whether a tick-sampled warning is live (for notifications). */

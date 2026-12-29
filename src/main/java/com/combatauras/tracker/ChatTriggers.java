@@ -1,8 +1,9 @@
 package com.combatauras.tracker;
 
+import com.combatauras.message.MessageTrigger;
 import com.combatauras.model.MessageSource;
-import com.combatauras.settings.SettingsSnapshot;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -12,52 +13,52 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The three "Message" sections: a chat line matching one of a section's phrases lights its screen glow
- * for the section's duration. Phrases are comma-separated, case-insensitive, match anywhere in the line,
- * and {@code *} matches any text (like RuneLite's Chat Notifications).
+ * Which custom messages are showing: a chat line matching one of a message's phrases lights it for its duration.
+ * Phrases are comma-separated, case-insensitive, match anywhere in the line, and {@code *} matches any text (like
+ * RuneLite's Chat Notifications). Client thread only, except {@link #requestedSlot}.
  *
- * <p>Other plugins can light the same glows with a RuneLite {@code PluginMessage}; the format is a public API,
+ * <p>Other plugins can light the same messages with a RuneLite {@code PluginMessage}; the format is a public API,
  * documented in the README ("For plugin developers"), so keep it backwards compatible.
  */
 @Singleton
 public class ChatTriggers
 {
-    public static final int SLOTS = 3;
     static final String PLUGIN_NAMESPACE = "combatauras";
     static final String PLUGIN_NOTIFY = "notify";
     static final String PLUGIN_SLOT = "slot";
     private static final Logger log = LoggerFactory.getLogger(ChatTriggers.class);
     private static final Pattern[] NONE = new Pattern[0];
-    // Fade out over the last part of the duration instead of snapping off
-    private static final long FADE_OUT_NANOS = 400_000_000L;
 
-    private final long[] lastMatchNanos = new long[SLOTS];
+    /** When each message (by slot number) last triggered. */
+    private final Map<Integer, Long> lastMatchNanos = new HashMap<>();
+    private int previewSlot;
 
     public void reset()
     {
-        java.util.Arrays.fill(lastMatchNanos, 0L);
+        lastMatchNanos.clear();
+        previewSlot = 0;
     }
 
     /** @param message chat text with tags and macros already removed ({@link ChatText#clean}) */
-    public void onChatMessage(ChatMessageType type, String message, SettingsSnapshot s, long nowNanos)
+    public void onChatMessage(ChatMessageType type, String message, List<MessageTrigger> triggers, long nowNanos)
     {
         MessageSource source = MessageSource.of(type);
         if (source == null || message == null || message.isEmpty())
         {
             return;
         }
-        for (int i = 0; i < SLOTS; i++)
+        for (MessageTrigger t : triggers)
         {
-            if (s.messageEnabled(i) && (s.messageSourceMask(i) & source.bit()) != 0 && matches(s.messagePatterns(i), message))
+            if (t.enabled && t.matches(source, message))
             {
-                lastMatchNanos[i] = nowNanos;
+                lastMatchNanos.put(t.slot, nowNanos);
             }
         }
     }
 
     /**
-     * The section (0..2) another plugin's message asks for, or -1 if it is not for us or not valid. Touches no
-     * state: plugin messages arrive on whichever thread the sender posted from.
+     * The message number another plugin asks for, or -1 if it is not for us or not valid. Touches no state: plugin
+     * messages arrive on whichever thread the sender posted from.
      */
     public static int requestedSlot(String namespace, String name, Map<String, Object> data)
     {
@@ -68,43 +69,59 @@ public class ChatTriggers
         Object slot = data == null ? null : data.get(PLUGIN_SLOT);
         // Any number type: a sender that builds its data from JSON (Watchdog) has 1.0 rather than 1
         double number = slot instanceof Number ? ((Number) slot).doubleValue() : 0;
-        if (number >= 1 && number <= SLOTS && number == Math.rint(number))
+        if (number >= 1 && number <= Integer.MAX_VALUE && number == Math.rint(number))
         {
-            return (int) number - 1;
+            return (int) number;
         }
-        log.debug("Ignored plugin message: \"{}\" must be a whole number from 1 to {}, got {}", PLUGIN_SLOT, SLOTS, slot);
+        log.debug("Ignored plugin message: \"{}\" must be a whole number of at least 1, got {}", PLUGIN_SLOT, slot);
         return -1;
     }
 
-    /** Client thread: lights a section for another plugin, if the section is on and allows it. */
-    public void onPluginRequest(int slot, SettingsSnapshot s, long nowNanos)
+    /** Lights a message for another plugin, if it exists, is on and allows it. */
+    public void onPluginRequest(int slot, List<MessageTrigger> triggers, long nowNanos)
     {
-        if (s.messageEnabled(slot) && s.messageFromPlugins(slot))
+        for (MessageTrigger t : triggers)
         {
-            lastMatchNanos[slot] = nowNanos;
+            if (t.slot == slot && t.enabled && t.fromPlugins)
+            {
+                lastMatchNanos.put(slot, nowNanos);
+            }
         }
     }
 
-    /** 1 while the section's glow is up (its duration after the last match), easing out at the end; else 0. */
-    public float getSeverity(int slot, SettingsSnapshot s, long nowNanos)
+    /** The side panel's Preview button: shows a message for its duration, even one that is switched off. */
+    public void preview(int slot, long nowNanos)
     {
-        long since = lastMatchNanos[slot];
-        if (since == 0L)
-        {
-            return 0f;
-        }
-        long duration = s.messageDurationNanos(slot);
-        long left = since + duration - nowNanos;
-        if (left <= 0L)
-        {
-            lastMatchNanos[slot] = 0L;
-            return 0f;
-        }
-        long fade = Math.min(FADE_OUT_NANOS, duration / 2);
-        return left >= fade ? 1f : (float) left / (float) fade;
+        previewSlot = slot;
+        lastMatchNanos.put(slot, nowNanos);
     }
 
-    static boolean matches(Pattern[] patterns, String message)
+    public boolean isPreviewing(MessageTrigger t)
+    {
+        return t.slot == previewSlot && lastMatchNanos.containsKey(t.slot);
+    }
+
+    /** Whether a message is up: within its duration since it last triggered. */
+    public boolean isShowing(MessageTrigger t, long nowNanos)
+    {
+        Long since = lastMatchNanos.get(t.slot);
+        if (since == null)
+        {
+            return false;
+        }
+        if (nowNanos - since >= t.durationNanos || (!t.enabled && t.slot != previewSlot))
+        {
+            lastMatchNanos.remove(t.slot);
+            if (t.slot == previewSlot)
+            {
+                previewSlot = 0;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean matches(Pattern[] patterns, String message)
     {
         for (Pattern p : patterns)
         {
@@ -116,7 +133,7 @@ public class ChatTriggers
         return false;
     }
 
-    /** Parses a section's comma-separated phrase list; blank entries are skipped. */
+    /** Parses a comma-separated phrase list; blank entries are skipped. */
     public static Pattern[] compile(String phrases)
     {
         if (phrases == null || phrases.trim().isEmpty())

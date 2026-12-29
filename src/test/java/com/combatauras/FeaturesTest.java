@@ -270,7 +270,7 @@ public class FeaturesTest
         Assert.assertTrue("fires again after cooldown",
             notifier.update(WarningNotifier.Warning.LOW_HEALTH, true, on, null, t + 20_000_000_000L));
 
-        Assert.assertFalse("OFF never fires", notifier.update(WarningNotifier.Warning.FREEZE, true, Notification.OFF, null, t));
+        Assert.assertFalse("OFF never fires", notifier.update(WarningNotifier.Warning.DISEASE, true, Notification.OFF, null, t));
         Assert.assertTrue("independent per warning", notifier.update(WarningNotifier.Warning.POISON, true, on, null, t));
 
         notifier.reset();
@@ -282,7 +282,6 @@ public class FeaturesTest
     {
         Assert.assertFalse(DEFAULTS.lowHealthNotification().isEnabled());
         Assert.assertFalse(DEFAULTS.lowPrayerNotification().isEnabled());
-        Assert.assertFalse(DEFAULTS.freezeNotification().isEnabled());
         Assert.assertFalse(DEFAULTS.unpottedNotification().isEnabled());
         Assert.assertFalse(DEFAULTS.specNotification().isEnabled());
         Assert.assertFalse(DEFAULTS.heartNotification().isEnabled());

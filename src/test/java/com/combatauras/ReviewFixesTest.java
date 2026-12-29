@@ -476,14 +476,15 @@ public class ReviewFixesTest
         colors[StatusEffect.LOW_PRAYER.ordinal()] = 0xC8349EE0;
 
         ProceduralRenderer renderer = new ProceduralRenderer();
+        com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
         BufferedImage canvas = null;
         long t = SEC;
         for (int i = 0; i < 60; i++)
         {
             canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            renderer.render(g, 400, 300, t, s, null, null, null, sev, colors,
-                0, new int[0], new float[0], new float[0], 0, new int[0], new int[0], 0, new int[0], new int[0]);
+            TestEffects.statuses(effects, t, sev, colors, SettingsSnapshot.of(cfg));
+            renderer.render(g, 400, 300, t, s, null, null, null, effects);
             g.dispose();
             t += 50_000_000L;
         }
@@ -510,14 +511,15 @@ public class ReviewFixesTest
         sev[StatusEffect.LOW_HEALTH.ordinal()] = 0.9f;
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0xD2C3161A;
         ProceduralRenderer renderer = new ProceduralRenderer();
+        com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
         BufferedImage canvas = null;
         long t = SEC;
         for (int i = 0; i < 40; i++)
         {
             canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            renderer.render(g, 400, 300, t, SettingsSnapshot.of(cfg), null, null, null, sev, colors,
-                0, new int[0], new float[0], new float[0], 0, new int[0], new int[0], 0, new int[0], new int[0]);
+            TestEffects.statuses(effects, t, sev, colors, SettingsSnapshot.of(cfg));
+            renderer.render(g, 400, 300, t, SettingsSnapshot.of(cfg), null, null, null, effects);
             g.dispose();
             t += 50_000_000L;
         }

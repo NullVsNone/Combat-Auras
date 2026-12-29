@@ -4,8 +4,13 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ## Unreleased
 
+### Removed
+
+- The PvP freeze warning.
+
 ### Changed
 
+- Screen glows and showering icons fade away over 0.6 seconds when they end (re-potted, no longer idle and so on) instead of vanishing. Icons of a reminder that ends fade where they are, and the other icons no longer jump.
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
 - **Boost potions → After a brew drain** (new): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder. A divine potion, overload or smelling salts running out is not a drain and keeps the full reminder.
 - **Food → Second heal style** (new): the Hunter meat second heal is now a thin amber outline around the meat that drains downward, instead of the small corner ring. Also available: the same outline only once the eat delay ends, or a small bar under the meat that closes in on its center.
@@ -37,8 +42,8 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Added
 
-- **Message 1-3**: three sections that light a screen glow when a chat line matches your phrases (comma-separated, `*` wildcard), from the chat types you pick (game, NPC, public, private, friends, clan, Group Ironman, trade, broadcasts). Each has its own colour, duration, heartbeat pulse and visual style.
-- **Messages from other plugins**: another plugin can light a Message 1-3 glow by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with a `slot` from 1 to 3). Each section has an *Allow other plugins* switch, on by default; the section itself must be enabled. Works with Watchdog's *Plugin Message* action. Setup and format are in the README.
+- **Custom messages**: *Enable custom messages (sidepanel)* adds a sidebar button where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
+- **Messages from other plugins**: another plugin can show a custom message by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with the message's `slot` number). Each message has an *Other plugins can trigger it* switch, on by default. Works with Watchdog's *Plugin Message* action. Setup and format are in the README.
 - README: a Credits section for the plugins Combat Auras learned from. Developer notes moved to CONTRIBUTING.md.
 - **Visual styles**: four new *Visual Style 1-4* sections, each with its own glow edges, intensity, edge depth,
   tint, motion and shower movement (start edge, travel distance, speed, opacity). Every reminder section has a
@@ -74,8 +79,6 @@ All notable changes to Combat Auras. Dates are UTC.
   re-pot reminder for that stat is on screen and only fires if you keep fighting unboosted after it.
 - Re-dose protection allows a left-click drink inside the item's *Warn early* window, so you can pre-pot.
 - *Combat break re-remind* defaults to 30 s (was 120 s), so ready-spell reminders re-arm between kills and rooms.
-- Ice Barrage freezes last 32 ticks (was 33). Ice freezes last 10% longer when the caster wields an Ice ancient
-  sceptre.
 - Sanfew serum counts as an antipoison.
 - The Hunter meat eat lock is 3 ticks like other food; its 7-tick heal no longer looks like a lock or flashes ready.
 - Low Health's *Heartbeat pulse* moved next to the other per-section options (same setting, same value).

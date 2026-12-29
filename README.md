@@ -32,8 +32,8 @@ A RuneLite plugin that turns combat timers into auras: screen glows, icon shower
 - **Eat / drink delays**: food, combo food (karambwan, halibut, gnome food), potions, barbarian mixes and Varlamore hunter meat follow the game's separate food, combo and potion timers, so combo eats show correctly. Items are recognised from their real Eat/Drink actions (raw, burnt, noted items and furs never match), and a lock only starts once the item is actually consumed. Hunter meat also counts down its delayed second heal, as a draining outline or a small bar.
 - **Expiry-only reminders with expiring-soon warnings**: Heart, potion and boost reminders fire when something you used runs out, never just because a potion is in your inventory. Every spell, the Heart, boost potions and each potion family (stamina, antifire, divine, overload / salts, surge, goading, prayer regeneration, other) has its own *Warn early* lead; antipoison and anti-venom expiry show as the Poison / Venom warning, with their own lead in those sections, so the reminder can start a few seconds before it expires.
 - **Per-stat re-dose levels**: e.g. remind when Ranged drops to +7 and Defence to +5 (Preserve-aware decay estimate).
-- **Status warnings**: low HP, damage flash (scaled by % of max HP, minimum-damage threshold), low prayer, poison, venom, disease, freeze, idle, special attack ready, low run energy, unpotted-in-combat (only XP backed by a hit you dealt counts, so teleports, alchemy, lamps and utility casts never trigger it).
-- **Message triggers (Message 1-3)**: paste one or more chat phrases (comma-separated, `*` as a wildcard, like Chat Notifications) and pick which chat types count (game messages, NPC chat, public, private, friends, clan, Group Ironman, trade, broadcasts). A match lights that section's screen glow for its duration, with its own colour, pulse and visual style. Other plugins can light them too, including [Watchdog](#using-it-with-watchdog) alerts.
+- **Status warnings**: low HP, damage flash (scaled by % of max HP, minimum-damage threshold), low prayer, poison, venom, disease, idle, special attack ready, low run energy, unpotted-in-combat (only XP backed by a hit you dealt counts, so teleports, alchemy, lamps and utility casts never trigger it).
+- **Custom messages**: turn on *Enable custom messages (sidepanel)* for a Combat Auras button in the sidebar, and add as many as you like. Each one watches for your words (comma-separated, `*` as a wildcard, like Chat Notifications) in the chat types you pick (game messages, NPC chat, public, private, friends, clan, Group Ironman, trade, broadcasts), and shows a screen glow and, if you give it an item or sprite ID, showering icons, with its own color, duration, pulse and visual style. Other plugins can trigger them too, including [Watchdog](#using-it-with-watchdog) alerts.
 - **Consistent settings**: every warning and spell section has the same layout (Enable, options, Color, Screen glow, Shower icon, extra glow, Notification, Reminder duration, Visual style, Debug preview), its own reminder duration and its own RuneLite notification (sound / tray / flash). Global *Allow* switches and Minimal / Standard / Everything presets sit in the shared sections at the top, along with four *Visual Style* sections: pick one per reminder to give it its own glow edges, strength, depth, tint, motion and shower movement.
 - **Combat detection**: combat starts from what you click (Attack, an attack spell) or hits you deal or take. Talking, trading, following, pickpocket stuns, utility spells such as Vengeance Other, and poison or venom ticks do not count.
 - **Glow edges**: choose any combination of top, bottom, left and right screen edges; corners blend only where two enabled edges meet, and a single edge runs cleanly through the corners.
@@ -69,17 +69,16 @@ OS decide how they appear. The plugin makes no network requests and stores nothi
 
 ## Using it with Watchdog
 
-A [Watchdog](https://github.com/adamk33n3r/runelite-watchdog) alert can light a Message glow, with no coding:
+A [Watchdog](https://github.com/adamk33n3r/runelite-watchdog) alert can show a custom message, with no coding:
 
-1. In Combat Auras, open **Message 1** and turn on *Enable*.
-2. In Watchdog, add a **Plugin Message** action (under *Advanced*) to your alert.
-3. Set *Namespace* to `combatauras`, *Method* to `notify` and *Data (JSON)* to `{"slot": 1}`.
-
-Use `2` or `3` for the other Message sections.
+1. In Combat Auras' settings, turn on *Enable custom messages (sidepanel)*.
+2. Open the Combat Auras button in the sidebar, click *Add*, and note the message's *Slot number*.
+3. In Watchdog, add a **Plugin Message** action (under *Advanced*) to your alert.
+4. Set *Namespace* to `combatauras`, *Method* to `notify` and *Data (JSON)* to `{"slot": 1}`, with your slot number.
 
 ## For plugin developers
 
-Your plugin can light one of the three **Message** glows by posting RuneLite's
+Your plugin can show one of the user's **custom messages** by posting RuneLite's
 [`PluginMessage`](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/events/PluginMessage.java)
 event. You don't need a dependency on Combat Auras; if it isn't installed, nothing happens.
 
@@ -87,7 +86,7 @@ event. You don't need a dependency on Combat Auras; if it isn't installed, nothi
 @Inject
 private EventBus eventBus;
 
-// Lights the Message 1 glow
+// Shows the custom message with slot number 1
 eventBus.post(new PluginMessage("combatauras", "notify", Map.of("slot", 1)));
 ```
 
@@ -95,28 +94,29 @@ eventBus.post(new PluginMessage("combatauras", "notify", Map.of("slot", 1)));
 | --- | --- |
 | Namespace | `combatauras` |
 | Name | `notify` |
-| `slot` (required) | Whole number from 1 to 3: which Message section to light |
+| `slot` (required) | Whole number, 1 or higher: the message's *Slot number* in the side panel |
 
 Imports: `net.runelite.client.eventbus.EventBus`, `net.runelite.client.events.PluginMessage` and `java.util.Map`.
 
-**What your users need to do:** turn on *Enable* in that Message section, which is off by default. *Allow other
-plugins*, in the same section, is on by default. No phrases are needed.
+**What your users need to do:** turn on *Enable custom messages (sidepanel)*, which is off by default, then add a
+message in the side panel and give your plugin its *Slot number*. *Other plugins can trigger it* is on by default. No
+words to watch for are needed.
 
 **How it behaves**
 
-- The user's settings decide the color, duration, pulse and visual style. A message can't change them.
-- Sending again while the glow is up restarts its duration. Post when something happens, not on every tick.
+- The user's settings decide the color, icon, duration, pulse and visual style. A message can't change them.
+- Sending again while the message is up restarts its duration. Post when something happens, not on every tick.
 - You can post from any thread.
-- A glow only shows while logged in, and is cleared by a login or world hop.
-- You get no reply. A wrong `slot` is ignored and logged at debug level; a section that is off, or doesn't allow
-  other plugins, is ignored silently.
-- Let your users choose the slot, since they may already use one for chat phrases or another plugin.
+- A message only shows while logged in, and is cleared by a login or world hop.
+- You get no reply. A wrong `slot` is ignored and logged at debug level; a slot with no message, or one that is off
+  or doesn't allow other plugins, is ignored silently.
+- Let your users choose the slot, since every user's messages are their own. A message keeps its number for as long as it exists.
 
 ## Credits
 <details>
 <summary>Combat Auras brings together ideas from many plugins. Thank you to to their authors!</summary>
 
-- RuneLite core: **Timers & Buffs** (varbits and durations for spells and potions) and **Chat Notifications** (the phrase and wildcard format used by Message 1-3).
+- RuneLite core: **Timers & Buffs** (varbits and durations for spells and potions) and **Chat Notifications** (the phrase and wildcard format used by custom messages).
 - **Thrall In One** by Mylosis (https://github.com/Mylosis/thrall-in-one): in-game thrall varbit timing.
 - **Spell Reminder** by PortAGuy (https://github.com/PortAGuy/thrall-helper)
 - **Arceuus Timers** by Mantic-says-hi (https://github.com/Mantic-says-hi/arceuus-timers)
@@ -133,7 +133,6 @@ plugins*, in the same section, is on by default. No phrases are needed.
 - **Imbued Heart Notifier** by JuliusAF (https://github.com/JuliusAF/imbued-heart-notifier) and **All in one reminders** by Ratbag24 (https://github.com/Ratbag24/Heart-reminder)
 - **Menaphite Remedy Reminders** by jtclowner-plugins (https://github.com/jtclowner-plugins/menaphite-remedy-reminders)
 - **Health & Status Overlays** by nanopink (https://github.com/nanopink/health-status-overlays)
-- **Frozen Icon** by HamzehAdawi (https://github.com/HamzehAdawi/FrozenIcon)
   
 </details>
 

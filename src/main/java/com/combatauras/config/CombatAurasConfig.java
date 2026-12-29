@@ -6,7 +6,6 @@ import com.combatauras.model.DisplayMode;
 import com.combatauras.model.GlowAnimation;
 import com.combatauras.model.GlowColorMode;
 import com.combatauras.model.HunterHealStyle;
-import com.combatauras.model.MessageSource;
 import com.combatauras.model.Preset;
 import com.combatauras.model.ReadyStyle;
 import com.combatauras.model.ReminderContext;
@@ -14,8 +13,6 @@ import com.combatauras.model.ShowerStartLocation;
 import com.combatauras.model.VisualStyle;
 import com.combatauras.model.SpellCooldownDisplayMode;
 import java.awt.Color;
-import java.util.EnumSet;
-import java.util.Set;
 import net.runelite.client.config.Alpha;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
@@ -80,9 +77,6 @@ public interface CombatAurasConfig extends Config
     @ConfigSection(name = "Disease", description = "Disease warning.", position = 15, closedByDefault = true)
     String warnDiseaseSection = "warnDiseaseSection";
 
-    @ConfigSection(name = "Freeze", description = "Freeze / bind warning.", position = 16, closedByDefault = true)
-    String warnFreezeSection = "warnFreezeSection";
-
     @ConfigSection(name = "Idle Warning", description = "Skilling/combat idle warning.", position = 17, closedByDefault = true)
     String warnIdleSection = "warnIdleSection";
 
@@ -94,15 +88,6 @@ public interface CombatAurasConfig extends Config
 
     @ConfigSection(name = "Unpotted Alert", description = "Alert when gaining combat XP without a stat boost.", position = 20, closedByDefault = true)
     String warnUnpottedSection = "warnUnpottedSection";
-
-    @ConfigSection(name = "Message 1", description = "Screen glow when a chat message matches one of your phrases (like Chat Notifications).", position = 27, closedByDefault = true)
-    String message1Section = "message1Section";
-
-    @ConfigSection(name = "Message 2", description = "Screen glow when a chat message matches one of your phrases (like Chat Notifications).", position = 28, closedByDefault = true)
-    String message2Section = "message2Section";
-
-    @ConfigSection(name = "Message 3", description = "Screen glow when a chat message matches one of your phrases (like Chat Notifications).", position = 29, closedByDefault = true)
-    String message3Section = "message3Section";
 
     @ConfigSection(name = "Imbued / Saturated Heart", description = "Heart cooldown overlay and expiry reminder.", position = 22, closedByDefault = true)
     String warnHeartSection = "warnHeartSection";
@@ -153,53 +138,56 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "preset", name = "Apply preset", description = "Pick Minimal / Standard / Everything to set the main on/off and intensity options in one go. Resets to Custom afterwards so you can keep tweaking.", section = generalDisplaySection, position = 0)
     default Preset preset() { return Preset.CUSTOM; }
 
-    @ConfigItem(keyName = "allowScreenGlows", name = "Allow screen glows", description = "Master switch for every screen-edge glow and tint. Turn off to keep only icons/item highlights.", section = generalDisplaySection, position = 1)
+    @ConfigItem(keyName = "customMessagesPanel", name = "Enable custom messages (sidepanel)", description = "Adds a Combat Auras button to RuneLite's sidebar, where you can add any number of your own warnings: a screen glow and icons when a chat message matches your phrases, or when another plugin asks for it. Turning this off hides the button and stops them; your messages are kept.", section = generalDisplaySection, position = 1)
+    default boolean customMessagesPanel() { return false; }
+
+    @ConfigItem(keyName = "allowScreenGlows", name = "Allow screen glows", description = "Master switch for every screen-edge glow and tint. Turn off to keep only icons/item highlights.", section = generalDisplaySection, position = 2)
     default boolean allowScreenGlows() { return true; }
 
-    @ConfigItem(keyName = "allowIconShowers", name = "Allow icon showers", description = "Master switch for every showering icon. Turn off to keep only glows.", section = generalDisplaySection, position = 2)
+    @ConfigItem(keyName = "allowIconShowers", name = "Allow icon showers", description = "Master switch for every showering icon. Turn off to keep only glows.", section = generalDisplaySection, position = 3)
     default boolean allowIconShowers() { return true; }
 
-    @ConfigItem(keyName = "allowItemGlows", name = "Allow item & spellbook glows", description = "Master switch for outlines/glows on inventory items, spell icons, the Magic tab and the spec orb.", section = generalDisplaySection, position = 3)
+    @ConfigItem(keyName = "allowItemGlows", name = "Allow item & spellbook glows", description = "Master switch for outlines/glows on inventory items, spell icons, the Magic tab and the spec orb.", section = generalDisplaySection, position = 4)
     default boolean allowItemGlows() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
-    @ConfigItem(keyName = "effectIntensity", name = "Effect intensity", description = "Master opacity/intensity for screen edge glows.", section = generalDisplaySection, position = 4)
+    @ConfigItem(keyName = "effectIntensity", name = "Effect intensity", description = "Master opacity/intensity for screen edge glows.", section = generalDisplaySection, position = 5)
     default int effectIntensity() { return 75; }
 
     @Range(min = 10, max = 100)
     @Units(Units.PERCENT)
-    @ConfigItem(keyName = "edgeDepth", name = "Edge depth", description = "How far inward from the screen edges the glow extends.", section = generalDisplaySection, position = 5)
+    @ConfigItem(keyName = "edgeDepth", name = "Edge depth", description = "How far inward from the screen edges the glow extends.", section = generalDisplaySection, position = 6)
     default int edgeDepth() { return 20; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
-    @ConfigItem(keyName = "screenTint", name = "Screen tint", description = "Subtle full-screen tint strength during active warnings.", section = generalDisplaySection, position = 6)
+    @ConfigItem(keyName = "screenTint", name = "Screen tint", description = "Subtle full-screen tint strength during active warnings.", section = generalDisplaySection, position = 7)
     default int screenTint() { return 5; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
-    @ConfigItem(keyName = "motionStrength", name = "Motion strength", description = "How much everything animates: screen glow pulses, the low-HP heartbeat, icon shower sway, and pulsing, breathing or sweeping item and spellbook glows. 0% holds them steady at full strength.", section = generalDisplaySection, position = 7)
+    @ConfigItem(keyName = "motionStrength", name = "Motion strength", description = "How much everything animates: screen glow pulses, the low-HP heartbeat, icon shower sway, and pulsing, breathing or sweeping item and spellbook glows. 0% holds them steady at full strength.", section = generalDisplaySection, position = 8)
     default int motionStrength() { return 65; }
 
-    @ConfigItem(keyName = "glowColorMode", name = "Glow colour mixing", description = "When several warnings are active: blend their colours, or use the strongest warning's colour.", section = generalDisplaySection, position = 8)
+    @ConfigItem(keyName = "glowColorMode", name = "Glow colour mixing", description = "When several warnings are active: blend their colours, or use the strongest warning's colour.", section = generalDisplaySection, position = 9)
     default GlowColorMode glowColorMode() { return GlowColorMode.BLEND; }
 
-    @ConfigItem(keyName = "glowTop", name = "Glow edge: Top", description = "Draw the screen glow along the top edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 9)
+    @ConfigItem(keyName = "glowTop", name = "Glow edge: Top", description = "Draw the screen glow along the top edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 10)
     default boolean glowTop() { return false; }
 
-    @ConfigItem(keyName = "glowBottom", name = "Glow edge: Bottom", description = "Draw the screen glow along the bottom edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 10)
+    @ConfigItem(keyName = "glowBottom", name = "Glow edge: Bottom", description = "Draw the screen glow along the bottom edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 11)
     default boolean glowBottom() { return true; }
 
-    @ConfigItem(keyName = "glowLeft", name = "Glow edge: Left", description = "Draw the screen glow along the left edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 11)
+    @ConfigItem(keyName = "glowLeft", name = "Glow edge: Left", description = "Draw the screen glow along the left edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 12)
     default boolean glowLeft() { return true; }
 
-    @ConfigItem(keyName = "glowRight", name = "Glow edge: Right", description = "Draw the screen glow along the right edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 12)
+    @ConfigItem(keyName = "glowRight", name = "Glow edge: Right", description = "Draw the screen glow along the right edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 13)
     default boolean glowRight() { return true; }
 
     @Range(min = 25, max = 200)
     @Units(Units.PERCENT)
-    @ConfigItem(keyName = "iconGlowStrength", name = "Item & spellbook glow strength", description = "Strength of glows and outlines on inventory items, spell icons, the Magic tab and the spec orb. Above 100% layers the glow for extra brightness.", section = generalDisplaySection, position = 13)
+    @ConfigItem(keyName = "iconGlowStrength", name = "Item & spellbook glow strength", description = "Strength of glows and outlines on inventory items, spell icons, the Magic tab and the spec orb. Above 100% layers the glow for extra brightness.", section = generalDisplaySection, position = 14)
     default int iconGlowStrength() { return 100; }
 
     // =========================================================================
@@ -817,42 +805,6 @@ public interface CombatAurasConfig extends Config
 
     @ConfigItem(keyName = "debugDisease", name = "Debug preview", description = "Preview disease vignette & disease hitsplat icon.", section = warnDiseaseSection, position = 19)
     default boolean debugDisease() { return false; }
-
-    // =========================================================================
-    // Freeze
-    // =========================================================================
-
-    @ConfigItem(keyName = "freezeEnabled", name = "Enable", description = "Track freeze/entangle status.", section = warnFreezeSection, position = 0)
-    default boolean freezeEnabled() { return true; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "freezePulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = warnFreezeSection, position = 9)
-    default int freezePulse() { return 0; }
-
-    @ConfigItem(keyName = "freezeVisualStyle", name = "Visual style", description = "Which look this reminder's screen glow and icon shower use: the shared settings, or one of the Visual Style 1-4 sections.", section = warnFreezeSection, position = 16)
-    default VisualStyle freezeVisualStyle() { return VisualStyle.GLOBAL; }
-
-    @Alpha
-    @ConfigItem(keyName = "freezeColor", name = "Color", description = "Color for freeze vignette.", section = warnFreezeSection, position = 10)
-    default Color freezeColor() { return new Color(110, 205, 248, 205); }
-
-    @ConfigItem(keyName = "freezeGlow", name = "Screen glow", description = "Show screen-edge glow when frozen.", section = warnFreezeSection, position = 11)
-    default boolean freezeGlow() { return true; }
-
-    @ConfigItem(keyName = "freezeShower", name = "Shower icon", description = "Shower Ice Barrage icon when frozen.", section = warnFreezeSection, position = 12)
-    default boolean freezeShower() { return true; }
-
-    @ConfigItem(keyName = "freezeNotification", name = "Notification", description = "RuneLite notification (sound/tray/flash) when you are frozen.", section = warnFreezeSection, position = 14)
-    default Notification freezeNotification() { return Notification.OFF; }
-
-    @Range(min = 0, max = 30)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "freezeMaxDisplaySeconds", name = "Reminder duration", description = "Seconds to show the freeze warning (0 = for the whole freeze).", section = warnFreezeSection, position = 15)
-    default int freezeMaxDisplaySeconds() { return 0; }
-
-    @ConfigItem(keyName = "debugFreeze", name = "Debug preview", description = "Preview freeze vignette & Ice Barrage icon.", section = warnFreezeSection, position = 19)
-    default boolean debugFreeze() { return false; }
 
     // =========================================================================
     // Idle Warning
@@ -1716,127 +1668,7 @@ public interface CombatAurasConfig extends Config
     // =========================================================================
 
     /** Every debug/preview key; reset on startup so none survives a restart. */
-    // =========================================================================
-    // Message 1
-    // =========================================================================
-
-    @ConfigItem(keyName = "message1Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below, or another plugin asks for it.", section = message1Section, position = 0)
-    default boolean message1Enabled() { return false; }
-
-    @ConfigItem(keyName = "message1Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"need heals, *stack*\"). Listens to public and friends chat by default; pick Game under Chat types for game messages.", section = message1Section, position = 1)
-    default String message1Text() { return ""; }
-
-    @ConfigItem(keyName = "message1Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message1Section, position = 2)
-    default Set<MessageSource> message1Sources() { return EnumSet.of(MessageSource.PUBLIC, MessageSource.FRIENDS_CHAT); }
-
-    @ConfigItem(keyName = "message1FromPlugins", name = "Allow other plugins", description = "Let your other plugins light this glow by messaging Combat Auras. Works with or without phrases.", section = message1Section, position = 3)
-    default boolean message1FromPlugins() { return true; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "message1Pulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = message1Section, position = 9)
-    default int message1Pulse() { return 0; }
-
-    @Alpha
-    @ConfigItem(keyName = "message1Color", name = "Color", description = "Color of this message's screen glow.", section = message1Section, position = 10)
-    default Color message1Color() { return new Color(0, 255, 10, 200); }
-
-    @ConfigItem(keyName = "message1Glow", name = "Screen glow", description = "Show the screen-edge glow when a message matches.", section = message1Section, position = 11)
-    default boolean message1Glow() { return true; }
-
-    @Range(min = 1, max = 60)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "message1DurationSeconds", name = "Reminder duration", description = "Seconds the glow stays up after the last matching message.", section = message1Section, position = 15)
-    default int message1DurationSeconds() { return 5; }
-
-    @ConfigItem(keyName = "message1VisualStyle", name = "Visual style", description = "Which look this glow uses: the shared settings, or one of the Visual Style 1-4 sections.", section = message1Section, position = 16)
-    default VisualStyle message1VisualStyle() { return VisualStyle.GLOBAL; }
-
-    @ConfigItem(keyName = "debugMessage1", name = "Debug preview", description = "Preview this message glow.", section = message1Section, position = 19)
-    default boolean debugMessage1() { return false; }
-
-    // =========================================================================
-    // Message 2
-    // =========================================================================
-
-    @ConfigItem(keyName = "message2Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below, or another plugin asks for it.", section = message2Section, position = 0)
-    default boolean message2Enabled() { return false; }
-
-    @ConfigItem(keyName = "message2Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"You have been poisoned, *smoke*\").", section = message2Section, position = 1)
-    default String message2Text() { return ""; }
-
-    @ConfigItem(keyName = "message2Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message2Section, position = 2)
-    default Set<MessageSource> message2Sources() { return EnumSet.of(MessageSource.GAME); }
-
-    @ConfigItem(keyName = "message2FromPlugins", name = "Allow other plugins", description = "Let your other plugins light this glow by messaging Combat Auras. Works with or without phrases.", section = message2Section, position = 3)
-    default boolean message2FromPlugins() { return true; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "message2Pulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = message2Section, position = 9)
-    default int message2Pulse() { return 0; }
-
-    @Alpha
-    @ConfigItem(keyName = "message2Color", name = "Color", description = "Color of this message's screen glow.", section = message2Section, position = 10)
-    default Color message2Color() { return new Color(168, 85, 247, 200); }
-
-    @ConfigItem(keyName = "message2Glow", name = "Screen glow", description = "Show the screen-edge glow when a message matches.", section = message2Section, position = 11)
-    default boolean message2Glow() { return true; }
-
-    @Range(min = 1, max = 60)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "message2DurationSeconds", name = "Reminder duration", description = "Seconds the glow stays up after the last matching message.", section = message2Section, position = 15)
-    default int message2DurationSeconds() { return 5; }
-
-    @ConfigItem(keyName = "message2VisualStyle", name = "Visual style", description = "Which look this glow uses: the shared settings, or one of the Visual Style 1-4 sections.", section = message2Section, position = 16)
-    default VisualStyle message2VisualStyle() { return VisualStyle.GLOBAL; }
-
-    @ConfigItem(keyName = "debugMessage2", name = "Debug preview", description = "Preview this message glow.", section = message2Section, position = 19)
-    default boolean debugMessage2() { return false; }
-
-    // =========================================================================
-    // Message 3
-    // =========================================================================
-
-    @ConfigItem(keyName = "message3Enabled", name = "Enable", description = "Glow the screen when a chat message matches one of the phrases below, or another plugin asks for it.", section = message3Section, position = 0)
-    default boolean message3Enabled() { return false; }
-
-    @ConfigItem(keyName = "message3Text", name = "Messages", description = "Phrases to watch for, separated by commas. Case-insensitive, matched anywhere in the line; * matches any text (e.g. \"You have been poisoned, *smoke*\").", section = message3Section, position = 1)
-    default String message3Text() { return ""; }
-
-    @ConfigItem(keyName = "message3Sources", name = "Chat types", description = "Which chat channels can trigger this glow. Ctrl/Shift-click to pick several.", section = message3Section, position = 2)
-    default Set<MessageSource> message3Sources() { return EnumSet.of(MessageSource.GAME); }
-
-    @ConfigItem(keyName = "message3FromPlugins", name = "Allow other plugins", description = "Let your other plugins light this glow by messaging Combat Auras. Works with or without phrases.", section = message3Section, position = 3)
-    default boolean message3FromPlugins() { return true; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "message3Pulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = message3Section, position = 9)
-    default int message3Pulse() { return 0; }
-
-    @Alpha
-    @ConfigItem(keyName = "message3Color", name = "Color", description = "Color of this message's screen glow.", section = message3Section, position = 10)
-    default Color message3Color() { return new Color(250, 204, 21, 200); }
-
-    @ConfigItem(keyName = "message3Glow", name = "Screen glow", description = "Show the screen-edge glow when a message matches.", section = message3Section, position = 11)
-    default boolean message3Glow() { return true; }
-
-    @Range(min = 1, max = 60)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "message3DurationSeconds", name = "Reminder duration", description = "Seconds the glow stays up after the last matching message.", section = message3Section, position = 15)
-    default int message3DurationSeconds() { return 5; }
-
-    @ConfigItem(keyName = "message3VisualStyle", name = "Visual style", description = "Which look this glow uses: the shared settings, or one of the Visual Style 1-4 sections.", section = message3Section, position = 16)
-    default VisualStyle message3VisualStyle() { return VisualStyle.GLOBAL; }
-
-    @ConfigItem(keyName = "debugMessage3", name = "Debug preview", description = "Preview this message glow.", section = message3Section, position = 19)
-    default boolean debugMessage3() { return false; }
-
     String[] DEBUG_KEYS = {
-        "debugMessage1",
-        "debugMessage2",
-        "debugMessage3",
         "debugSimulateCombat",
         "debugTriggerSpellCooldowns",
         "debugTriggerPotionCooldowns",
@@ -1848,7 +1680,6 @@ public interface CombatAurasConfig extends Config
         "debugPoison",
         "debugVenom",
         "debugDisease",
-        "debugFreeze",
         "debugIdle",
         "debugSpecReady",
         "debugLowRun",

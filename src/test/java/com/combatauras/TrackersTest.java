@@ -10,7 +10,6 @@ import com.combatauras.render.CooldownRenderer;
 import com.combatauras.tracker.BoostPotionTimers;
 import com.combatauras.tracker.CombatStateTracker;
 import com.combatauras.tracker.FoodCooldownTracker;
-import com.combatauras.tracker.FreezeTracker;
 import com.combatauras.tracker.HeartCooldownTracker;
 import com.combatauras.tracker.IdleTracker;
 import com.combatauras.tracker.ImpactTracker;
@@ -23,7 +22,6 @@ import net.runelite.api.HitsplatID;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import org.junit.Assert;
@@ -598,57 +596,7 @@ public class TrackersTest
         Assert.assertNotNull(food.getCooldown(FoodCooldownTracker.ConsumableType.POTION));
     }
 
-    // ---------------------------------------------------------------- freeze & impact
-
-    @Test
-    public void freezeSpotAnimsChatAndMovement()
-    {
-        FreezeTracker freeze = new FreezeTracker();
-        long t0 = 10_000_000_000L;
-        freeze.onGraphicChanged(null, 181, t0); // Bind
-        Assert.assertTrue(freeze.getSeverity(t0 + 100_000_000L) > 0.2f);
-        freeze.reset();
-        freeze.onGraphicChanged(null, 369, t0); // Ice Barrage
-        Assert.assertTrue(freeze.getSeverity(t0 + 1_000_000_000L) > 0.2f);
-        freeze.onChatMessage(null, "You have been unfrozen.", t0 + 1_200_000_000L);
-        Assert.assertEquals(0f, freeze.getSeverity(t0 + 1_200_000_000L), 0.001f);
-
-        freeze.onChatMessage(null, "The Whisperer binds you in place!", t0 + 2_000_000_000L);
-        Assert.assertTrue(freeze.getSeverity(t0 + 2_100_000_000L) > 0.2f);
-        CombatAurasConfig capped = new CombatAurasConfig()
-        {
-            @Override
-            public int freezeMaxDisplaySeconds() { return 3; }
-        };
-        Assert.assertTrue(freeze.getSeverity(capped, t0 + 4_000_000_000L) > 0.2f);
-        Assert.assertEquals(0f, freeze.getSeverity(capped, t0 + 5_100_000_000L), 0.001f);
-
-        // Moving off the frozen tile ends the freeze; turning in place (pose change) does not
-        final WorldPoint[] loc = {new WorldPoint(3200, 3200, 0)};
-        final int[] pose = {808};
-        Player local = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
-            (p, m, a) -> {
-                switch (m.getName())
-                {
-                    case "getWorldLocation": return loc[0];
-                    case "getPoseAnimation": return pose[0];
-                    case "getIdlePoseAnimation": return 808;
-                    default: return FakeClient.defaultValue(m.getReturnType());
-                }
-            });
-        FakeClient fc = new FakeClient();
-        fc.localPlayer = local;
-        freeze.reset();
-        freeze.onGraphicChanged(local, t0); // no freeze spotanim on the player -> nothing
-        Assert.assertEquals(0f, freeze.getSeverity(t0), 0.001f);
-        freeze.onGraphicChanged(local, 369, t0);
-        pose[0] = 823; // rotate
-        freeze.onGameTick(fc.client);
-        Assert.assertTrue(freeze.getSeverity(t0 + 600_000_000L) > 0f);
-        loc[0] = new WorldPoint(3201, 3200, 0);
-        freeze.onGameTick(fc.client);
-        Assert.assertEquals(0f, freeze.getSeverity(t0 + 1_200_000_000L), 0.001f);
-    }
+    // ---------------------------------------------------------------- impact
 
     @Test
     public void impactTrackerDecaysAndStacks()

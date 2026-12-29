@@ -69,14 +69,15 @@ public class RendererAndConfigTest
     private static BufferedImage renderGlow(CombatAurasConfig cfg, float[] severities, int[] colors, int frames)
     {
         ProceduralRenderer renderer = new ProceduralRenderer();
+        com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
         BufferedImage canvas = null;
         long t = 1_000_000_000L;
         for (int i = 0; i < frames; i++)
         {
             canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            renderer.render(g, 400, 300, t, com.combatauras.settings.SettingsSnapshot.of(cfg), null, null, null, severities, colors,
-                0, new int[0], new float[0], new float[0], 0, new int[0], new int[0], 0, new int[0], new int[0]);
+            TestEffects.statuses(effects, t, severities, colors);
+            renderer.render(g, 400, 300, t, com.combatauras.settings.SettingsSnapshot.of(cfg), null, null, null, effects);
             g.dispose();
             t += 50_000_000L;
         }
@@ -93,14 +94,15 @@ public class RendererAndConfigTest
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0xD2C3161A;
         colors[StatusEffect.POISON.ordinal()] = 0xC336B23E;
         ProceduralRenderer renderer = new ProceduralRenderer();
+        com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
         com.combatauras.settings.SettingsSnapshot s = com.combatauras.settings.SettingsSnapshot.of(new CombatAurasConfig() {});
         long t = 1_000_000_000L;
         for (int i = 0; i < 40; i++)
         {
             BufferedImage canvas = new BufferedImage(200, 150, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            renderer.render(g, 200, 150, t, s, null, null, null, sev, colors,
-                0, new int[0], new float[0], new float[0], 0, new int[0], new int[0], 0, new int[0], new int[0]);
+            TestEffects.statuses(effects, t, sev, colors);
+            renderer.render(g, 200, 150, t, s, null, null, null, effects);
             g.dispose();
             t += 16_000_000L; // 60 fps across a full heartbeat
         }
@@ -285,12 +287,10 @@ public class RendererAndConfigTest
 
                 @Override
                 public boolean debugLowPrayer() { return true; }
-
-                @Override
-                public boolean debugFreeze() { return true; }
             };
 
             ProceduralRenderer renderer = new ProceduralRenderer();
+            com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
             BufferedImage canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
 
@@ -300,36 +300,28 @@ public class RendererAndConfigTest
             colors[StatusEffect.LOW_HEALTH.ordinal()] = cfg.lowHealthColor().getRGB();
             severities[StatusEffect.LOW_PRAYER.ordinal()] = 0.7f;
             colors[StatusEffect.LOW_PRAYER.ordinal()] = cfg.lowPrayerColor().getRGB();
-            severities[StatusEffect.FREEZE.ordinal()] = 0.6f;
-            colors[StatusEffect.FREEZE.ordinal()] = cfg.freezeColor().getRGB();
             severities[StatusEffect.IDLE.ordinal()] = 0.5f;
             colors[StatusEffect.IDLE.ordinal()] = cfg.idleColor().getRGB();
             severities[StatusEffect.SPEC_READY.ordinal()] = 0.65f;
             colors[StatusEffect.SPEC_READY.ordinal()] = cfg.specColor().getRGB();
 
-            int[] spriteIds = new int[]{
-                CombatSpell.RESURRECT_THRALL.getFallbackSpriteId(),
-                CombatSpell.DEATH_CHARGE.getFallbackSpriteId(),
-                328,
-                201
-            };
-            int[] spriteCols = new int[]{
-                cfg.spellThrallColor().getRGB(),
-                cfg.spellDeathChargeColor().getRGB(),
-                cfg.freezeColor().getRGB(),
-                cfg.lowPrayerColor().getRGB()
-            };
-            int[] itemIds = new int[]{HeartCooldownTracker.SATURATED_HEART_ID, 23685};
-            int[] itemCols = new int[]{cfg.heartReminderColor().getRGB(), cfg.buffReminderColor().getRGB()};
-
-            renderer.render(
-                g, 400, 300, System.nanoTime(), com.combatauras.settings.SettingsSnapshot.of(cfg),
-                null, null, null,
-                severities, colors,
-                spriteIds.length, spriteCols, new float[spriteIds.length], fullFade(spriteIds.length),
-                spriteIds.length, spriteIds, spriteCols,
-                itemIds.length, itemIds, itemCols
-            );
+            int[] spriteIds = {CombatSpell.RESURRECT_THRALL.getFallbackSpriteId(), 328, 201};
+            long now = 1_000_000_000L;
+            effects.begin(now);
+            for (StatusEffect e : StatusEffect.values())
+            {
+                if (severities[e.ordinal()] > 0f)
+                {
+                    effects.show(e.ordinal(), colors[e.ordinal()], 0).glow(true, severities[e.ordinal()], 0f, false).instant();
+                }
+            }
+            for (int id : spriteIds)
+            {
+                effects.show(1000 + id, cfg.spellThrallColor().getRGB(), 0).glow(true, 0.65f, 0f, true).icon(id, 0);
+            }
+            effects.show(5000, cfg.heartReminderColor().getRGB(), 0).icon(0, HeartCooldownTracker.SATURATED_HEART_ID);
+            effects.end();
+            renderer.render(g, 400, 300, now, com.combatauras.settings.SettingsSnapshot.of(cfg), null, null, null, effects);
             g.dispose();
 
             int edgeAlpha = (canvas.getRGB(2, 2) >>> 24) & 0xFF;
@@ -539,13 +531,6 @@ public class RendererAndConfigTest
         Assert.assertEquals(com.combatauras.model.GlowAnimation.PULSE, s.lowPrayerGlowAnimation);
     }
 
-    private static float[] fullFade(int n)
-    {
-        float[] f = new float[n];
-        java.util.Arrays.fill(f, 1f);
-        return f;
-    }
-
     private static int centreAlphaAfterOutline(int strengthPercent)
     {
         return centreAlphaAfterOutline(strengthPercent, 1f);
@@ -716,17 +701,17 @@ public class RendererAndConfigTest
 
         // A heartbeat on a spell glow changes the edge alpha over time
         ProceduralRenderer renderer = new ProceduralRenderer();
-        int[] extra = {0xC8A050FF};
-        float[] pulse = {1f};
+        com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
         java.util.Set<Integer> alphas = new java.util.HashSet<>();
         long t = 1_000_000_000L;
         for (int i = 0; i < 60; i++)
         {
             BufferedImage canvas = new BufferedImage(200, 150, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            renderer.render(g, 200, 150, t, s, null, null, null, new float[StatusEffect.values().length],
-                new int[StatusEffect.values().length], 1, extra, pulse, fullFade(1),
-                0, new int[0], new int[0], 0, new int[0], new int[0]);
+            effects.begin(t);
+            effects.show(1, 0xC8A050FF, 0).glow(true, 0.65f, 1f, true);
+            effects.end();
+            renderer.render(g, 200, 150, t, s, null, null, null, effects);
             g.dispose();
             alphas.add((canvas.getRGB(1, 75) >>> 24) & 0xFF);
             t += 50_000_000L;

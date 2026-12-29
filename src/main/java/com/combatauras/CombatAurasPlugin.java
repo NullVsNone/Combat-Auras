@@ -3,9 +3,13 @@ package com.combatauras;
 import com.google.inject.Binder;
 import com.google.inject.Provides;
 import com.combatauras.config.CombatAurasConfig;
+import com.combatauras.message.CustomMessages;
 import com.combatauras.overlay.StatusOverlay;
 import com.combatauras.overlay.InventoryCooldownOverlay;
 import com.combatauras.overlay.SpellCooldownOverlay;
+import com.combatauras.panel.IconLoader;
+import com.combatauras.panel.MessagesPanel;
+import com.combatauras.panel.SidePanel;
 import com.combatauras.render.CooldownRenderer;
 import com.combatauras.render.ProceduralRenderer;
 import com.combatauras.settings.Settings;
@@ -15,7 +19,6 @@ import com.combatauras.tracker.CombatSpellTracker;
 import com.combatauras.tracker.CombatStateTracker;
 import com.combatauras.tracker.ConsumableCatalog;
 import com.combatauras.tracker.FoodCooldownTracker;
-import com.combatauras.tracker.FreezeTracker;
 import com.combatauras.tracker.HeartCooldownTracker;
 import com.combatauras.tracker.IdleTracker;
 import com.combatauras.tracker.ChatTriggers;
@@ -29,6 +32,7 @@ import com.combatauras.tracker.UnpottedTracker;
 import com.combatauras.tracker.WarningNotifier;
 import java.util.Set;
 import javax.inject.Inject;
+import javax.swing.SwingUtilities;
 import net.runelite.api.Actor;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -44,7 +48,6 @@ import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.ItemContainerChanged;
@@ -63,6 +66,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.PluginMessage;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -95,6 +99,8 @@ public class CombatAurasPlugin extends Plugin
     @Inject private DamageFeedback damageFeedback;
     @Inject private EquipmentState equipment;
     @Inject private PresetApplier presets;
+    @Inject private CustomMessages messages;
+    @Inject private SidePanel sidePanel;
 
     @Inject private CombatStateTracker combatState;
     @Inject private CombatSpellTracker spellTracker;
@@ -103,7 +109,6 @@ public class CombatAurasPlugin extends Plugin
     @Inject private BoostPotionTimers boostTimers;
     @Inject private ImpactTrackers impacts;
     @Inject private ChatTriggers chatTriggers;
-    @Inject private FreezeTracker freezeTracker;
     @Inject private IdleTracker idleTracker;
     @Inject private FoodCooldownTracker foodTracker;
     @Inject private UnpottedTracker unpottedTracker;
@@ -118,6 +123,9 @@ public class CombatAurasPlugin extends Plugin
     @Inject private InventoryCooldownOverlay inventoryOverlay;
     @Inject private SpellCooldownOverlay spellOverlay;
     @Inject private StatusOverlay statusOverlay;
+
+    /** Swing thread: between startUp and shutDown, so a refresh queued just before shutDown adds nothing back. */
+    private boolean running;
 
     @Provides
     CombatAurasConfig provideConfig(ConfigManager configManager)
@@ -137,6 +145,10 @@ public class CombatAurasPlugin extends Plugin
         binder.bind(DamageFeedback.class);
         binder.bind(EquipmentState.class);
         binder.bind(PresetApplier.class);
+        binder.bind(CustomMessages.class);
+        binder.bind(SidePanel.class);
+        binder.bind(MessagesPanel.class);
+        binder.bind(IconLoader.class);
         binder.bind(CombatStateTracker.class);
         binder.bind(CombatSpellTracker.class);
         binder.bind(HeartCooldownTracker.class);
@@ -144,7 +156,6 @@ public class CombatAurasPlugin extends Plugin
         binder.bind(BoostPotionTimers.class);
         binder.bind(ImpactTrackers.class);
         binder.bind(ChatTriggers.class);
-        binder.bind(FreezeTracker.class);
         binder.bind(IdleTracker.class);
         binder.bind(FoodCooldownTracker.class);
         binder.bind(UnpottedTracker.class);
@@ -166,7 +177,10 @@ public class CombatAurasPlugin extends Plugin
     protected void startUp()
     {
         resetDebugToggles();
+        running = true;
+        messages.load(); // may switch custom messages on, when it carries over the old Message 1-3 sections
         settings.refresh();
+        sidePanel.setShown(config.customMessagesPanel());
         unpottedTracker.setReminders(reminders);
         inventoryOverlay.setReminders(reminders);
         // startUp and shutDown run on the Swing thread; tracker state and caches belong to the client thread. Queued
@@ -184,6 +198,8 @@ public class CombatAurasPlugin extends Plugin
     @Override
     protected void shutDown()
     {
+        running = false;
+        sidePanel.setShown(false);
         overlayManager.remove(statusOverlay);
         overlayManager.remove(inventoryOverlay);
         overlayManager.remove(spellOverlay);
@@ -215,7 +231,6 @@ public class CombatAurasPlugin extends Plugin
         boostTimers.reset();
         impacts.reset();
         chatTriggers.reset();
-        freezeTracker.reset();
         idleTracker.reset();
         foodTracker.reset();
         unpottedTracker.reset();
@@ -278,7 +293,6 @@ public class CombatAurasPlugin extends Plugin
         heartTracker.onGameTick(client);
         potionTimers.onGameTick(client);
         boostTimers.onGameTick(client);
-        freezeTracker.onGameTick(client);
         idleTracker.onGameTick(client, config, combatState, notifier, nowNanos);
         foodTracker.onGameTick();
         unpottedTracker.onGameTick(client, config, combatState, nowNanos);
@@ -297,25 +311,24 @@ public class CombatAurasPlugin extends Plugin
     {
         ChatMessageType type = event.getType();
         String msg = ChatText.clean(event.getMessage());
-        // Message 1-3 sections can listen to any chat channel
-        chatTriggers.onChatMessage(type, msg, settings.get(), System.nanoTime());
+        // Custom messages can listen to any chat channel
+        chatTriggers.onChatMessage(type, msg, messages.triggers(), System.nanoTime());
         if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM)
         {
             return;
         }
         spellTracker.onChatMessage(client, msg);
         potionTimers.onChatMessage(msg);
-        freezeTracker.onChatMessage(client.getLocalPlayer(), msg, System.nanoTime());
     }
 
-    /** Another plugin asking for a Message 1-3 glow. Runs on the sender's thread, so the trigger is handed over. */
+    /** Another plugin asking for a custom message. Runs on the sender's thread, so the trigger is handed over. */
     @Subscribe
     public void onPluginMessage(PluginMessage event)
     {
         int slot = ChatTriggers.requestedSlot(event.getNamespace(), event.getName(), event.getData());
-        if (slot >= 0)
+        if (slot > 0)
         {
-            clientThread.invoke(() -> chatTriggers.onPluginRequest(slot, settings.get(), System.nanoTime()));
+            clientThread.invoke(() -> chatTriggers.onPluginRequest(slot, messages.triggers(), System.nanoTime()));
         }
     }
 
@@ -344,16 +357,6 @@ public class CombatAurasPlugin extends Plugin
         if (client.getGameState() == GameState.LOGGED_IN)
         {
             idleTracker.onInteractingChanged(client, event.getSource(), event.getTarget());
-        }
-    }
-
-    @Subscribe
-    public void onGraphicChanged(GraphicChanged event)
-    {
-        Player local = client.getLocalPlayer();
-        if (local != null && event.getActor() == local)
-        {
-            freezeTracker.onGraphicChanged(client, local, System.nanoTime());
         }
     }
 
@@ -446,7 +449,6 @@ public class CombatAurasPlugin extends Plugin
         if (event.getActor() == client.getLocalPlayer())
         {
             potionTimers.onPlayerDeath();
-            freezeTracker.reset();
             spellTracker.onPlayerDeath();
             combatState.reset();
         }
@@ -510,6 +512,26 @@ public class CombatAurasPlugin extends Plugin
         }
         settings.refresh(); // immutable snapshot behind a volatile reference: safe from any thread
         clientThread.invokeLater(() -> onOwnConfigChanged(key));
+        if (CustomMessages.KEY.equals(key) || "customMessagesPanel".equals(key))
+        {
+            SwingUtilities.invokeLater(this::refreshSidePanel);
+        }
+    }
+
+    /** The new profile may still have only the old Message 1-3 sections, which no changed key above would show. */
+    @Subscribe
+    public void onProfileChanged(ProfileChanged event)
+    {
+        SwingUtilities.invokeLater(this::refreshSidePanel);
+    }
+
+    private void refreshSidePanel()
+    {
+        if (running)
+        {
+            sidePanel.reload();
+            sidePanel.setShown(config.customMessagesPanel());
+        }
     }
 
     private void onOwnConfigChanged(String key)

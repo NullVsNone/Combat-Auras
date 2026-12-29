@@ -17,7 +17,6 @@ public class WarningNotifier
     {
         LOW_HEALTH("Your hitpoints are low!"),
         LOW_PRAYER("Your prayer is low!"),
-        FREEZE("You have been frozen!"),
         UNPOTTED("You are unpotted!"),
         SPEC_READY("Special attack is ready."),
         HEART_READY("Your heart is ready."),

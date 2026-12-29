@@ -23,12 +23,15 @@ Each tracked thing is defined once:
 
 - **Client thread:** every RuneLite game event (game tick, varbits, hitsplats, menu clicks, chat), the menu
   protection on client tick, and overlay rendering. All tracker state is owned by this thread.
-- **Swing thread:** `ConfigChanged` and `PluginChanged`. The handler only swaps the immutable settings snapshot
+- **Swing thread:** the side panel, `ConfigChanged` and `PluginChanged`. The handler only swaps the immutable settings snapshot
   (behind a `volatile` reference) and hands everything else (cache clears, debug timers, simulated combat) to the
   client thread with `ClientThread.invokeLater`.
 - **Any thread:** `PluginMessage` runs on whichever thread the sending plugin posted from. The handler only reads the
-  message, then triggers the glow with `ClientThread.invoke`. Its format is public (README, *For plugin developers*):
+  message, then triggers it with `ClientThread.invoke`. Its format is public (README, *For plugin developers*):
   add optional keys if needed, but never rename or repurpose existing ones.
+- **Custom messages:** the side panel edits `CustomMessages`, which saves them as JSON and publishes an immutable list
+  of `MessageTrigger`s (behind a `volatile` reference) for the client thread. The JSON field names are a saved format:
+  add new ones with a default, never rename or repurpose one.
 - **Per game tick:** trackers update first, then the reminder pipeline, then the status overlay's sampled values,
   then notifications. Render code only reads what the tick produced plus time-based fades.
 
@@ -39,6 +42,6 @@ than misbehaving silently. Check in this order:
 1. `./gradlew build` against the new RuneLite release; fix any missing `VarbitID` / `VarPlayerID` / `ItemID` names.
 2. New potions or food: run with debug logging and look for `Unrecognised potion` lines from `ConsumableCatalog`;
    add a rule in `PotionItems` or `FoodCooldownTracker.classify`.
-3. Chat-driven timers (thrall, Mark of Darkness, Ward, Shadow Veil, freeze fallback): compare the
+3. Chat-driven timers (thrall, Mark of Darkness, Ward, Shadow Veil): compare the
    message constants in the trackers with the game's wording.
 4. Spell durations and cooldowns: compare with RuneLite's Timers & Buffs plugin.

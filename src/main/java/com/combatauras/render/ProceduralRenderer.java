@@ -16,6 +16,8 @@ import com.combatauras.model.GlowColorMode;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 import net.runelite.api.Client;
 import net.runelite.api.SpritePixels;
@@ -48,9 +50,10 @@ public class ProceduralRenderer
     // Unified pre-scaled icon caches (respects Resource Packs)
     private final KeyedCache<BufferedImage> spriteIconCache = new KeyedCache<>(64);
     private final KeyedCache<BufferedImage> itemIconCache = new KeyedCache<>(64);
+    private final Map<Integer, Long> missingSpriteRetryNanos = new HashMap<>();
     private int cachedIconSize = 0;
     private long lastGlowFrameNanos = 0L;
-    private long showerStartNanos = 0L;
+    private long lastShowerFrameNanos = 0L;
 
     // Eased falloff shared by edges and corners: 0 = innermost (clear), 1 = screen edge (full colour)
     private static final float[] GLOW_FRACTIONS = {0f, 0.35f, 0.65f, 0.85f, 1f};
@@ -66,6 +69,8 @@ public class ProceduralRenderer
     private final float[] slotB = new float[STYLES];
     private final float[] slotWeight = new float[STYLES];
     private final float[] slotMax = new float[STYLES];
+    /** Most this style may show: 1 while anything in it is live, else how far its latest leaving effect has faded. */
+    private final float[] slotCeiling = new float[STYLES];
     private final int[] slotStrongest = new int[STYLES];
     private final int[] slotRgb = new int[STYLES];
     private final float[] smoothedSlotAlpha = new float[STYLES];
@@ -94,6 +99,10 @@ public class ProceduralRenderer
     // Precomputed deterministic shower lanes (zero allocation)
     private final float[] showerPhaseOffset = new float[36];
     private final float[] showerSpeedScale = new float[36];
+    /** Where each lane's icon is on its way across: below 0 it has not entered yet, at 1 it is done. */
+    private final double[] laneCycle = new double[36];
+    /** The effect whose icon each lane carries; it only changes between icons, never while one is on screen. */
+    private final long[] laneKey = new long[36];
 
     public ProceduralRenderer()
     {
@@ -114,15 +123,17 @@ public class ProceduralRenderer
     {
         spriteIconCache.clear();
         itemIconCache.clear();
+        missingSpriteRetryNanos.clear();
         resetGlow();
         lastGlowFrameNanos = 0L;
-        showerStartNanos = 0L;
+        lastShowerFrameNanos = 0L;
         for (GlowPaints gp : slotPaints)
         {
             gp.keyRgb = -1;
         }
     }
 
+    /** Draws every effect's screen glow, then the icon shower of those with an icon. */
     public void render(
         Graphics2D g,
         int width,
@@ -132,55 +143,7 @@ public class ProceduralRenderer
         Client client,
         SpriteManager spriteManager,
         ItemManager itemManager,
-        float[] statusSeverities,
-        int[] statusColors,
-        int glowExtraCount,
-        int[] glowExtraColors,
-        float[] glowExtraPulse,
-        float[] glowExtraFade,
-        int showerSpriteCount,
-        int[] showerSpriteIds,
-        int[] showerSpriteColors,
-        int showerItemCount,
-        int[] showerItemIds,
-        int[] showerItemColors
-    )
-    {
-        render(g, width, height, nowNanos, config, client, spriteManager, itemManager, statusSeverities, statusColors,
-            glowExtraCount, glowExtraColors, glowExtraPulse, glowExtraFade, null,
-            showerSpriteCount, showerSpriteIds, showerSpriteColors, null,
-            showerItemCount, showerItemIds, showerItemColors, null);
-    }
-
-    /**
-     * @param glowExtraStyles   VisualStyle ordinal per extra glow (null = all shared look); statuses use the snapshot's
-     * @param showerSpriteStyles VisualStyle ordinal per shower sprite (null = shared look)
-     * @param showerItemStyles  VisualStyle ordinal per shower item (null = shared look)
-     */
-    public void render(
-        Graphics2D g,
-        int width,
-        int height,
-        long nowNanos,
-        SettingsSnapshot config,
-        Client client,
-        SpriteManager spriteManager,
-        ItemManager itemManager,
-        float[] statusSeverities,
-        int[] statusColors,
-        int glowExtraCount,
-        int[] glowExtraColors,
-        float[] glowExtraPulse,
-        float[] glowExtraFade,
-        int[] glowExtraStyles,
-        int showerSpriteCount,
-        int[] showerSpriteIds,
-        int[] showerSpriteColors,
-        int[] showerSpriteStyles,
-        int showerItemCount,
-        int[] showerItemIds,
-        int[] showerItemColors,
-        int[] showerItemStyles
+        ScreenEffects effects
     )
     {
         if (width <= 0 || height <= 0)
@@ -189,55 +152,33 @@ public class ProceduralRenderer
         }
 
         // Check if anything is active at all before touching Graphics2D
-        boolean anyStatus = false;
-        for (int i = 0; i < statusSeverities.length; i++)
+        boolean anyGlow = false;
+        boolean anyIcon = false;
+        for (int i = 0; i < effects.size(); i++)
         {
-            if (statusSeverities[i] > 0.005f)
-            {
-                anyStatus = true;
-                break;
-            }
+            anyGlow |= effects.get(i).glow;
+            anyIcon |= effects.get(i).hasIcon();
         }
-        boolean anySpellGlow = glowExtraCount > 0;
-        boolean anySpellIcons = showerSpriteCount > 0 || showerItemCount > 0;
-        if (!anyStatus && !anySpellGlow && !anySpellIcons)
+        if (anyGlow)
+        {
+            drawAcceleratedEdgeGlow(g, width, height, nowNanos, config, effects);
+        }
+        else
         {
             resetGlow();
             lastGlowFrameNanos = nowNanos;
-            showerStartNanos = 0L;
-            return;
         }
-        if (anySpellIcons && showerStartNanos == 0L)
+
+        if (anyIcon)
         {
-            showerStartNanos = nowNanos;
+            Composite oldComposite = g.getComposite();
+            drawIconShower(g, width, height, nowNanos, config, client, spriteManager, itemManager, effects);
+            g.setComposite(oldComposite);
         }
-        else if (!anySpellIcons)
+        else
         {
-            showerStartNanos = 0L;
+            lastShowerFrameNanos = 0L;
         }
-
-        double timeSec = nowNanos / 1_000_000_000.0;
-
-        // 1. Screen-edge vignette per visual style (cached gradient paints: 4 edges + 4 rounded corners each)
-        if (anyStatus || anySpellGlow)
-        {
-            drawAcceleratedEdgeGlow(g, width, height, nowNanos, config, statusSeverities, statusColors,
-                glowExtraCount, glowExtraColors, glowExtraPulse, glowExtraFade, glowExtraStyles);
-        }
-
-        Composite oldComposite = g.getComposite();
-
-        // 2. Centralized icon shower for all warnings (spells, heart, buffs, prayer, freeze, low HP, low run)
-        if (anySpellIcons)
-        {
-            drawUnifiedIconShower(
-                g, width, height, nowNanos, timeSec, config, client, spriteManager, itemManager,
-                showerSpriteCount, showerSpriteIds, showerSpriteColors, showerSpriteStyles,
-                showerItemCount, showerItemIds, showerItemColors, showerItemStyles
-            );
-        }
-
-        g.setComposite(oldComposite);
     }
 
     private void resetGlow()
@@ -269,13 +210,7 @@ public class ProceduralRenderer
         int height,
         long nowNanos,
         SettingsSnapshot config,
-        float[] statusSeverities,
-        int[] statusColors,
-        int extraCount,
-        int[] extraColors,
-        float[] extraPulse,
-        float[] extraFade,
-        int[] extraStyles
+        ScreenEffects effects
     )
     {
         java.util.Arrays.fill(slotR, 0f);
@@ -283,37 +218,31 @@ public class ProceduralRenderer
         java.util.Arrays.fill(slotB, 0f);
         java.util.Arrays.fill(slotWeight, 0f);
         java.util.Arrays.fill(slotMax, 0f);
+        java.util.Arrays.fill(slotCeiling, 0f);
 
-        for (int i = 0; i < statusSeverities.length; i++)
+        for (int i = 0; i < effects.size(); i++)
         {
-            float sev = statusSeverities[i];
-            if (sev <= 0.005f)
+            ScreenEffects.Effect e = effects.get(i);
+            if (!e.glow)
             {
                 continue;
             }
-            int k = config.statusStyle(i);
-            int argb = statusColors[i];
-            float a = ((argb >>> 24) & 0xFF) / 255f;
+            int k = e.style;
+            float motion = config.profile(k).motion;
             // Colour mix uses the steady weight; the heartbeat only animates strength, so the blended colour (and the
             // cached gradient paints built from it) stays constant while a warning pulses
-            float cw = sev * a;
-            float beat = config.statusPulse(i);
-            float w = beat > 0f ? cw * Motion.heartbeat(nowNanos, beat, config.profile(k).motion) : cw;
-            accumulate(k, argb, cw, w);
-        }
-
-        // Spells and item reminders breathe gently by default, or use the heartbeat when one is set
-        for (int i = 0; i < extraCount; i++)
-        {
-            int k = extraStyles != null ? extraStyles[i] : 0;
-            float motion = config.profile(k).motion;
-            int argb = extraColors[i];
-            float a = ((argb >>> 24) & 0xFF) / 255f;
-            float cw = 0.65f * a * extraFade[i];
-            float w = cw * (extraPulse[i] > 0f
-                ? Motion.heartbeat(nowNanos, extraPulse[i], motion)
-                : Motion.pulse(nowNanos, Motion.SCREEN_PULSE_RATE, 0.72f, motion));
-            accumulate(k, argb, cw, w);
+            float cw = e.strength * (((e.argb >>> 24) & 0xFF) / 255f) * e.fade();
+            float w = cw;
+            if (e.pulse > 0f)
+            {
+                w *= Motion.heartbeat(nowNanos, e.pulse, motion);
+            }
+            else if (e.breathing)
+            {
+                w *= Motion.pulse(nowNanos, Motion.SCREEN_PULSE_RATE, 0.72f, motion);
+            }
+            accumulate(k, e.argb, cw, w);
+            slotCeiling[k] = Math.max(slotCeiling[k], e.isLeaving() ? e.fade() : 1f);
         }
 
         float dtSec = lastGlowFrameNanos == 0L ? 0.08f
@@ -348,8 +277,13 @@ public class ProceduralRenderer
                 // Only fully transparent colours: drop instead of freezing the last alpha
                 smoothedSlotAlpha[k] = 0f;
             }
-            // A style that just ended fades out in its last colour
             smoothedSlotAlpha[k] += (target - smoothedSlotAlpha[k]) * blend;
+            if (slotWeight[k] > 0f)
+            {
+                // Smoothing trails behind the target; once everything in this style is fading away, keep it from
+                // outlasting the fade (it would otherwise still be visible when the last effect is dropped)
+                smoothedSlotAlpha[k] = Math.min(smoothedSlotAlpha[k], slotCeiling[k] * p.intensity);
+            }
             if (smoothedSlotAlpha[k] <= 0.005f || slotRgb[k] < 0)
             {
                 smoothedSlotAlpha[k] = target <= 0f ? 0f : smoothedSlotAlpha[k];
@@ -552,74 +486,68 @@ public class ProceduralRenderer
         );
     }
 
-    private void drawUnifiedIconShower(
+    /**
+     * Icons of all effects share one set of lanes. A lane takes its next icon from what is live when the last one
+     * has left the screen, so a new reminder joins from the edge and one that ended fades where it is, without
+     * other icons changing or jumping.
+     */
+    private void drawIconShower(
         Graphics2D g,
         int width,
         int height,
         long nowNanos,
-        double timeSec,
         SettingsSnapshot config,
         Client client,
         SpriteManager spriteManager,
         ItemManager itemManager,
-        int readySpriteCount,
-        int[] readySpriteIds,
-        int[] readySpriteColors,
-        int[] readySpriteStyles,
-        int readyItemCount,
-        int[] readyItemIds,
-        int[] readyItemColors,
-        int[] readyItemStyles
+        ScreenEffects effects
     )
     {
-        int totalSources = readySpriteCount + readyItemCount;
-        if (totalSources <= 0)
-        {
-            return;
-        }
-
         // Icon count and size stay shared (one budget, one icon cache); movement and opacity follow each icon's style
         int maxIcons = Math.min(showerPhaseOffset.length, config.showerMaxIcons);
         int iconSize = config.showerIconSize;
+        double timeSec = nowNanos / 1_000_000_000.0;
+        double dtSec = 0.0;
+        if (lastShowerFrameNanos == 0L)
+        {
+            for (int i = 0; i < laneCycle.length; i++)
+            {
+                laneCycle[i] = -showerPhaseOffset[i];
+                laneKey[i] = ScreenEffects.NO_KEY;
+            }
+        }
+        else
+        {
+            dtSec = Math.max(0L, nowNanos - lastShowerFrameNanos) / 1_000_000_000.0;
+        }
+        lastShowerFrameNanos = nowNanos;
 
-        float showerFade = Motion.fadeIn(showerStartNanos, nowNanos); // the whole shower eases in over one tick
         for (int i = 0; i < maxIcons; i++)
         {
-            int slot = i % totalSources;
-            BufferedImage icon;
-            int fallbackColor;
-            int style;
-            if (slot < readySpriteCount)
+            if (laneCycle[i] < 0.0 || laneCycle[i] >= 1.0)
             {
-                icon = getScaledSpriteIcon(readySpriteIds[slot], client, spriteManager, iconSize);
-                fallbackColor = readySpriteColors[slot];
-                style = readySpriteStyles != null ? readySpriteStyles[slot] : 0;
+                laneCycle[i] = laneCycle[i] < 0.0 ? laneCycle[i] : laneCycle[i] % 1.0;
+                laneKey[i] = pickIcon(effects, i);
             }
-            else
-            {
-                int itemIdx = slot - readySpriteCount;
-                icon = getScaledItemIcon(readyItemIds[itemIdx], itemManager, iconSize);
-                fallbackColor = readyItemColors[itemIdx];
-                style = readyItemStyles != null ? readyItemStyles[itemIdx] : 0;
-            }
-            VisualProfile p = config.profile(style);
-            float baseSpeed = 0.22f * p.showerSpeed;
-            float screenFrac = p.showerFraction;
-            ShowerStartLocation startLoc = p.showerStart;
-
-            double elapsedSec = showerStartNanos > 0L ? Math.max(0.0, (nowNanos - showerStartNanos) / 1_000_000_000.0) : timeSec;
-            double rawCycle = elapsedSec * baseSpeed * showerSpeedScale[i] - showerPhaseOffset[i];
-            if (rawCycle < 0.0)
+            ScreenEffects.Effect e = laneKey[i] == ScreenEffects.NO_KEY ? null : effects.find(laneKey[i]);
+            boolean visible = e != null && e.hasIcon();
+            VisualProfile p = config.profile(visible ? e.style : 0);
+            double cycle = laneCycle[i];
+            laneCycle[i] += dtSec * 0.22 * p.showerSpeed * showerSpeedScale[i];
+            if (!visible || cycle < 0.0)
             {
                 continue;
             }
-            double cycle = rawCycle % 1.0;
-            float fade = (float) Math.sin(cycle * Math.PI);
-            float alpha = Math.max(0f, Math.min(1f, fade * p.showerOpacity * showerFade));
+            float alpha = Math.min(1f, (float) Math.sin(cycle * Math.PI) * p.showerOpacity * e.fade());
             if (alpha <= 0.03f)
             {
                 continue;
             }
+            BufferedImage icon = e.spriteId > 0
+                ? getScaledSpriteIcon(e.spriteId, client, spriteManager, iconSize, nowNanos)
+                : getScaledItemIcon(e.itemId, client, itemManager, iconSize);
+            float screenFrac = p.showerFraction;
+            ShowerStartLocation startLoc = p.showerStart;
 
             int x;
             int y;
@@ -656,7 +584,7 @@ public class ProceduralRenderer
             }
             else
             {
-                g.setColor(new Color(fallbackColor, true));
+                g.setColor(new Color(e.argb, true));
                 g.fillOval(x, y, iconSize, iconSize);
                 g.setColor(Color.WHITE);
                 g.drawOval(x, y, iconSize, iconSize);
@@ -664,7 +592,31 @@ public class ProceduralRenderer
         }
     }
 
-    private BufferedImage getScaledSpriteIcon(int spriteId, Client client, SpriteManager spriteManager, int targetSize)
+    /** The live icon for a lane, spread evenly over all of them; NO_KEY when none is live. */
+    private static long pickIcon(ScreenEffects effects, int lane)
+    {
+        int live = 0;
+        for (int i = 0; i < effects.size(); i++)
+        {
+            live += isLiveIcon(effects.get(i)) ? 1 : 0;
+        }
+        int nth = live == 0 ? -1 : lane % live;
+        for (int i = 0; nth >= 0; i++)
+        {
+            if (isLiveIcon(effects.get(i)) && nth-- == 0)
+            {
+                return effects.get(i).key();
+            }
+        }
+        return ScreenEffects.NO_KEY;
+    }
+
+    private static boolean isLiveIcon(ScreenEffects.Effect e)
+    {
+        return e.hasIcon() && !e.isLeaving();
+    }
+
+    private BufferedImage getScaledSpriteIcon(int spriteId, Client client, SpriteManager spriteManager, int targetSize, long nowNanos)
     {
         if (cachedIconSize != targetSize)
         {
@@ -677,7 +629,7 @@ public class ProceduralRenderer
         {
             return cached;
         }
-        if (spriteManager == null || spriteId <= 0)
+        if (spriteManager == null || spriteId <= 0 || nowNanos < missingSpriteRetryNanos.getOrDefault(spriteId, 0L))
         {
             return null;
         }
@@ -696,14 +648,17 @@ public class ProceduralRenderer
         }
         if (raw == null)
         {
+            // Not loaded yet, or a custom message with an ID that does not exist: look again in a second
+            missingSpriteRetryNanos.put(spriteId, nowNanos + 1_000_000_000L);
             return null;
         }
+        missingSpriteRetryNanos.remove(spriteId);
         BufferedImage scaled = scalePreserveAspect(raw, targetSize);
         spriteIconCache.put(spriteId, scaled);
         return scaled;
     }
 
-    private BufferedImage getScaledItemIcon(int itemId, ItemManager itemManager, int targetSize)
+    private BufferedImage getScaledItemIcon(int itemId, Client client, ItemManager itemManager, int targetSize)
     {
         if (cachedIconSize != targetSize)
         {
@@ -716,7 +671,8 @@ public class ProceduralRenderer
         {
             return cached;
         }
-        if (itemManager == null || itemId <= 0)
+        // An ID past the end (a custom message's typo) would have ItemManager retry it forever
+        if (itemManager == null || itemId <= 0 || (client != null && itemId >= client.getItemCount()))
         {
             return null;
         }
