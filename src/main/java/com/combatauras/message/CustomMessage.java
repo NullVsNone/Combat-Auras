@@ -1,7 +1,7 @@
 package com.combatauras.message;
 
 import com.combatauras.model.MessageSource;
-import com.combatauras.model.VisualStyle;
+import com.combatauras.style.VisualStyles;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
@@ -28,7 +28,10 @@ public final class CustomMessage
     public boolean glow = true;
     /** Heartbeat strength in percent; 0 is steady. */
     public int pulse;
-    public VisualStyle style = VisualStyle.GLOBAL;
+    /** The visual style it uses; 0 for the shared look. */
+    public int styleId;
+    /** What an earlier version saved instead of {@link #styleId}. */
+    private String style;
     public int durationSeconds = 5;
     public IconType iconType = IconType.NONE;
     public int iconId;
@@ -46,7 +49,11 @@ public final class CustomMessage
         phrases = phrases == null ? "" : phrases;
         pulse = Math.max(0, Math.min(100, pulse));
         durationSeconds = Math.max(1, Math.min(MAX_DURATION_SECONDS, durationSeconds));
-        style = style == null ? VisualStyle.GLOBAL : style;
+        if (style != null)
+        {
+            styleId = VisualStyles.oldStyleId(style);
+            style = null;
+        }
         iconType = iconType == null ? IconType.NONE : iconType;
         iconId = Math.max(0, iconId);
         return this;

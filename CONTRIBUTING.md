@@ -15,7 +15,7 @@ and what you expected matter most.
 
 Each tracked thing is defined once:
 
-- **Spell / warning / reminder family / potion family**: an enum entry (`CombatSpell`, `StatusEffect`, `ReminderFamily`, `PotionFamily`), its `@ConfigItem` block, and one row in `settings/Bindings`. Tests fail if any entry has no binding.
+- **Spell / warning / reminder family / potion family**: an enum entry (`CombatSpell`, `StatusEffect`, `ReminderFamily`, `PotionFamily`), its `@ConfigItem` block, and one row in `settings/Bindings`. Give it a `StyleUse` entry too, so it can have its own visual style. Tests fail if any entry has no binding.
 - **Potion, boost or food**: a name rule in `PotionItems` (timed potions and boosts) or `FoodCooldownTracker.classify` (eat / drink timers). `ConsumableCatalog` caches the result per item id and logs unrecognised dosed potions at debug level.
 - **New behaviour**: a `@Singleton` module bound in the plugin's `configure()`, plus one line in the matching event handler. The plugin is display only: read menu clicks, but never add, reorder, deprioritize or consume menu entries.
 
@@ -32,6 +32,8 @@ Each tracked thing is defined once:
 - **Custom messages:** the side panel edits `CustomMessages`, which saves them as JSON and publishes an immutable list
   of `MessageTrigger`s (behind a `volatile` reference) for the client thread. The JSON field names are a saved format:
   add new ones with a default, never rename or repurpose one.
+- **Visual styles:** the same, with `VisualStyles` and an immutable `StyleSet`, which `SettingsSnapshot` includes. The
+  `StyleUse` names are saved too.
 - **Per game tick:** trackers update first, then the reminder pipeline, then the status overlay's sampled values,
   then notifications. Render code only reads what the tick produced plus time-based fades.
 

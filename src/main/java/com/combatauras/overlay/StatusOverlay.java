@@ -57,6 +57,9 @@ public class StatusOverlay extends Overlay
     private static final int KIND_SPELL = 2;
     private static final int KIND_ITEM = 3;
     private static final int KIND_MESSAGE = 4;
+    private static final int KIND_STYLE_PREVIEW = 5;
+    private static final int STYLE_PREVIEW_COLOR = 0xC8FF981F;
+    private static final long STYLE_PREVIEW_NANOS = 5_000_000_000L;
 
     private final Client client;
     private final CombatAurasConfig config;
@@ -77,6 +80,8 @@ public class StatusOverlay extends Overlay
     private final float[] liveSeverity = new float[STATUSES.length];
     private volatile int cachedSpellbook = 0;
     private long prayerLowSince;
+    private int previewStyleId;
+    private long previewStyleUntil;
 
     // Render-thread reusable primitive buffers (zero per-frame heap allocations)
     private final float[] rawStatusSeverities = new float[STATUSES.length];
@@ -131,6 +136,7 @@ public class StatusOverlay extends Overlay
         Arrays.fill(statusActiveSince, 0L);
         effects.clear();
         prayerLowSince = 0L;
+        previewStyleId = 0;
     }
 
     /**
@@ -230,6 +236,7 @@ public class StatusOverlay extends Overlay
         showSpells(s, readySpellCount);
         showItems(s);
         showMessages(s, nowNanos);
+        showStylePreview(s, nowNanos);
         effects.end();
 
         renderer.render(graphics, client.getCanvasWidth(), client.getCanvasHeight(), nowNanos, s,
@@ -422,11 +429,34 @@ public class StatusOverlay extends Overlay
             boolean shower = s.allowIconShowers && (t.spriteId > 0 || t.itemId > 0);
             if (glow || shower)
             {
-                effects.show(key(KIND_MESSAGE, 0, t.slot), t.color, t.style)
+                effects.show(key(KIND_MESSAGE, 0, t.slot), t.color, s.styleIndex(t.styleId))
                     .glow(glow, 1f, t.pulse, false)
                     .icon(shower ? t.spriteId : 0, shower ? t.itemId : 0);
             }
         }
+    }
+
+    /** The side panel's Preview button: shows what a visual style looks like for a few seconds. Client thread. */
+    public void previewStyle(int styleId, long nowNanos)
+    {
+        previewStyleId = styleId;
+        previewStyleUntil = nowNanos + STYLE_PREVIEW_NANOS;
+    }
+
+    private void showStylePreview(SettingsSnapshot s, long nowNanos)
+    {
+        if (previewStyleId == 0)
+        {
+            return;
+        }
+        if (nowNanos - previewStyleUntil >= 0)
+        {
+            previewStyleId = 0;
+            return;
+        }
+        effects.show(key(KIND_STYLE_PREVIEW, 0, previewStyleId), STYLE_PREVIEW_COLOR, s.styleIndex(previewStyleId))
+            .glow(s.allowScreenGlows, 1f, 0f, true)
+            .icon(s.allowIconShowers ? StatusEffect.LOW_HEALTH.getShowerSpriteId() : 0, 0);
     }
 
     private static long key(int kind, int group, int id)

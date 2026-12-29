@@ -3,12 +3,20 @@ package com.combatauras;
 import com.combatauras.model.StatusEffect;
 import com.combatauras.render.ScreenEffects;
 import com.combatauras.settings.SettingsSnapshot;
+import com.combatauras.style.VisualStyles;
+import com.google.gson.Gson;
 
 /** Feeds a frame of warnings to the renderer the way the screen overlay does. */
 final class TestEffects
 {
     private TestEffects()
     {
+    }
+
+    /** For a Settings whose styles do not matter: everything uses the shared look. */
+    static VisualStyles noStyles()
+    {
+        return new VisualStyles(new FakeStorage(), new Gson());
     }
 
     static void statuses(ScreenEffects effects, long now, float[] severities, int[] colors)

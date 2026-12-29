@@ -6,7 +6,6 @@ import com.combatauras.message.CustomMessages;
 import com.combatauras.message.IconType;
 import com.combatauras.message.MessageTrigger;
 import com.combatauras.model.MessageSource;
-import com.combatauras.model.VisualStyle;
 import com.combatauras.settings.Settings;
 import com.combatauras.tracker.ChatTriggers;
 import com.google.gson.Gson;
@@ -14,7 +13,6 @@ import java.awt.Color;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -153,7 +151,7 @@ public class MessageTriggersTest
         m.phrases = "crystal, *acid*";
         m.sources = EnumSet.of(MessageSource.NPC, MessageSource.CLAN);
         m.color = 0x80112233;
-        m.style = VisualStyle.STYLE_2;
+        m.styleId = 2;
         m.iconType = IconType.ITEM;
         m.iconId = 23685;
         first.save();
@@ -167,7 +165,7 @@ public class MessageTriggersTest
         Assert.assertEquals(EnumSet.of(MessageSource.NPC, MessageSource.CLAN), read.sources);
         Assert.assertEquals(0x80112233, read.color);
         MessageTrigger t = second.triggers().get(0);
-        Assert.assertEquals(VisualStyle.STYLE_2.ordinal(), t.style);
+        Assert.assertEquals(2, t.styleId);
         Assert.assertEquals(23685, t.itemId);
         Assert.assertEquals("an item icon is not also a sprite", 0, t.spriteId);
         CustomMessages off = messages(store, false);
@@ -200,7 +198,7 @@ public class MessageTriggersTest
         CustomMessage m = messages.all().get(0);
         Assert.assertEquals("Message 1", m.name);
         Assert.assertEquals(EnumSet.of(MessageSource.GAME), m.sources);
-        Assert.assertEquals(VisualStyle.GLOBAL, m.style);
+        Assert.assertEquals("unknown style", 0, m.styleId);
         Assert.assertEquals(1, m.durationSeconds);
         Assert.assertEquals("missing settings keep their default", 5, messages.all().get(1).durationSeconds);
         Assert.assertEquals("a duplicate number is replaced", 2, messages.all().get(1).slot);
@@ -209,6 +207,26 @@ public class MessageTriggersTest
         Assert.assertTrue(messages.load());
         Assert.assertTrue(messages.all().isEmpty());
         Assert.assertEquals("unreadable data is left alone", "not json", store.data.get("customMessages"));
+    }
+
+    @Test
+    public void aMessageKeepsTheStyleAnEarlierVersionSaved()
+    {
+        FakeStorage store = new FakeStorage();
+        store.data.put("customMessages", "[{\"slot\":1,\"style\":\"STYLE_2\"},{\"slot\":2,\"style\":\"GLOBAL\"}]");
+        CustomMessages messages = messages(store, true);
+        messages.load();
+        Assert.assertEquals(2, messages.all().get(0).styleId);
+        Assert.assertEquals(0, messages.all().get(1).styleId);
+
+        messages.all().get(0).styleId = 7;
+        messages.save();
+        CustomMessages later = messages(store, true);
+        later.load();
+        Assert.assertEquals("the old value does not come back", 7, later.all().get(0).styleId);
+        Assert.assertTrue(later.clearStyle(7));
+        Assert.assertEquals(0, later.all().get(0).styleId);
+        Assert.assertFalse(later.clearStyle(7));
     }
 
     @Test
@@ -230,7 +248,7 @@ public class MessageTriggersTest
         Assert.assertEquals("need heals", m.phrases);
         Assert.assertEquals(EnumSet.of(MessageSource.CLAN, MessageSource.PUBLIC), m.sources);
         Assert.assertEquals(0x64FF0000, m.color);
-        Assert.assertEquals(VisualStyle.STYLE_3, m.style);
+        Assert.assertEquals(3, m.styleId);
         Assert.assertFalse(messages.all().get(1).enabled);
         Assert.assertEquals("the feature is switched on for them", "true", store.data.get("customMessagesPanel"));
 
@@ -266,38 +284,6 @@ public class MessageTriggersTest
         {
             @Override
             public boolean customMessagesPanel() { return on; }
-        }), new Gson());
-    }
-
-    /** Config values as RuneLite stores them: text, numbers for colors, names for enums, JSON for sets. */
-    private static final class FakeStorage implements CustomMessages.Storage
-    {
-        private final Map<String, String> data = new HashMap<>();
-
-        @Override
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        public <T> T get(String key, Class<T> type)
-        {
-            String value = data.get(key);
-            if (value == null || type == String.class)
-            {
-                return (T) value;
-            }
-            if (type == Color.class)
-            {
-                return (T) new Color(Integer.parseInt(value), true);
-            }
-            if (type.isEnum())
-            {
-                return (T) Enum.valueOf((Class) type, value);
-            }
-            return new Gson().fromJson(value, type);
-        }
-
-        @Override
-        public <T> void set(String key, T value)
-        {
-            data.put(key, String.valueOf(value));
-        }
+        }, TestEffects.noStyles()), new Gson());
     }
 }

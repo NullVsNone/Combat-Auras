@@ -101,7 +101,7 @@ public final class ScreenEffects
      * Marks an effect live this frame, creating it if it is new.
      *
      * @param key   unique per source, stable while it shows
-     * @param style VisualStyle ordinal
+     * @param style index of its look (SettingsSnapshot.profile)
      */
     public Effect show(long key, int argb, int style)
     {

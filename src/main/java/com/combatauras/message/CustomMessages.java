@@ -1,8 +1,9 @@
 package com.combatauras.message;
 
 import com.combatauras.model.MessageSource;
-import com.combatauras.model.VisualStyle;
+import com.combatauras.settings.ConfigStore;
 import com.combatauras.settings.Settings;
+import com.combatauras.style.VisualStyles;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import java.awt.Color;
@@ -28,20 +29,10 @@ import org.slf4j.LoggerFactory;
 public class CustomMessages
 {
     public static final String KEY = "customMessages";
-    static final String GROUP = "combatauras";
     private static final Logger log = LoggerFactory.getLogger(CustomMessages.class);
     private static final int[] OLD_COLORS = {0xC800FF0A, 0xC8A855F7, 0xC8FACC15};
 
-    /** The part of RuneLite's config this uses, within the plugin's own group. */
-    public interface Storage
-    {
-        /** The saved value, or null when there is none. */
-        <T> T get(String key, Class<T> type);
-
-        <T> void set(String key, T value);
-    }
-
-    private final Storage storage;
+    private final ConfigStore storage;
     private final Settings settings;
     private final Gson gson;
 
@@ -52,23 +43,10 @@ public class CustomMessages
     @Inject
     public CustomMessages(ConfigManager configManager, Settings settings, Gson gson)
     {
-        this(new Storage()
-        {
-            @Override
-            public <T> T get(String key, Class<T> type)
-            {
-                return configManager.getConfiguration(GROUP, key, type);
-            }
-
-            @Override
-            public <T> void set(String key, T value)
-            {
-                configManager.setConfiguration(GROUP, key, value);
-            }
-        }, settings, gson);
+        this(ConfigStore.of(configManager), settings, gson);
     }
 
-    public CustomMessages(Storage storage, Settings settings, Gson gson)
+    public CustomMessages(ConfigStore storage, Settings settings, Gson gson)
     {
         this.storage = storage;
         this.settings = settings;
@@ -100,6 +78,21 @@ public class CustomMessages
     {
         messages.remove(m);
         save();
+    }
+
+    /** Puts messages that use a deleted style back on the shared look. @return whether any did */
+    public boolean clearStyle(int styleId)
+    {
+        boolean any = false;
+        for (CustomMessage m : messages)
+        {
+            if (m.styleId == styleId)
+            {
+                m.styleId = 0;
+                any = true;
+            }
+        }
+        return any;
     }
 
     public void save()
@@ -192,8 +185,8 @@ public class CustomMessages
         for (int n = 1; n <= OLD_COLORS.length; n++)
         {
             String key = "message" + n;
-            boolean enabled = old(key + "Enabled", boolean.class, false);
-            String phrases = old(key + "Text", String.class, "");
+            boolean enabled = storage.get(key + "Enabled", boolean.class, false);
+            String phrases = storage.get(key + "Text", String.class, "");
             if (!enabled && phrases.trim().isEmpty())
             {
                 continue;
@@ -206,25 +199,19 @@ public class CustomMessages
             {
                 m.sources = EnumSet.of(MessageSource.PUBLIC, MessageSource.FRIENDS_CHAT);
             }
-            MessageSource[] sources = gson.fromJson(old(key + "Sources", String.class, "null"), MessageSource[].class);
+            MessageSource[] sources = gson.fromJson(storage.get(key + "Sources", String.class, "null"), MessageSource[].class);
             if (sources != null)
             {
                 m.sources = new HashSet<>(Arrays.asList(sources));
             }
-            m.fromPlugins = old(key + "FromPlugins", boolean.class, true);
-            m.color = old(key + "Color", Color.class, new Color(OLD_COLORS[n - 1], true)).getRGB();
-            m.glow = old(key + "Glow", boolean.class, true);
-            m.pulse = old(key + "Pulse", int.class, 0);
-            m.durationSeconds = old(key + "DurationSeconds", int.class, 5);
-            m.style = old(key + "VisualStyle", VisualStyle.class, VisualStyle.GLOBAL);
+            m.fromPlugins = storage.get(key + "FromPlugins", boolean.class, true);
+            m.color = storage.get(key + "Color", Color.class, new Color(OLD_COLORS[n - 1], true)).getRGB();
+            m.glow = storage.get(key + "Glow", boolean.class, true);
+            m.pulse = storage.get(key + "Pulse", int.class, 0);
+            m.durationSeconds = storage.get(key + "DurationSeconds", int.class, 5);
+            m.styleId = VisualStyles.oldStyleId(storage.get(key + "VisualStyle", String.class));
             out.add(m.sanitize());
         }
         return out;
-    }
-
-    private <T> T old(String key, Class<T> type, T fallback)
-    {
-        T value = storage.get(key, type);
-        return value == null ? fallback : value;
     }
 }

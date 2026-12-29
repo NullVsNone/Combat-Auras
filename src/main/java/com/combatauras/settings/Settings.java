@@ -1,6 +1,7 @@
 package com.combatauras.settings;
 
 import com.combatauras.config.CombatAurasConfig;
+import com.combatauras.style.VisualStyles;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
@@ -12,13 +13,15 @@ import javax.inject.Singleton;
 public class Settings
 {
     private final CombatAurasConfig config;
+    private final VisualStyles styles;
     private volatile SettingsSnapshot current;
 
     @Inject
-    public Settings(CombatAurasConfig config)
+    public Settings(CombatAurasConfig config, VisualStyles styles)
     {
         this.config = config;
-        this.current = SettingsSnapshot.of(config);
+        this.styles = styles;
+        refresh();
     }
 
     public SettingsSnapshot get()
@@ -28,6 +31,6 @@ public class Settings
 
     public void refresh()
     {
-        current = SettingsSnapshot.of(config);
+        current = SettingsSnapshot.of(config, styles.compiled());
     }
 }

@@ -701,7 +701,7 @@ public class TrackersTest
             @Override
             public AnimationMode animationMode() { return AnimationMode.TIMED; }
         };
-        InventoryCooldownOverlay overlay = new InventoryCooldownOverlay(new com.combatauras.settings.Settings(cfg), null, null, null, null, null);
+        InventoryCooldownOverlay overlay = new InventoryCooldownOverlay(new com.combatauras.settings.Settings(cfg, TestEffects.noStyles()), null, null, null, null, null);
         long t = 10_000_000_000L;
 
         Assert.assertEquals("Unused potion never glows", 0f, overlay.trackReady(3, 2434, true, t), 0.001f);
@@ -719,7 +719,7 @@ public class TrackersTest
     public void inventoryReadyHighlightFadesInOverOneTick()
     {
         CombatAurasConfig cfg = new CombatAurasConfig() {};
-        InventoryCooldownOverlay overlay = new InventoryCooldownOverlay(new com.combatauras.settings.Settings(cfg), null, null, null, null, null);
+        InventoryCooldownOverlay overlay = new InventoryCooldownOverlay(new com.combatauras.settings.Settings(cfg, TestEffects.noStyles()), null, null, null, null, null);
         long t = 10_000_000_000L;
         overlay.trackReady(2, 2434, false, t);
         overlay.trackReady(2, 2434, true, t + 1);

@@ -5,7 +5,9 @@ import com.combatauras.model.BoostPotion;
 import com.combatauras.model.CombatSpell;
 import com.combatauras.model.PotionEffect;
 import com.combatauras.model.StatusEffect;
-import com.combatauras.model.VisualStyle;
+import com.combatauras.style.StyleUse;
+import com.combatauras.style.VisualStyle;
+import com.combatauras.style.VisualStyles;
 import com.combatauras.render.ProceduralRenderer;
 import com.combatauras.settings.SettingsSnapshot;
 import com.combatauras.tracker.BoostPotionTimers;
@@ -17,15 +19,9 @@ import com.combatauras.tracker.PotionItems;
 import com.combatauras.tracker.PotionTimers;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.util.HashMap;
-import java.util.Map;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigSection;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -194,7 +190,7 @@ public class ReviewFixesTest
         PotionTimers potions = new PotionTimers();
         BoostPotionTimers boosts = new BoostPotionTimers();
         com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
-            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}, TestEffects.noStyles()), new com.combatauras.tracker.ConsumableCatalog(id -> null),
             null, new HeartCooldownTracker(), potions, boosts);
         long t = 1_000_000_000L;
         pipeline.update(t);
@@ -233,7 +229,7 @@ public class ReviewFixesTest
             FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 3);
             PotionTimers potions = new PotionTimers();
             com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
-                new com.combatauras.settings.Settings(noLead), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+                new com.combatauras.settings.Settings(noLead, TestEffects.noStyles()), new com.combatauras.tracker.ConsumableCatalog(id -> null),
                 null, new HeartCooldownTracker(), potions, new BoostPotionTimers());
             long t = 1_000_000_000L;
             for (int tick = 0; tick <= 5; tick++)
@@ -255,7 +251,7 @@ public class ReviewFixesTest
         FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 125).varbit(VarbitID.TOA_MIDRAIDLOOT_STATS_TIMER, 1);
         PotionTimers potions = new PotionTimers();
         com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
-            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}, TestEffects.noStyles()), new com.combatauras.tracker.ConsumableCatalog(id -> null),
             null, new HeartCooldownTracker(), potions, new BoostPotionTimers());
         long t = 1_000_000_000L;
         potions.onGameTick(fc.client);
@@ -285,7 +281,7 @@ public class ReviewFixesTest
             net.runelite.api.ItemContainer.class.getClassLoader(), new Class<?>[]{net.runelite.api.ItemContainer.class},
             (p, m, a) -> "getItems".equals(m.getName()) ? inventory : FakeClient.defaultValue(m.getReturnType())));
         com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
-            new com.combatauras.settings.Settings(config),
+            new com.combatauras.settings.Settings(config, TestEffects.noStyles()),
             new com.combatauras.tracker.ConsumableCatalog(id -> TrackersTest.item("Ranging potion(4)", "Drink")),
             new com.combatauras.tracker.CombatStateTracker(), new HeartCooldownTracker(), new PotionTimers(), new BoostPotionTimers());
         long t = 1_000_000_000L;
@@ -308,7 +304,7 @@ public class ReviewFixesTest
         FakeClient fc = new FakeClient().level(Skill.RANGED, 99, 112).varbit(VarbitID.DIVINERANGE_POTION_TIME, 100);
         PotionTimers potions = new PotionTimers();
         com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
-            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}, TestEffects.noStyles()), new com.combatauras.tracker.ConsumableCatalog(id -> null),
             null, new HeartCooldownTracker(), potions, new BoostPotionTimers());
         potions.onGameTick(fc.client);
         pipeline.update(1_000_000_000L);
@@ -326,7 +322,7 @@ public class ReviewFixesTest
         PotionTimers potions = new PotionTimers();
         BoostPotionTimers boosts = new BoostPotionTimers();
         com.combatauras.tracker.ReminderPipeline pipeline = new com.combatauras.tracker.ReminderPipeline(fc.client,
-            new com.combatauras.settings.Settings(new CombatAurasConfig() {}), new com.combatauras.tracker.ConsumableCatalog(id -> null),
+            new com.combatauras.settings.Settings(new CombatAurasConfig() {}, TestEffects.noStyles()), new com.combatauras.tracker.ConsumableCatalog(id -> null),
             null, new HeartCooldownTracker(), potions, boosts);
         int divine = com.combatauras.tracker.ReminderPipeline.key(PotionEffect.DIVINE_RANGING);
         long t = 1_000_000_000L;
@@ -375,43 +371,6 @@ public class ReviewFixesTest
         Assert.assertEquals("imbued heart cooldown", 700, heart.getCooldown().getTotalTicks());
     }
 
-    @Test
-    public void everyScreenGlowSectionHasAVisualStylePick() throws Exception
-    {
-        Map<String, Map<Integer, String>> bySection = new HashMap<>();
-        for (Method m : CombatAurasConfig.class.getDeclaredMethods())
-        {
-            ConfigItem item = m.getAnnotation(ConfigItem.class);
-            if (item != null)
-            {
-                bySection.computeIfAbsent(item.section(), x -> new HashMap<>()).put(item.position(), item.name());
-            }
-        }
-        int checked = 0;
-        for (Map.Entry<String, Map<Integer, String>> e : bySection.entrySet())
-        {
-            if ("Screen glow".equals(e.getValue().get(11)))
-            {
-                Assert.assertEquals(e.getKey() + " slot 16", "Visual style", e.getValue().get(16));
-                checked++;
-            }
-        }
-        Assert.assertTrue(checked >= 20);
-
-        int styleSections = 0;
-        for (Field f : CombatAurasConfig.class.getDeclaredFields())
-        {
-            ConfigSection cs = f.getAnnotation(ConfigSection.class);
-            if (cs != null && cs.name().startsWith("Visual Style "))
-            {
-                Assert.assertTrue("style sections sit with the shared ones", cs.position() < 10);
-                Assert.assertEquals(12, bySection.get((String) f.get(null)).size());
-                styleSections++;
-            }
-        }
-        Assert.assertEquals(4, styleSections);
-    }
-
     private static int alphaAt(BufferedImage img, int x, int y)
     {
         return (img.getRGB(x, y) >>> 24) & 0xFF;
@@ -420,24 +379,15 @@ public class ReviewFixesTest
     @Test
     public void twoStylesOnDisjointEdgesEachDrawTheirOwnEdgesWithoutPerFrameRebuilds()
     {
-        CombatAurasConfig cfg = new CombatAurasConfig()
-        {
-            @Override
-            public VisualStyle lowHealthVisualStyle() { return VisualStyle.STYLE_2; } // top + bottom
-
-            @Override
-            public VisualStyle lowPrayerVisualStyle() { return VisualStyle.STYLE_3; } // left + right
-
-            @Override
-            public int style2Tint() { return 0; }
-
-            @Override
-            public boolean style3GlowTop() { return false; }
-
-            @Override
-            public boolean style3GlowBottom() { return false; }
-        };
-        SettingsSnapshot s = SettingsSnapshot.of(cfg);
+        VisualStyles styles = TestEffects.noStyles();
+        styles.load();
+        VisualStyle sides = styles.find(3);
+        sides.top = false;
+        sides.bottom = false;
+        styles.setStyle(StyleUse.LOW_HEALTH, styles.find(2)); // top + bottom
+        styles.setStyle(StyleUse.LOW_PRAYER, sides);
+        styles.save();
+        SettingsSnapshot s = SettingsSnapshot.of(new CombatAurasConfig() { }, styles.compiled());
         float[] sev = new float[StatusEffect.values().length];
         int[] colors = new int[StatusEffect.values().length];
         sev[StatusEffect.LOW_HEALTH.ordinal()] = 0.9f;
@@ -453,7 +403,7 @@ public class ReviewFixesTest
         {
             canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            TestEffects.statuses(effects, t, sev, colors, SettingsSnapshot.of(cfg));
+            TestEffects.statuses(effects, t, sev, colors, s);
             renderer.render(g, 400, 300, t, s, null, null, null, effects);
             g.dispose();
             t += 50_000_000L;
@@ -471,11 +421,11 @@ public class ReviewFixesTest
     @Test
     public void aSingleStyleOnlyDrawsItsOwnEdges()
     {
-        CombatAurasConfig cfg = new CombatAurasConfig()
-        {
-            @Override
-            public VisualStyle lowHealthVisualStyle() { return VisualStyle.STYLE_2; }
-        };
+        VisualStyles styles = TestEffects.noStyles();
+        styles.load();
+        styles.setStyle(StyleUse.LOW_HEALTH, styles.find(2));
+        styles.save();
+        SettingsSnapshot s = SettingsSnapshot.of(new CombatAurasConfig() { }, styles.compiled());
         float[] sev = new float[StatusEffect.values().length];
         int[] colors = new int[StatusEffect.values().length];
         sev[StatusEffect.LOW_HEALTH.ordinal()] = 0.9f;
@@ -488,8 +438,8 @@ public class ReviewFixesTest
         {
             canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
-            TestEffects.statuses(effects, t, sev, colors, SettingsSnapshot.of(cfg));
-            renderer.render(g, 400, 300, t, SettingsSnapshot.of(cfg), null, null, null, effects);
+            TestEffects.statuses(effects, t, sev, colors, s);
+            renderer.render(g, 400, 300, t, s, null, null, null, effects);
             g.dispose();
             t += 50_000_000L;
         }

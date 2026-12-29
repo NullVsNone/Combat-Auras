@@ -5,7 +5,7 @@ import com.combatauras.model.CombatSpell;
 import com.combatauras.model.PotionFamily;
 import com.combatauras.model.ReminderFamily;
 import com.combatauras.model.StatusEffect;
-import com.combatauras.model.VisualStyle;
+import com.combatauras.style.StyleUse;
 import java.awt.Color;
 import java.util.EnumMap;
 import java.util.Map;
@@ -30,7 +30,6 @@ public final class Bindings
     private static final Predicate<CombatAurasConfig> NEVER = c -> false;
     private static final ToIntFunction<CombatAurasConfig> ZERO = c -> 0;
     private static final Function<CombatAurasConfig, Notification> NO_NOTIFICATION = c -> Notification.OFF;
-    private static final Function<CombatAurasConfig, VisualStyle> GLOBAL_STYLE = c -> VisualStyle.GLOBAL;
 
     /** Per-spell settings. */
     public static final class Spell
@@ -44,10 +43,10 @@ public final class Bindings
             return this;
         }
 
-        /** Which visual style its screen glow and icon shower use, set after construction; the shared look by default. */
-        Function<CombatAurasConfig, VisualStyle> style = GLOBAL_STYLE;
+        /** Its entry in the side panel's list of what uses which visual style, set after construction. */
+        StyleUse style;
 
-        Spell style(Function<CombatAurasConfig, VisualStyle> style)
+        Spell style(StyleUse style)
         {
             this.style = style;
             return this;
@@ -93,10 +92,10 @@ public final class Bindings
             return this;
         }
 
-        /** Which visual style its screen glow and icon shower use, set after construction; the shared look by default. */
-        Function<CombatAurasConfig, VisualStyle> style = GLOBAL_STYLE;
+        /** Its entry in the side panel's list of what uses which visual style, set after construction. */
+        StyleUse style;
 
-        Status style(Function<CombatAurasConfig, VisualStyle> style)
+        Status style(StyleUse style)
         {
             this.style = style;
             return this;
@@ -137,10 +136,10 @@ public final class Bindings
             return this;
         }
 
-        /** Which visual style its screen glow and icon shower use, set after construction; the shared look by default. */
-        Function<CombatAurasConfig, VisualStyle> style = GLOBAL_STYLE;
+        /** Its entry in the side panel's list of what uses which visual style, set after construction. */
+        StyleUse style;
 
-        Family style(Function<CombatAurasConfig, VisualStyle> style)
+        Family style(StyleUse style)
         {
             this.style = style;
             return this;
@@ -375,29 +374,29 @@ public final class Bindings
     // Visual style per screen glow / shower
     static
     {
-        SPELLS.get(CombatSpell.RESURRECT_THRALL).style(CombatAurasConfig::spellThrallVisualStyle);
-        SPELLS.get(CombatSpell.DEATH_CHARGE).style(CombatAurasConfig::spellDeathChargeVisualStyle);
-        SPELLS.get(CombatSpell.MARK_OF_DARKNESS).style(CombatAurasConfig::spellMarkOfDarknessVisualStyle);
-        SPELLS.get(CombatSpell.WARD_OF_ARCEUUS).style(CombatAurasConfig::spellWardOfArceuusVisualStyle);
-        SPELLS.get(CombatSpell.SHADOW_VEIL).style(CombatAurasConfig::spellShadowVeilVisualStyle);
-        SPELLS.get(CombatSpell.CORRUPTION).style(CombatAurasConfig::spellCorruptionVisualStyle);
-        SPELLS.get(CombatSpell.VENGEANCE).style(CombatAurasConfig::spellVengeanceVisualStyle);
-        SPELLS.get(CombatSpell.VENGEANCE_OTHER).style(CombatAurasConfig::spellVengeanceOtherVisualStyle);
-        SPELLS.get(CombatSpell.CHARGE).style(CombatAurasConfig::spellChargeVisualStyle);
-        STATUSES.get(StatusEffect.LOW_HEALTH).style(CombatAurasConfig::lowHealthVisualStyle);
-        STATUSES.get(StatusEffect.DAMAGE).style(CombatAurasConfig::damageVisualStyle);
-        STATUSES.get(StatusEffect.LOW_PRAYER).style(CombatAurasConfig::lowPrayerVisualStyle);
-        STATUSES.get(StatusEffect.POISON).style(CombatAurasConfig::poisonVisualStyle);
-        STATUSES.get(StatusEffect.POISON_TICK).style(CombatAurasConfig::poisonVisualStyle);
-        STATUSES.get(StatusEffect.VENOM).style(CombatAurasConfig::venomVisualStyle);
-        STATUSES.get(StatusEffect.VENOM_TICK).style(CombatAurasConfig::venomVisualStyle);
-        STATUSES.get(StatusEffect.DISEASE).style(CombatAurasConfig::diseaseVisualStyle);
-        STATUSES.get(StatusEffect.IDLE).style(CombatAurasConfig::idleVisualStyle);
-        STATUSES.get(StatusEffect.SPEC_READY).style(CombatAurasConfig::specVisualStyle);
-        STATUSES.get(StatusEffect.LOW_RUN_ENERGY).style(CombatAurasConfig::lowRunVisualStyle);
-        STATUSES.get(StatusEffect.UNPOTTED).style(CombatAurasConfig::unpottedVisualStyle);
-        FAMILIES.get(ReminderFamily.HEART).style(CombatAurasConfig::heartVisualStyle);
-        FAMILIES.get(ReminderFamily.POTION).style(CombatAurasConfig::buffVisualStyle);
-        FAMILIES.get(ReminderFamily.BOOST).style(CombatAurasConfig::boostVisualStyle);
+        SPELLS.get(CombatSpell.RESURRECT_THRALL).style(StyleUse.THRALL);
+        SPELLS.get(CombatSpell.DEATH_CHARGE).style(StyleUse.DEATH_CHARGE);
+        SPELLS.get(CombatSpell.MARK_OF_DARKNESS).style(StyleUse.MARK_OF_DARKNESS);
+        SPELLS.get(CombatSpell.WARD_OF_ARCEUUS).style(StyleUse.WARD_OF_ARCEUUS);
+        SPELLS.get(CombatSpell.SHADOW_VEIL).style(StyleUse.SHADOW_VEIL);
+        SPELLS.get(CombatSpell.CORRUPTION).style(StyleUse.CORRUPTION);
+        SPELLS.get(CombatSpell.VENGEANCE).style(StyleUse.VENGEANCE);
+        SPELLS.get(CombatSpell.VENGEANCE_OTHER).style(StyleUse.VENGEANCE_OTHER);
+        SPELLS.get(CombatSpell.CHARGE).style(StyleUse.CHARGE);
+        STATUSES.get(StatusEffect.LOW_HEALTH).style(StyleUse.LOW_HEALTH);
+        STATUSES.get(StatusEffect.DAMAGE).style(StyleUse.DAMAGE);
+        STATUSES.get(StatusEffect.LOW_PRAYER).style(StyleUse.LOW_PRAYER);
+        STATUSES.get(StatusEffect.POISON).style(StyleUse.POISON);
+        STATUSES.get(StatusEffect.POISON_TICK).style(StyleUse.POISON);
+        STATUSES.get(StatusEffect.VENOM).style(StyleUse.VENOM);
+        STATUSES.get(StatusEffect.VENOM_TICK).style(StyleUse.VENOM);
+        STATUSES.get(StatusEffect.DISEASE).style(StyleUse.DISEASE);
+        STATUSES.get(StatusEffect.IDLE).style(StyleUse.IDLE);
+        STATUSES.get(StatusEffect.SPEC_READY).style(StyleUse.SPEC_READY);
+        STATUSES.get(StatusEffect.LOW_RUN_ENERGY).style(StyleUse.LOW_RUN);
+        STATUSES.get(StatusEffect.UNPOTTED).style(StyleUse.UNPOTTED);
+        FAMILIES.get(ReminderFamily.HEART).style(StyleUse.HEART);
+        FAMILIES.get(ReminderFamily.POTION).style(StyleUse.POTIONS);
+        FAMILIES.get(ReminderFamily.BOOST).style(StyleUse.BOOSTS);
     }
 }

@@ -14,8 +14,8 @@ public final class MessageTrigger
     public final boolean glow;
     /** Heartbeat strength 0..1. */
     public final float pulse;
-    /** VisualStyle ordinal. */
-    public final int style;
+    /** The visual style's ID. */
+    public final int styleId;
     public final long durationNanos;
     /** 0 for none; at most one of the two is set. */
     public final int spriteId;
@@ -31,7 +31,7 @@ public final class MessageTrigger
         color = m.color;
         glow = m.glow;
         pulse = m.pulse / 100f;
-        style = m.style.ordinal();
+        styleId = m.styleId;
         durationNanos = m.durationSeconds * 1_000_000_000L;
         spriteId = m.iconType == IconType.SPRITE ? m.iconId : 0;
         itemId = m.iconType == IconType.ITEM ? m.iconId : 0;

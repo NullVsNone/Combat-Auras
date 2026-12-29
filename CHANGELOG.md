@@ -36,16 +36,17 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Added
 
-- **Custom messages**: *Enable custom messages (sidepanel)* adds a sidebar button where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
+- **Custom messages**: *Enable custom messages (sidepanel)* adds a *Messages* tab to the side panel where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
 - **Messages from other plugins**: another plugin can show a custom message by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with the message's `slot` number). Each message has an *Allow other plugins* switch, on by default. Works with Watchdog's *Plugin Message* action. Setup and format are in [docs/PLUGIN-MESSAGES.md](docs/PLUGIN-MESSAGES.md).
 - README: a Credits section for the plugins Combat Auras learned from. It is now written for players; technical details moved to `docs/` and CONTRIBUTING.md.
-- **Visual styles**: four new *Visual Style 1-4* sections, each with its own glow edges, intensity, edge depth,
-  tint, motion and shower movement (start edge, travel distance, speed, opacity). Every reminder section has a
-  *Visual style* setting (default: the shared look), so for example Low HP can glow on every edge while Thrall
-  glows only at the top and bottom. When several styles show at once, each edge is drawn once by the strongest
-  style using it, so mixing styles costs no extra drawing. Icon count and size stay shared.
-- Defaults: Style 1 is full-screen and urgent, Style 2 top-and-bottom and subtle, Style 3 every edge with
-  icons sweeping in from the right, Style 4 starts like the shared settings.
+- **Visual styles**: make any number of looks in the side panel's *Styles* tab, each with its own name, glow edges,
+  intensity, edge depth, tint, motion and shower movement (start edge, travel distance, speed, opacity), and a
+  *Preview* button. *Style of each warning* picks one for each warning, spell and potion reminder, so for example Low HP
+  can glow on every edge while Thrall glows only at the top and bottom. Custom messages can use them too. When several
+  styles show at once, each edge is drawn once by the strongest style using it. Icon count and size stay shared.
+  This replaces the *Visual Style 1-4* sections and the *Visual style* dropdowns; your settings are carried over.
+- Everyone starts with four styles: Style 1 is full-screen and urgent, Style 2 top-and-bottom and subtle, Style 3 every
+  edge with icons sweeping in from the right, Style 4 starts like the shared settings.
 - Chambers of Xeric elder, twisted and kodai potions (all three strengths) as boost potions.
 - Thrall reminders need the Book of the Dead in the inventory or worn.
 - *Hunter meat second heal* (Food): counts down the delayed second heal on the item.

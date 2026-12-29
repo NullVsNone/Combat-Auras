@@ -7,12 +7,15 @@ import com.combatauras.message.CustomMessages;
 import com.combatauras.overlay.StatusOverlay;
 import com.combatauras.overlay.InventoryCooldownOverlay;
 import com.combatauras.overlay.SpellCooldownOverlay;
+import com.combatauras.panel.CombatAurasPanel;
 import com.combatauras.panel.IconLoader;
 import com.combatauras.panel.MessagesPanel;
 import com.combatauras.panel.SidePanel;
+import com.combatauras.panel.StylesPanel;
 import com.combatauras.render.CooldownRenderer;
 import com.combatauras.render.ProceduralRenderer;
 import com.combatauras.settings.Settings;
+import com.combatauras.style.VisualStyles;
 import com.combatauras.tracker.BoostPotionTimers;
 import com.combatauras.tracker.ChatText;
 import com.combatauras.tracker.CombatSpellTracker;
@@ -95,6 +98,7 @@ public class CombatAurasPlugin extends Plugin
     @Inject private DamageFeedback damageFeedback;
     @Inject private EquipmentState equipment;
     @Inject private PresetApplier presets;
+    @Inject private VisualStyles styles;
     @Inject private CustomMessages messages;
     @Inject private SidePanel sidePanel;
 
@@ -136,12 +140,15 @@ public class CombatAurasPlugin extends Plugin
     public void configure(Binder binder)
     {
         binder.bind(Settings.class);
+        binder.bind(VisualStyles.class);
         binder.bind(DamageFeedback.class);
         binder.bind(EquipmentState.class);
         binder.bind(PresetApplier.class);
         binder.bind(CustomMessages.class);
         binder.bind(SidePanel.class);
+        binder.bind(CombatAurasPanel.class);
         binder.bind(MessagesPanel.class);
+        binder.bind(StylesPanel.class);
         binder.bind(IconLoader.class);
         binder.bind(CombatStateTracker.class);
         binder.bind(CombatSpellTracker.class);
@@ -170,9 +177,10 @@ public class CombatAurasPlugin extends Plugin
     {
         resetDebugToggles();
         running = true;
+        styles.load();
         messages.load(); // may switch custom messages on, when it carries over the old Message 1-3 sections
         settings.refresh();
-        sidePanel.setShown(config.customMessagesPanel());
+        sidePanel.show(config.customMessagesPanel());
         unpottedTracker.setReminders(reminders);
         inventoryOverlay.setReminders(reminders);
         // startUp and shutDown run on the Swing thread; tracker state and caches belong to the client thread. Queued
@@ -191,7 +199,7 @@ public class CombatAurasPlugin extends Plugin
     protected void shutDown()
     {
         running = false;
-        sidePanel.setShown(false);
+        sidePanel.hide();
         overlayManager.remove(statusOverlay);
         overlayManager.remove(inventoryOverlay);
         overlayManager.remove(spellOverlay);
@@ -478,13 +486,13 @@ public class CombatAurasPlugin extends Plugin
         }
         settings.refresh(); // immutable snapshot behind a volatile reference: safe from any thread
         clientThread.invokeLater(() -> onOwnConfigChanged(key));
-        if (CustomMessages.KEY.equals(key) || "customMessagesPanel".equals(key))
+        if (VisualStyles.KEY.equals(key) || CustomMessages.KEY.equals(key) || "customMessagesPanel".equals(key))
         {
             SwingUtilities.invokeLater(this::refreshSidePanel);
         }
     }
 
-    /** The new profile may still have only the old Message 1-3 sections, which no changed key above would show. */
+    /** The new profile may still have only the old style and message sections, which no changed key above would show. */
     @Subscribe
     public void onProfileChanged(ProfileChanged event)
     {
@@ -495,8 +503,12 @@ public class CombatAurasPlugin extends Plugin
     {
         if (running)
         {
-            sidePanel.reload();
-            sidePanel.setShown(config.customMessagesPanel());
+            boolean reloaded = styles.load() | messages.load(); // false for the panel's own edits
+            if (reloaded)
+            {
+                settings.refresh();
+            }
+            sidePanel.refresh(config.customMessagesPanel(), reloaded);
         }
     }
 

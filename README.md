@@ -70,14 +70,23 @@ Pick words to watch for in chat, and get a glow and icons when they appear. See 
 | How bright items and spells glow | *Item & spellbook glow strength* |
 | How icons fall | The *Icon Shower* section |
 
-- **One warning can look different from the rest.** Set up one of the four *Visual Style* sections, then pick it under *Visual style* in that warning's section.
+- **One warning can look different from the rest.** Give it its own [visual style](#visual-styles).
 - **Glows or icons can be turned off everywhere** with the *Allow* switches in *General Display & Performance*.
 - **Each warning can also send a RuneLite notification.** These are off until you turn them on.
+
+## Visual styles
+
+A visual style is a look you can give to any warning: which edges glow, how strong the glow is, and how its icons move. Make as many as you like.
+
+1. Open the Combat Auras button in RuneLite's sidebar. If you see tabs, pick **Styles**.
+2. Click the **+** to add a style, or open one of the four you start with.
+3. Change it, and click *Preview* while logged in to see it.
+4. Under *Style of each warning*, pick the style next to each warning, spell or potion that should use it. *Shared* means the look from the plugin's settings.
 
 ## Custom messages
 
 1. In *General Display & Performance*, turn on *Enable custom messages (sidepanel)*.
-2. Open the speech bubble button in RuneLite's sidebar and click the **+**.
+2. Open the Combat Auras button in RuneLite's sidebar, pick **Messages** and click the **+**.
 3. Under *Messages*, type the words to watch for, separated by commas. They match anywhere in a chat line, and `*` stands for any text, so `need * heals` also matches "need some heals".
 4. Pick the *Chat types* to watch. Hold Ctrl (Cmd on Mac) to pick more than one.
 5. Click *Preview* while logged in to see it. The checkbox next to the message's name turns it on or off.
@@ -94,7 +103,7 @@ Each message has its own color, duration and style. To shower an icon, set *Show
 - **A timer is wrong after you turn the plugin on:** some spells can't be timed until you cast them again.
 - **It thinks you are still in combat:** combat ends about 10 seconds after the last attack.
 - **Icons look wrong with a resource pack:** turn Combat Auras off and on again.
-- **You want to start over:** click *Reset* at the bottom of the plugin's settings.
+- **You want to start over:** click *Reset* at the bottom of the plugin's settings. Your styles and custom messages are kept; delete those in the side panel.
 
 Still stuck? [Report a bug](https://github.com/NullVsNone/Combat-Auras/issues/new/choose).
 

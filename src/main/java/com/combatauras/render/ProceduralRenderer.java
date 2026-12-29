@@ -2,7 +2,6 @@ package com.combatauras.render;
 
 import com.combatauras.settings.SettingsSnapshot;
 import com.combatauras.settings.VisualProfile;
-import com.combatauras.model.VisualStyle;
 import com.combatauras.model.ShowerStartLocation;
 import java.awt.AlphaComposite;
 import java.awt.Color;
@@ -16,6 +15,7 @@ import com.combatauras.model.GlowColorMode;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -60,21 +60,21 @@ public class ProceduralRenderer
     private static final float[] GLOW_ALPHAS = {0f, 0.07f, 0.28f, 0.60f, 1f};
 
     /**
-     * One visual style's glow this frame (index = VisualStyle ordinal). Everything is pre-allocated: a frame with
+     * One visual style's glow this frame (index = SettingsSnapshot.profile). Sized by the number of styles: a frame with
      * several styles active allocates nothing and rebuilds no gradient unless that style's colour or size changed.
      */
-    private static final int STYLES = VisualStyle.values().length;
-    private final float[] slotR = new float[STYLES];
-    private final float[] slotG = new float[STYLES];
-    private final float[] slotB = new float[STYLES];
-    private final float[] slotWeight = new float[STYLES];
-    private final float[] slotMax = new float[STYLES];
+    private int slots;
+    private float[] slotR = new float[0];
+    private float[] slotG = new float[0];
+    private float[] slotB = new float[0];
+    private float[] slotWeight = new float[0];
+    private float[] slotMax = new float[0];
     /** Most this style may show: 1 while anything in it is live, else how far its latest leaving effect has faded. */
-    private final float[] slotCeiling = new float[STYLES];
-    private final int[] slotStrongest = new int[STYLES];
-    private final int[] slotRgb = new int[STYLES];
-    private final float[] smoothedSlotAlpha = new float[STYLES];
-    private final GlowPaints[] slotPaints = new GlowPaints[STYLES];
+    private float[] slotCeiling = new float[0];
+    private int[] slotStrongest = new int[0];
+    private int[] slotRgb = new int[0];
+    private float[] smoothedSlotAlpha = new float[0];
+    private GlowPaints[] slotPaints = new GlowPaints[0];
     private final int[] edgeOwner = new int[4];
     private int paintBuilds = 0;
 
@@ -106,11 +106,6 @@ public class ProceduralRenderer
 
     public ProceduralRenderer()
     {
-        for (int i = 0; i < STYLES; i++)
-        {
-            slotPaints[i] = new GlowPaints();
-            slotRgb[i] = -1;
-        }
         Random rng = new Random(0x5EEDBEEFL);
         for (int i = 0; i < showerPhaseOffset.length; i++)
         {
@@ -181,9 +176,36 @@ public class ProceduralRenderer
         }
     }
 
+    /** A style was added or deleted. */
+    private void resizeSlots(int count)
+    {
+        slotR = new float[count];
+        slotG = new float[count];
+        slotB = new float[count];
+        slotWeight = new float[count];
+        slotMax = new float[count];
+        slotCeiling = new float[count];
+        slotStrongest = new int[count];
+        slotRgb = Arrays.copyOf(slotRgb, count);
+        smoothedSlotAlpha = Arrays.copyOf(smoothedSlotAlpha, count);
+        slotPaints = Arrays.copyOf(slotPaints, count);
+        for (int i = slots; i < count; i++)
+        {
+            slotRgb[i] = -1;
+            slotPaints[i] = new GlowPaints();
+        }
+        slots = count;
+    }
+
+    /** An effect fading away keeps its style's index, which may be gone if that style was just deleted. */
+    private int styleOf(ScreenEffects.Effect e)
+    {
+        return e.style < slots ? e.style : 0;
+    }
+
     private void resetGlow()
     {
-        java.util.Arrays.fill(smoothedSlotAlpha, 0f);
+        Arrays.fill(smoothedSlotAlpha, 0f);
     }
 
     private void accumulate(int k, int argb, float colourWeight, float strength)
@@ -213,12 +235,16 @@ public class ProceduralRenderer
         ScreenEffects effects
     )
     {
-        java.util.Arrays.fill(slotR, 0f);
-        java.util.Arrays.fill(slotG, 0f);
-        java.util.Arrays.fill(slotB, 0f);
-        java.util.Arrays.fill(slotWeight, 0f);
-        java.util.Arrays.fill(slotMax, 0f);
-        java.util.Arrays.fill(slotCeiling, 0f);
+        if (slots != config.profileCount())
+        {
+            resizeSlots(config.profileCount());
+        }
+        Arrays.fill(slotR, 0f);
+        Arrays.fill(slotG, 0f);
+        Arrays.fill(slotB, 0f);
+        Arrays.fill(slotWeight, 0f);
+        Arrays.fill(slotMax, 0f);
+        Arrays.fill(slotCeiling, 0f);
 
         for (int i = 0; i < effects.size(); i++)
         {
@@ -227,7 +253,7 @@ public class ProceduralRenderer
             {
                 continue;
             }
-            int k = e.style;
+            int k = styleOf(e);
             float motion = config.profile(k).motion;
             // Colour mix uses the steady weight; the heartbeat only animates strength, so the blended colour (and the
             // cached gradient paints built from it) stays constant while a warning pulses
@@ -251,7 +277,7 @@ public class ProceduralRenderer
         float blend = 1f - (float) Math.exp(-dtSec * 4.5f);
 
         int dominant = -1;
-        for (int k = 0; k < STYLES; k++)
+        for (int k = 0; k < slots; k++)
         {
             VisualProfile p = config.profile(k);
             float target = 0f;
@@ -304,7 +330,7 @@ public class ProceduralRenderer
         {
             int owner = -1;
             float best = 0.005f;
-            for (int k = 0; k < STYLES; k++)
+            for (int k = 0; k < slots; k++)
             {
                 if (smoothedSlotAlpha[k] > best && slotRgb[k] >= 0 && hasEdge(config.profile(k), e))
                 {
@@ -317,7 +343,7 @@ public class ProceduralRenderer
 
         java.awt.Paint oldPaint = g.getPaint();
         Composite oldComposite = g.getComposite();
-        for (int k = 0; k < STYLES; k++)
+        for (int k = 0; k < slots; k++)
         {
             boolean top = edgeOwner[0] == k;
             boolean bottom = edgeOwner[1] == k;
@@ -531,7 +557,7 @@ public class ProceduralRenderer
             }
             ScreenEffects.Effect e = laneKey[i] == ScreenEffects.NO_KEY ? null : effects.find(laneKey[i]);
             boolean visible = e != null && e.hasIcon();
-            VisualProfile p = config.profile(visible ? e.style : 0);
+            VisualProfile p = config.profile(visible && e.style < config.profileCount() ? e.style : 0);
             double cycle = laneCycle[i];
             laneCycle[i] += dtSec * 0.22 * p.showerSpeed * showerSpeedScale[i];
             if (!visible || cycle < 0.0)
