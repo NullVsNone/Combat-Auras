@@ -34,6 +34,8 @@ Each tracked thing is defined once:
   add new ones with a default, never rename or repurpose one.
 - **Visual styles:** the same, with `VisualStyles` and an immutable `StyleSet`, which `SettingsSnapshot` includes. The
   `StyleUse` names are saved too.
+- **Exports:** `Sharing` reuses those two JSON formats. Its text comes from strangers, so everything read goes through
+  `sanitize()`, and names through `DisplayName` (Swing draws a label starting with `<html>` as a web page).
 - **Per game tick:** trackers update first, then the reminder pipeline, then the status overlay's sampled values,
   then notifications. Render code only reads what the tick produced plus time-based fades.
 

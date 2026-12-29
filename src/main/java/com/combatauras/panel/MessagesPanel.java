@@ -23,9 +23,9 @@ public class MessagesPanel extends EditorPanel<CustomMessage>
 
     @Inject
     public MessagesPanel(CustomMessages messages, VisualStyles styles, ChatTriggers chatTriggers, ClientThread clientThread,
-        IconLoader icons, ColorPickerManager colorPickers)
+        IconLoader icons, ColorPickerManager colorPickers, ShareDialogs share)
     {
-        super("Custom Messages", "Add new message", "Glow the screen when a chat<br>message matches your words.");
+        super(share, "Custom Messages", "Add new message", "Glow the screen when a chat<br>message matches your words.");
         this.messages = messages;
         this.styles = styles;
         this.chatTriggers = chatTriggers;
@@ -56,6 +56,18 @@ public class MessagesPanel extends EditorPanel<CustomMessage>
     void save()
     {
         messages.save();
+    }
+
+    @Override
+    String nameOf(CustomMessage message)
+    {
+        return message.name;
+    }
+
+    @Override
+    void export(List<CustomMessage> chosen)
+    {
+        share.exportMessages(this, chosen);
     }
 
     void preview(CustomMessage m)

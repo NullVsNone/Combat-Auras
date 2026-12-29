@@ -20,6 +20,7 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Fixed
 
+- A custom message phrase with many `*` in it can no longer slow the game down.
 - A thrall left behind (another room, or another of Ocellus's quadrants in The Fractured Archive) now counts as gone after 3 seconds: the reminder shows then, instead of waiting for its full duration to run out.
 - Warnings, ready highlights and the spec orb glow no longer carry over for a moment after a world hop or switching accounts.
 - The Magic tab glow outlines the Magic icon again when Interface Styles or a resource pack replaces the tab's frame.
@@ -37,6 +38,7 @@ All notable changes to Combat Auras. Dates are UTC.
 ### Added
 
 - **Custom messages**: *Enable custom messages (sidepanel)* adds a *Messages* tab to the side panel where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
+- **Export and import** custom messages and visual styles, one or several at a time, as text on your clipboard. Messages bring the styles they use. Importing shows what is in the text first, only ever adds, and skips styles you already have.
 - **Messages from other plugins**: another plugin can show a custom message by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with the message's `slot` number). Each message has an *Allow other plugins* switch, on by default. Works with Watchdog's *Plugin Message* action. Setup and format are in [docs/PLUGIN-MESSAGES.md](docs/PLUGIN-MESSAGES.md).
 - README: a Credits section for the plugins Combat Auras learned from. It is now written for players; technical details moved to `docs/` and CONTRIBUTING.md.
 - **Visual styles**: make any number of looks in the side panel's *Styles* tab, each with its own name, glow edges,

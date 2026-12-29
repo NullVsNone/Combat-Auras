@@ -1,6 +1,7 @@
 package com.combatauras.message;
 
 import com.combatauras.model.MessageSource;
+import com.combatauras.settings.DisplayName;
 import com.combatauras.style.VisualStyles;
 import java.util.EnumSet;
 import java.util.Objects;
@@ -37,7 +38,7 @@ public final class CustomMessage
     public int iconId;
 
     /** Replaces anything missing or out of range (hand-edited or newer JSON) with a usable value. */
-    CustomMessage sanitize()
+    public CustomMessage sanitize()
     {
         EnumSet<MessageSource> known = EnumSet.noneOf(MessageSource.class);
         if (sources != null)
@@ -45,7 +46,7 @@ public final class CustomMessage
             sources.stream().filter(Objects::nonNull).forEach(known::add);
         }
         sources = known;
-        name = name == null || name.trim().isEmpty() ? "Message " + slot : name.trim();
+        name = DisplayName.clean(name, "Message " + slot);
         phrases = phrases == null ? "" : phrases;
         pulse = Math.max(0, Math.min(100, pulse));
         durationSeconds = Math.max(1, Math.min(MAX_DURATION_SECONDS, durationSeconds));

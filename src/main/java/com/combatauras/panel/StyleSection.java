@@ -2,6 +2,7 @@ package com.combatauras.panel;
 
 import com.combatauras.model.ShowerStartLocation;
 import com.combatauras.style.VisualStyle;
+import java.util.List;
 
 /** One visual style in the side panel. */
 class StyleSection extends EditorSection
@@ -40,6 +41,7 @@ class StyleSection extends EditorSection
         row("Shower opacity", "How solid the icons are, in percent.",
             spinner(style.showerOpacity, 10, 100, v -> style.showerOpacity = v));
         button("Preview", "Show it for a few seconds (while logged in)", () -> panel.preview(style));
+        button("Export", "Copy this style to your clipboard, to share it", () -> panel.export(List.of(style)));
         button("Delete", null, () -> panel.delete(style));
         finish(null);
     }

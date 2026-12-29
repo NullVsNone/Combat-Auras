@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
  * RuneLite's Chat Notifications). Client thread only, except {@link #requestedSlot}.
  *
  * <p>Other plugins can light the same messages with a RuneLite {@code PluginMessage}; the format is a public API,
- * documented in the README ("For plugin developers"), so keep it backwards compatible.
+ * documented in docs/PLUGIN-MESSAGES.md, so keep it backwards compatible.
  */
 @Singleton
 public class ChatTriggers
@@ -152,11 +152,10 @@ public class ChatTriggers
             String[] parts = phrase.split("\\*", -1);
             for (int i = 0; i < parts.length; i++)
             {
-                if (i > 0)
-                {
-                    regex.append(".*");
-                }
-                regex.append(Pattern.quote(parts[i]));
+                // Each part settles for its first match: enough to tell whether the line matches, and without going
+                // back over it for every *, which could freeze the game on a phrase with many of them
+                String part = Pattern.quote(parts[i]);
+                regex.append(i == 0 ? part : "(?>.*?" + part + ")");
             }
             out.add(Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
         }

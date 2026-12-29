@@ -95,6 +95,16 @@ Each message has its own color, duration and style. To shower an icon, set *Show
 
 **Using Watchdog?** Its alerts can show your custom messages too. See [Using it with Watchdog](docs/PLUGIN-MESSAGES.md#using-it-with-watchdog).
 
+## Share messages and styles
+
+**To share:** click *Export* at the top of the *Messages* or *Styles* tab and tick the ones you want. To share just one, open it and click *Export* there. The text is copied to your clipboard, so you can paste it to a friend or in Discord.
+
+**To add someone else's:** copy the text they sent you, then click *Import* in either tab. You see what it contains before anything is added.
+
+- Importing never changes or replaces what you already have.
+- Messages bring along the styles they use.
+- Imported messages get new slot numbers. If a Watchdog alert should show one, use its new number.
+
 ## Something not right?
 
 - **A reminder never shows:** check that its section is enabled, and whether *Only remind in combat* is on.

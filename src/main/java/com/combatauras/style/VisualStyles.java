@@ -96,6 +96,17 @@ public class VisualStyles
         return s;
     }
 
+    /** Adds styles made elsewhere, each under a new ID. */
+    public void addAll(List<VisualStyle> added)
+    {
+        for (VisualStyle s : added)
+        {
+            s.id = nextId(current.styles);
+            current.styles.add(s);
+        }
+        save();
+    }
+
     /** Whatever used it goes back to the shared look. */
     public void remove(VisualStyle style)
     {

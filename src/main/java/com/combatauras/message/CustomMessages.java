@@ -74,6 +74,17 @@ public class CustomMessages
         return m;
     }
 
+    /** Adds messages made elsewhere, each under a new slot number. */
+    public void addAll(List<CustomMessage> added)
+    {
+        for (CustomMessage m : added)
+        {
+            m.slot = nextSlot(messages);
+            messages.add(m);
+        }
+        save();
+    }
+
     public void remove(CustomMessage m)
     {
         messages.remove(m);

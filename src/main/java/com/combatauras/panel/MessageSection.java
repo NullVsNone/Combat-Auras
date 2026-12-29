@@ -7,6 +7,7 @@ import com.combatauras.style.VisualStyles;
 import java.awt.Color;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
@@ -72,6 +73,7 @@ class MessageSection extends EditorSection
         refreshIcon();
 
         button("Preview", "Show it now (while logged in)", () -> panel.preview(message));
+        button("Export", "Copy this message to your clipboard, to share it", () -> panel.export(List.of(message)));
         button("Delete", null, () -> panel.delete(message));
 
         JCheckBox enabled = checkbox(message.enabled, on -> message.enabled = on);

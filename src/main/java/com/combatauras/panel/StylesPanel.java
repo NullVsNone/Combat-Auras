@@ -20,9 +20,10 @@ public class StylesPanel extends EditorPanel<VisualStyle>
     private final Provider<StatusOverlay> overlay;
 
     @Inject
-    public StylesPanel(VisualStyles styles, CustomMessages messages, ClientThread clientThread, Provider<StatusOverlay> overlay)
+    public StylesPanel(VisualStyles styles, CustomMessages messages, ClientThread clientThread, Provider<StatusOverlay> overlay,
+        ShareDialogs share)
     {
-        super("Visual Styles", "Add new style", "Give a warning its own glow<br>and icon shower.");
+        super(share, "Visual Styles", "Add new style", "Give a warning its own glow<br>and icon shower.");
         this.styles = styles;
         this.messages = messages;
         this.clientThread = clientThread;
@@ -59,6 +60,18 @@ public class StylesPanel extends EditorPanel<VisualStyle>
     {
         styles.save();
         repaint(); // the lists of styles below show a new name
+    }
+
+    @Override
+    String nameOf(VisualStyle style)
+    {
+        return style.name;
+    }
+
+    @Override
+    void export(List<VisualStyle> chosen)
+    {
+        share.exportStyles(this, chosen);
     }
 
     void preview(VisualStyle style)

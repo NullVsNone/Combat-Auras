@@ -1,6 +1,7 @@
 package com.combatauras.style;
 
 import com.combatauras.model.ShowerStartLocation;
+import com.combatauras.settings.DisplayName;
 import com.combatauras.settings.VisualProfile;
 
 /**
@@ -38,9 +39,9 @@ public class VisualStyle
     }
 
     /** Replaces anything missing or out of range (hand-edited or newer JSON) with a usable value. */
-    VisualStyle sanitize()
+    public VisualStyle sanitize()
     {
-        name = name == null || name.trim().isEmpty() ? "Style " + id : name.trim();
+        name = DisplayName.clean(name, "Style " + id);
         intensity = clamp(intensity, 0, 100);
         depth = clamp(depth, 10, 100);
         tint = clamp(tint, 0, 100);
