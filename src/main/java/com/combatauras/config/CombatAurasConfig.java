@@ -38,7 +38,7 @@ public interface CombatAurasConfig extends Config
     @ConfigSection(name = "Icon Shower", description = "Shared icon shower layout, size and speed.", position = 1, closedByDefault = true)
     String sharedShowerSection = "sharedShowerSection";
 
-    @ConfigSection(name = "Inventory Cooldowns", description = "How cooldowns and ready highlights are drawn on inventory items, and re-dose protection.", position = 2, closedByDefault = true)
+    @ConfigSection(name = "Inventory Cooldowns", description = "How cooldowns and ready highlights are drawn on inventory items.", position = 2, closedByDefault = true)
     String inventoryStyleSection = "inventoryStyleSection";
 
     @ConfigSection(name = "Shared Combat Spells", description = "Settings shared by every tracked spell.", position = 3, closedByDefault = true)

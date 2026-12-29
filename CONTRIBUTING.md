@@ -9,7 +9,7 @@ and what you expected matter most.
 3. Settings follow the standard section layout (Enable at 0, Color 10, Screen glow 11, Shower 12, Notification 14,
    Reminder duration 15, Debug preview 19); `RemindersAndLayoutTest` enforces it.
 4. No reflection, threads, file or network IO in plugin code (Plugin Hub rules).
-5. Update `CHANGELOG.md`.
+5. Update `CHANGELOG.md`. Keep `README.md` for players; technical details go in `docs/` or here.
 
 ## Adding content
 
@@ -27,7 +27,7 @@ Each tracked thing is defined once:
   (behind a `volatile` reference) and hands everything else (cache clears, debug timers, simulated combat) to the
   client thread with `ClientThread.invokeLater`.
 - **Any thread:** `PluginMessage` runs on whichever thread the sending plugin posted from. The handler only reads the
-  message, then triggers it with `ClientThread.invoke`. Its format is public (README, *For plugin developers*):
+  message, then triggers it with `ClientThread.invoke`. Its format is public ([docs/PLUGIN-MESSAGES.md](docs/PLUGIN-MESSAGES.md#for-plugin-developers)):
   add optional keys if needed, but never rename or repurpose existing ones.
 - **Custom messages:** the side panel edits `CustomMessages`, which saves them as JSON and publishes an immutable list
   of `MessageTrigger`s (behind a `volatile` reference) for the client thread. The JSON field names are a saved format:

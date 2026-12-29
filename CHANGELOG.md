@@ -37,8 +37,8 @@ All notable changes to Combat Auras. Dates are UTC.
 ### Added
 
 - **Custom messages**: *Enable custom messages (sidepanel)* adds a sidebar button where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
-- **Messages from other plugins**: another plugin can show a custom message by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with the message's `slot` number). Each message has an *Allow other plugins* switch, on by default. Works with Watchdog's *Plugin Message* action. Setup and format are in the README.
-- README: a Credits section for the plugins Combat Auras learned from. Developer notes moved to CONTRIBUTING.md.
+- **Messages from other plugins**: another plugin can show a custom message by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with the message's `slot` number). Each message has an *Allow other plugins* switch, on by default. Works with Watchdog's *Plugin Message* action. Setup and format are in [docs/PLUGIN-MESSAGES.md](docs/PLUGIN-MESSAGES.md).
+- README: a Credits section for the plugins Combat Auras learned from. It is now written for players; technical details moved to `docs/` and CONTRIBUTING.md.
 - **Visual styles**: four new *Visual Style 1-4* sections, each with its own glow edges, intensity, edge depth,
   tint, motion and shower movement (start edge, travel distance, speed, opacity). Every reminder section has a
   *Visual style* setting (default: the shared look), so for example Low HP can glow on every edge while Thrall

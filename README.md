@@ -1,122 +1,113 @@
 # Combat Auras
 
-A RuneLite plugin that turns combat timers into auras: screen glows, icon showers and inventory highlights. It combines inventory/potion cooldown overlays, procedural health & status screen overlays, and combat spell recast/expiry reminders. Each notification can be customized, allowing for subtle reminders or important call outs.
+Combat Auras is a RuneLite plugin that makes important combat moments hard to miss. The edges of your screen glow, icons shower down, and items light up when your HP is low, your thrall runs out, your potion wears off and more. You choose what it warns you about and how loud each warning is.
 
+It only shows things. It never changes what your clicks do.
 
 ## Screenshots
 
 ### Spell cooldowns
-<img width="257" height="152" alt="image" src="https://github.com/user-attachments/assets/2841bcea-4e45-49e7-bab5-334d5e297b33" />
+<img width="257" height="152" alt="Cooldowns drawn on the spellbook" src="https://github.com/user-attachments/assets/2841bcea-4e45-49e7-bab5-334d5e297b33" />
 
-### Potion Cooldown + Low Prayer (glow/shower/item outline) + Eat Food (cooldown item overlay)
-<img width="3783" height="2013" alt="2026-12-02_08-22-10" src="https://github.com/user-attachments/assets/0f2984f1-a712-4f18-a8b3-8ab76a1ed378" />
+### Potion cooldown, low prayer and food delay
+<img width="3783" height="2013" alt="Low prayer glow with item outlines and cooldowns" src="https://github.com/user-attachments/assets/0f2984f1-a712-4f18-a8b3-8ab76a1ed378" />
 
-### Spell Ready Screen-Edge Glow & Icon Shower (three sides + bottom to top shower)
-<img width="2511" height="1346" alt="image" src="https://github.com/user-attachments/assets/c536bcb6-d2d5-4b54-b954-80eb35fed645" />
+### A spell is ready
+<img width="2511" height="1346" alt="Screen glow on three sides with icons rising from the bottom" src="https://github.com/user-attachments/assets/c536bcb6-d2d5-4b54-b954-80eb35fed645" />
 
-### Multi-Status Vignette & Combined Icon Shower (multiple notifications at once)
-<img width="2208" height="1345" alt="image" src="https://github.com/user-attachments/assets/861d917b-0622-4b5e-a790-1a3a61e11368" />
+### Several warnings at once
+<img width="2208" height="1345" alt="Several warnings sharing one glow and icon shower" src="https://github.com/user-attachments/assets/861d917b-0622-4b5e-a790-1a3a61e11368" />
 
-### Different visual styles + Idle indicator (no shower + higher intensity)
-<img width="2512" height="1341" alt="image" src="https://github.com/user-attachments/assets/604848e7-0d65-4b7c-acb3-ec568e82546d" />
+### A stronger style for the idle warning, without icons
+<img width="2512" height="1341" alt="Strong idle glow without icons" src="https://github.com/user-attachments/assets/604848e7-0d65-4b7c-acb3-ec568e82546d" />
 
-### Different visual styles (all side screen glow + right to left shower)
-<img width="2212" height="1347" alt="image" src="https://github.com/user-attachments/assets/7e834ded-9bfc-48c7-aeb4-234b4d60d496" />
+### Glow on every side, with icons moving right to left
+<img width="2212" height="1347" alt="Glow on every side with icons moving left" src="https://github.com/user-attachments/assets/7e834ded-9bfc-48c7-aeb4-234b4d60d496" />
 
-## Features
+## Getting started
 
-- **Combat spell reminders**: Resurrect Thrall, Death Charge, Mark of Darkness, Ward of Arceuus, Shadow Veil, Corruption, Vengeance, Vengeance Other and Charge are tracked until they can be recast (the later of the buff ending and the recast cooldown), using the same game varbits and durations as RuneLite's Timers & Buffs. Cooldowns are drawn on the spellbook (Resource Pack aware), ready spells and the Magic tab glow, and reminders only appear for the spellbook you are on. Shadow Veil is reminded while pickpocketing (configurable) and Charge only while a god cape is worn.
-- **Inventory cooldowns**: Imbued/Saturated Heart, Surge, divine/antifire/stamina/anti-poison/anti-venom/goading/menaphite/moonlight/prayer regeneration potions, and raid consumables.
-- **Eat / drink delays**: food, combo food (karambwan, halibut, gnome food), potions, barbarian mixes and Varlamore hunter meat follow the game's separate food, combo and potion timers, so combo eats show correctly. Items are recognised from their real Eat/Drink actions (raw, burnt, noted items and furs never match), and a lock only starts once the item is actually consumed. Hunter meat also counts down its delayed second heal, as a draining outline or a small bar.
-- **Expiry-only reminders with expiring-soon warnings**: Heart, potion and boost reminders fire when something you used runs out, never just because a potion is in your inventory. Every spell, the Heart, boost potions and each potion family (stamina, antifire, divine, overload / salts, surge, goading, prayer regeneration, other) has its own *Warn early* lead; antipoison and anti-venom expiry show as the Poison / Venom warning, with their own lead in those sections, so the reminder can start a few seconds before it expires.
-- **Per-stat re-dose levels**: e.g. remind when Ranged drops to +7 and Defence to +5 (Preserve-aware decay estimate).
-- **Status warnings**: low HP, damage flash (scaled by % of max HP, minimum-damage threshold), low prayer, poison, venom, disease, idle, special attack ready, low run energy, unpotted-in-combat (only XP backed by a hit you dealt counts, so teleports, alchemy, lamps and utility casts never trigger it).
-- **Custom messages**: turn on *Enable custom messages (sidepanel)* for a Combat Auras button in the sidebar, and add as many as you like. Each one watches for your words (comma-separated, `*` as a wildcard, like Chat Notifications) in the chat types you pick (game messages, NPC chat, public, private, friends, clan, Group Ironman, trade, broadcasts), and shows a screen glow and, if you give it an item or sprite ID, showering icons, with its own color, duration, pulse and visual style. Other plugins can trigger them too, including [Watchdog](#using-it-with-watchdog) alerts.
-- **Consistent settings**: every warning and spell section has the same layout (Enable, options, Color, Screen glow, Shower icon, extra glow, Notification, Reminder duration, Visual style, Debug preview), its own reminder duration and its own RuneLite notification (sound / tray / flash). Global *Allow* switches and Minimal / Standard / Everything presets sit in the shared sections at the top, along with four *Visual Style* sections: pick one per reminder to give it its own glow edges, strength, depth, tint, motion and shower movement.
-- **Combat detection**: combat starts from what you click (Attack, an attack spell) or hits you deal or take. Talking, trading, following, pickpocket stuns, utility spells such as Vengeance Other, and poison or venom ticks do not count.
-- **Glow edges**: choose any combination of top, bottom, left and right screen edges; corners blend only where two enabled edges meet, and a single edge runs cleanly through the corners.
-- **One look across every system**: a single *Motion strength* drives every animation (screen pulses, the low-HP heartbeat, shower sway, and pulsing, breathing or sweeping icon glows; 0% holds them steady). *Item & spellbook glow strength* (25 to 200%) brightens or dims glows on inventory items, spell icons, the Magic tab and the spec orb, and *Icon opacity* (default 66%) sets how solid showering icons are. Every icon aura (spell icons, the Magic tab, the spec orb, prayer restores) can pulse or stay steady. Every lasting screen glow can use Low Health's heartbeat pulse, and everything new fades in over one game tick (600 ms) instead of popping in.
-- **Lightweight**: nothing is drawn while idle, and the plugin makes no network requests.
-- **Display only**: it never changes, reorders or blocks what a click does.
+1. Turn on **Combat Auras** in RuneLite's plugin list and open its settings.
+2. Under *General Display & Performance*, use *Apply preset* to pick **Minimal**, **Standard** or **Everything**.
+3. Open the section for any warning or spell to turn it on or off, or to change its color, glow and icons.
+4. Tick *Debug preview* in that section to see how it looks without waiting for it in game. Previews switch themselves off the next time you start RuneLite.
 
-## Known limitations
+## What it can do
 
-- **Combat detection is a heuristic.** Combat starts from clicks (Attack, attack spells) and hits you deal or take.
-  It can miss fights started in unusual ways and ends 17 ticks (~10 s) after the last activity.
-- **Some timers come from chat messages** (thrall length, Mark of Darkness, Ward of Arceuus, Shadow Veil). If you turn the plugin on mid-effect, those timers are unknown or estimated until the next cast.
-  Timers backed by game variables (potions, hearts, recast cooldowns) are exact.
-- **After logging in during a spell cooldown**, the game only says "on cooldown", so the full cooldown length is
-  shown until it clears, as in RuneLite's Timers & Buffs.
-- **Dwarf cannon XP** counts for the Unpotted alert only if the game attributes cannon hits to you.
+### Warn you about your character
+- Low HP, big hits, low prayer and low run energy
+- Poison, venom and disease
+- Standing idle, special attack ready, and fighting without a potion boost
 
-## Troubleshooting
+### Remind you to recast spells
+- **Arceuus:** thralls, Death Charge, Mark of Darkness, Ward of Arceuus, Corruption, and Shadow Veil while you pickpocket
+- **Lunar:** Vengeance and Vengeance Other
+- **Standard:** Charge, while you wear a god cape
 
-- **A reminder never shows:** check the section's *Enable*, *Only remind in combat* and, for spells, that you are on
-  that spellbook. Spell reminders also need one cast since login unless *Only remind after cast* is off.
-- **A reminder shows too long or too short:** each section has its own *Reminder duration* (0 = until re-applied)
-  and *Warn early* lead.
-- **Icons look wrong with a resource pack:** toggle Resource Packs or this plugin off and on to rebuild the icons.
-- **Reset everything:** use the *Reset* button at the bottom of the plugin's settings, or pick the *Standard* preset
-  to reset the main toggles only.
-- **Debug previews:** the *Shared Debug Tools* section and each section's *Debug preview* show an effect without
-  waiting for it in game. They switch themselves off on the next client start.
+Cooldowns also show on the spellbook, and spells glow when they are ready. You are only reminded about the spellbook you are on.
 
-## Notifications and privacy
+### Remind you about potions
+- Know when a boost, divine potion, overload, stamina, antifire, goading, prayer regeneration or heart runs out.
+- Get a warning a few seconds early with *Warn early*.
+- Choose the level that counts as "time for another dose", separately for each combat stat.
 
-Each warning can send a RuneLite notification (all off by default); RuneLite's own notification settings and your
-OS decide how they appear. The plugin makes no network requests and stores nothing outside RuneLite's config.
+You are only reminded about potions you have used, not every potion in your inventory.
 
-## Using it with Watchdog
+### Show cooldowns on your items
+- Hearts, surge potions, timed potions and raid supplies
+- Eat and drink delays, including combo food such as karambwans
+- The delayed second heal from Hunter meat
 
-A [Watchdog](https://github.com/adamk33n3r/runelite-watchdog) alert can show a custom message, with no coding:
+### Show your own messages
+Pick words to watch for in chat, and get a glow and icons when they appear. See [Custom messages](#custom-messages).
 
-1. In Combat Auras' settings, turn on *Enable custom messages (sidepanel)*.
-2. Open the Combat Auras button in the sidebar, click the **+**, and note the message's *Slot number*.
-3. In Watchdog, add a **Plugin Message** action (under *Advanced*) to your alert.
-4. Set *Namespace* to `combatauras`, *Method* to `notify` and *Data (JSON)* to `{"slot": 1}`, with your slot number.
+## Make it look the way you want
 
-## For plugin developers
-
-Your plugin can show one of the user's **custom messages** by posting RuneLite's
-[`PluginMessage`](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/events/PluginMessage.java)
-event. You don't need a dependency on Combat Auras; if it isn't installed, nothing happens.
-
-```java
-@Inject
-private EventBus eventBus;
-
-// Shows the custom message with slot number 1
-eventBus.post(new PluginMessage("combatauras", "notify", Map.of("slot", 1)));
-```
-
-| Part | Value |
+| To change | Use |
 | --- | --- |
-| Namespace | `combatauras` |
-| Name | `notify` |
-| `slot` (required) | Whole number, 1 or higher: the message's *Slot number* in the side panel |
+| Which screen edges glow | *Glow edge: Top / Bottom / Left / Right* |
+| How strong the screen glow is | *Effect intensity* and *Edge depth* |
+| How much everything moves | *Motion strength* (0% keeps it still) |
+| How bright items and spells glow | *Item & spellbook glow strength* |
+| How icons fall | The *Icon Shower* section |
 
-Imports: `net.runelite.client.eventbus.EventBus`, `net.runelite.client.events.PluginMessage` and `java.util.Map`.
+- **One warning can look different from the rest.** Set up one of the four *Visual Style* sections, then pick it under *Visual style* in that warning's section.
+- **Glows or icons can be turned off everywhere** with the *Allow* switches in *General Display & Performance*.
+- **Each warning can also send a RuneLite notification.** These are off until you turn them on.
 
-**What your users need to do:** turn on *Enable custom messages (sidepanel)*, which is off by default, then add a
-message in the side panel and give your plugin its *Slot number*. *Allow other plugins* is on by default. No
-words to watch for are needed.
+## Custom messages
 
-**How it behaves**
+1. In *General Display & Performance*, turn on *Enable custom messages (sidepanel)*.
+2. Open the speech bubble button in RuneLite's sidebar and click the **+**.
+3. Under *Messages*, type the words to watch for, separated by commas. They match anywhere in a chat line, and `*` stands for any text, so `need * heals` also matches "need some heals".
+4. Pick the *Chat types* to watch. Hold Ctrl (Cmd on Mac) to pick more than one.
+5. Click *Preview* while logged in to see it. The checkbox next to the message's name turns it on or off.
 
-- The user's settings decide the color, icon, duration, pulse and visual style. A message can't change them.
-- Sending again while the message is up restarts its duration. Post when something happens, not on every tick.
-- You can post from any thread.
-- A message only shows while logged in, and is cleared by a login or world hop.
-- You get no reply. A wrong `slot` is ignored and logged at debug level; a slot with no message, or one that is off
-  or doesn't allow other plugins, is ignored silently.
-- Let your users choose the slot, since every user's messages are their own. A message keeps its number for as long as it exists.
+Each message has its own color, duration and style. To shower an icon, set *Shower icon* to an item or sprite and enter its ID. The [OSRS Wiki](https://oldschool.runescape.wiki) lists item IDs on each item's page.
+
+**Using Watchdog?** Its alerts can show your custom messages too. See [Using it with Watchdog](docs/PLUGIN-MESSAGES.md#using-it-with-watchdog).
+
+## Something not right?
+
+- **A reminder never shows:** check that its section is enabled, and whether *Only remind in combat* is on.
+- **A spell reminder never shows:** be on that spell's spellbook, and cast it once after logging in. *Shared Combat Spells* has *Only remind in combat* and *Only remind after cast*, which you can turn off.
+- **A reminder stays too long or goes too soon:** change *Reminder duration* in its section. 0 keeps it up for as long as it applies.
+- **A timer is wrong after you turn the plugin on:** some spells can't be timed until you cast them again.
+- **It thinks you are still in combat:** combat ends about 10 seconds after the last attack.
+- **Icons look wrong with a resource pack:** turn Combat Auras off and on again.
+- **You want to start over:** click *Reset* at the bottom of the plugin's settings.
+
+Still stuck? [Report a bug](https://github.com/NullVsNone/Combat-Auras/issues/new/choose).
+
+## Privacy
+
+Combat Auras makes no network requests. Your settings are saved with the rest of your RuneLite settings.
 
 ## Credits
 <details>
-<summary>Combat Auras brings together ideas from many plugins. Thank you to to their authors!</summary>
+<summary>Combat Auras brings together ideas from many plugins. Thank you to their authors!</summary>
 
-- RuneLite core: **Timers & Buffs** (varbits and durations for spells and potions) and **Chat Notifications** (the phrase and wildcard format used by custom messages).
-- **Thrall In One** by Mylosis (https://github.com/Mylosis/thrall-in-one): in-game thrall varbit timing.
+- RuneLite core: **Timers & Buffs** (how long spells and potions last) and **Chat Notifications** (how custom messages match your words).
+- **Thrall In One** by Mylosis (https://github.com/Mylosis/thrall-in-one): thrall timing.
 - **Spell Reminder** by PortAGuy (https://github.com/PortAGuy/thrall-helper)
 - **Arceuus Timers** by Mantic-says-hi (https://github.com/Mantic-says-hi/arceuus-timers)
 - **Arceuus Buff Overlay** by jacobgantzpolyglot (https://github.com/jacobgantzpolyglot/Arceeus-CD-Timer)
@@ -135,4 +126,9 @@ words to watch for are needed.
   
 </details>
 
-Want to report a bug or contribute? See [CONTRIBUTING.md](CONTRIBUTING.md).
+## More information
+
+- [What's new](CHANGELOG.md)
+- [How timers and combat detection work](docs/HOW-IT-WORKS.md)
+- [Triggering messages from Watchdog or your own plugin](docs/PLUGIN-MESSAGES.md)
+- [Contributing](CONTRIBUTING.md)
