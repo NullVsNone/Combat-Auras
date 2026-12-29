@@ -26,8 +26,6 @@ import com.combatauras.tracker.ImpactTrackers;
 import com.combatauras.tracker.ItemCooldowns;
 import com.combatauras.tracker.PotionTimers;
 import com.combatauras.tracker.ReminderPipeline;
-import com.combatauras.tracker.RepotProtection;
-import com.combatauras.tracker.SpellRecastProtection;
 import com.combatauras.tracker.UnpottedTracker;
 import com.combatauras.tracker.WarningNotifier;
 import java.util.Set;
@@ -45,13 +43,11 @@ import net.runelite.api.Skill;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.ChatMessage;
-import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.ItemContainerChanged;
-import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
@@ -115,8 +111,6 @@ public class CombatAurasPlugin extends Plugin
     @Inject private ConsumableCatalog catalog;
     @Inject private ReminderPipeline reminders;
     @Inject private NotificationDispatcher notifications;
-    @Inject private RepotProtection repotProtection;
-    @Inject private SpellRecastProtection spellRecastProtection;
 
     @Inject private CooldownRenderer cooldownRenderer;
     @Inject private ProceduralRenderer proceduralRenderer;
@@ -164,8 +158,6 @@ public class CombatAurasPlugin extends Plugin
         binder.bind(ReminderPipeline.class);
         binder.bind(WarningNotifier.class);
         binder.bind(NotificationDispatcher.class);
-        binder.bind(RepotProtection.class);
-        binder.bind(SpellRecastProtection.class);
         binder.bind(CooldownRenderer.class);
         binder.bind(ProceduralRenderer.class);
         binder.bind(StatusOverlay.class);
@@ -452,32 +444,6 @@ public class CombatAurasPlugin extends Plugin
             spellTracker.onPlayerDeath();
             combatState.reset();
         }
-    }
-
-    /**
-     * Deprioritized entries only move when the client sorts the menu, so the flag must be set on ClientTick
-     * (before sorting) and only while the menu is closed - the same approach as core Menu Entry Swapper.
-     */
-    @Subscribe
-    public void onClientTick(ClientTick event)
-    {
-        if (client.getGameState() != GameState.LOGGED_IN || client.isMenuOpen())
-        {
-            return;
-        }
-        repotProtection.apply();
-        spellRecastProtection.apply();
-    }
-
-    @Subscribe
-    public void onMenuEntryAdded(MenuEntryAdded event)
-    {
-        if (client.getGameState() != GameState.LOGGED_IN)
-        {
-            return;
-        }
-        repotProtection.onMenuEntryAdded(event.getMenuEntry());
-        spellRecastProtection.onMenuEntryAdded(event.getMenuEntry());
     }
 
     /**

@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 /**
  * The single classifier for every consumable: which potion effect, boost, food timer, heart or prayer restore an
  * item is. Built from the item's real data (name, inventory actions, noted flag) once per item id and cached, so
- * the per-frame and per-menu-sort callers never touch strings.
+ * the per-frame callers never touch strings.
  * <p>
  * New consumables are added in one place: {@link PotionItems} name rules for timed potions and boosts,
  * {@link FoodCooldownTracker#classify} for eat / drink timers. Anything drinkable with a dose suffix that matches

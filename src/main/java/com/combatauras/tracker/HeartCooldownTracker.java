@@ -132,15 +132,6 @@ public class HeartCooldownTracker
         return itemId == IMBUED_HEART_ID || itemId == SATURATED_HEART_ID;
     }
 
-    /**
-     * Whether a saturated heart's boost (which counts as a divine effect) is still running,
-     * read from the game's SATURATED_HEART_TIME varbit (falling back to the Invigorate click on the first tick).
-     */
-    public boolean isSaturatedBoostActive()
-    {
-        return saturated && !debug && remainingTicks > 0;
-    }
-
     public boolean wasUsedThisSession()
     {
         return usedThisSession;

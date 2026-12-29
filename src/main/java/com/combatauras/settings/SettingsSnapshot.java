@@ -128,7 +128,6 @@ public final class SettingsSnapshot
     private final Notification[] spellNotification = new Notification[SPELLS];
     private final int[] spellDurationSeconds = new int[SPELLS];
     private final int[] spellLeadTicks = new int[SPELLS];
-    private final boolean[] spellRecastProtection = new boolean[SPELLS];
     private final boolean[] spellDebug = new boolean[SPELLS];
     private final float[] spellPulse = new float[SPELLS];
     private final byte[] spellStyle = new byte[SPELLS];
@@ -269,7 +268,6 @@ public final class SettingsSnapshot
             spellNotification[i] = b.notification.apply(c);
             spellDurationSeconds[i] = b.durationSeconds.applyAsInt(c);
             spellLeadTicks[i] = secondsToTicks(b.leadSeconds.applyAsInt(c));
-            spellRecastProtection[i] = b.recastProtection.test(c);
             spellDebug[i] = b.debug.test(c);
             spellPulse[i] = b.pulse.applyAsInt(c) / 100f;
             spellStyle[i] = (byte) b.style.apply(c).ordinal();
@@ -433,11 +431,6 @@ public final class SettingsSnapshot
     public int spellLeadTicks(int index)
     {
         return spellLeadTicks[index];
-    }
-
-    public boolean spellRecastProtection(int index)
-    {
-        return spellRecastProtection[index];
     }
 
     public boolean spellDebug(int index)

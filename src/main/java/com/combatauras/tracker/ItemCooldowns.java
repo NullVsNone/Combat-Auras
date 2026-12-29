@@ -11,7 +11,7 @@ import javax.inject.Singleton;
 import net.runelite.api.Client;
 
 /**
- * The one answer to "is this item on cooldown?", shared by the inventory overlay and re-dose protection.
+ * The one answer to "is this item on cooldown?", for the inventory overlay and reminders.
  */
 @Singleton
 public class ItemCooldowns
@@ -65,26 +65,6 @@ public class ItemCooldowns
     public Cooldown of(int itemId)
     {
         return resolve(catalog.get(itemId), settings.get(), client, heartTracker, potionTimers, boostTimers);
-    }
-
-    /** The "warn early" lead (ticks) of the reminder family this item belongs to; 0 when it has none. */
-    public int leadTicks(int itemId)
-    {
-        ConsumableCatalog.Entry item = catalog.get(itemId);
-        SettingsSnapshot s = settings.get();
-        if (item.heart)
-        {
-            return s.familyLeadTicks(ReminderFamily.HEART.ordinal());
-        }
-        if (item.effect != null)
-        {
-            return s.leadTicks(item.effect);
-        }
-        if (item.boost != null)
-        {
-            return s.familyLeadTicks(ReminderFamily.BOOST.ordinal());
-        }
-        return 0;
     }
 
     static Cooldown resolve(ConsumableCatalog.Entry item, SettingsSnapshot s, Client client,
@@ -148,33 +128,5 @@ public class ItemCooldowns
             return divine;
         }
         return boostCd;
-    }
-
-    /**
-     * A Menaphite remedy strips divine effects (divine potions, saturated heart), so drinking one by
-     * accident while they run throws away the no-decay part of those boosts. Near their end it is the right
-     * move instead: the boosted stat then decays normally rather than dropping to base when the divine expires.
-     * So a boost inside its "warn early" lead no longer counts.
-     */
-    public static boolean isDivineBoostActive(HeartCooldownTracker heartTracker, PotionTimers potionTimers, SettingsSnapshot s)
-    {
-        for (PotionEffect effect : PotionEffect.values())
-        {
-            if (effect.isDivine())
-            {
-                Cooldown cd = potionTimers.getCooldown(effect);
-                if (cd != null && !cd.isReady() && cd.getRemainingTicks() > s.leadTicks(effect))
-                {
-                    return true;
-                }
-            }
-        }
-        return heartTracker.isSaturatedBoostActive()
-            && heartTracker.getCooldown().getRemainingTicks() > s.familyLeadTicks(ReminderFamily.HEART.ordinal());
-    }
-
-    public boolean isDivineBoostActive()
-    {
-        return isDivineBoostActive(heartTracker, potionTimers, settings.get());
     }
 }

@@ -17,12 +17,12 @@ Each tracked thing is defined once:
 
 - **Spell / warning / reminder family / potion family**: an enum entry (`CombatSpell`, `StatusEffect`, `ReminderFamily`, `PotionFamily`), its `@ConfigItem` block, and one row in `settings/Bindings`. Tests fail if any entry has no binding.
 - **Potion, boost or food**: a name rule in `PotionItems` (timed potions and boosts) or `FoodCooldownTracker.classify` (eat / drink timers). `ConsumableCatalog` caches the result per item id and logs unrecognised dosed potions at debug level.
-- **New behaviour**: a `@Singleton` module bound in the plugin's `configure()`, plus one line in the matching event handler.
+- **New behaviour**: a `@Singleton` module bound in the plugin's `configure()`, plus one line in the matching event handler. The plugin is display only: read menu clicks, but never add, reorder, deprioritize or consume menu entries.
 
 ## Threading contract
 
-- **Client thread:** every RuneLite game event (game tick, varbits, hitsplats, menu clicks, chat), the menu
-  protection on client tick, and overlay rendering. All tracker state is owned by this thread.
+- **Client thread:** every RuneLite game event (game tick, varbits, hitsplats, menu clicks, chat) and
+  overlay rendering. All tracker state is owned by this thread.
 - **Swing thread:** the side panel, `ConfigChanged` and `PluginChanged`. The handler only swaps the immutable settings snapshot
   (behind a `volatile` reference) and hands everything else (cache clears, debug timers, simulated combat) to the
   client thread with `ClientThread.invokeLater`.

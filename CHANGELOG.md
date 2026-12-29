@@ -6,6 +6,7 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Removed
 
+- Everything that changed what a click does: *Recast protection* on spells, *Re-dose protection* on potions and the *Menaphite divine guard*, with their settings. The plugin now only displays things; left-clicks on spells and potions are exactly the game's own.
 - The PvP freeze warning.
 
 ### Changed
@@ -14,16 +15,12 @@ All notable changes to Combat Auras. Dates are UTC.
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
 - **Boost potions → After a brew drain** (new): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder. A divine potion, overload or smelling salts running out is not a drain and keeps the full reminder.
 - **Food → Second heal style** (new): the Hunter meat second heal is now a thin amber outline around the meat that drains downward, instead of the small corner ring. Also available: the same outline only once the eat delay ends, or a small bar under the meat that closes in on its center.
-- Thrall recast protection, when on, only covers the style of thrall you have out (and every thrall during the recast cooldown), so switching style is never slowed down.
-- The Menaphite divine guard steps aside inside the divine or heart *warn early* time: a remedy then keeps the boost from dropping to base.
-- Thrall recast protection is now off by default, since an early recast is often wanted to switch thrall.
 - Inventory border default is *Breathing glow*. The *Animated border* style is removed; anyone who had it falls back to the default.
 - Guthixian root has no cooldown or timer on it any more: it is a free all-in-one supply, so drink it whenever you want the boost.
 
 ### Fixed
 
-- A thrall left behind (another room, or another of Ocellus's quadrants in The Fractured Archive) now counts as gone after 3 seconds: the reminder shows and recast protection lifts, instead of both waiting for its full duration to run out.
-- Recast protection is now always off in PvP: the Wilderness and other PvP areas, PvP and Deadman worlds, and Last Man Standing. Jagex's third-party client guidelines prohibit deprioritizing cast options there.
+- A thrall left behind (another room, or another of Ocellus's quadrants in The Fractured Archive) now counts as gone after 3 seconds: the reminder shows then, instead of waiting for its full duration to run out.
 - Warnings, ready highlights and the spec orb glow no longer carry over for a moment after a world hop or switching accounts.
 - The Magic tab glow outlines the Magic icon again when Interface Styles or a resource pack replaces the tab's frame.
 - Spell glows match the icon size when spellbook filtering enlarges the icons.
@@ -32,12 +29,9 @@ All notable changes to Combat Auras. Dates are UTC.
 - Poison and venom splats no longer set off the poison / venom aura while you are immune (Maggot King, Zulrah and the like hit with them as plain damage). They flash as normal damage instead.
 - The Hunter meat second heal no longer disappears when combo eating. Each kind of food and potion now has its own pending click, so a karambwan or potion clicked on the same tick no longer overwrites the hunter meat.
 - Spell timers (notably the thrall) no longer get stuck at 0.6s after teleports, instance changes or moving between areas such as Ocellus's quadrants in The Fractured Archive. A varbit still on more than 5 ticks after the countdown is now treated as stale.
-- Re-dose protection never blocks a sanfew serum (or any other potion that restores prayer at once, such as super restores, moonlight potions and brews). They are often drunk for prayer while their poison immunity or other timer still runs.
-- A boost potion is no longer blocked when the stat has already dropped back to its re-dose level while a divine timer runs, for example Divine ranging then a brew sip down to 99. What a dose would actually give now decides first, as in Potion Boosts and Item Stats.
 - A divine potion's expiry reminder now clears when you re-pot that stat with a regular potion (for example a ranging potion after Divine ranging runs out), not only when you drink the divine again.
 - The Hunter meat second heal now ends on the tick the heal lands, instead of one tick early.
 - Guthixian root shows the regular eat delay. It is never used up, so the delay now starts from the click rather than from the inventory changing.
-- Recast and re-dose protection now work. Spellbook and inventory menu entries are added after the point where they were being deprioritized, so they are now handled as each entry is added.
 - Coarse potion timers (antifire, super antifire, overload and the like) no longer freeze for several seconds after a re-dose. The countdown follows the game's own cycle and re-syncs every time the game steps it down, matching Timers & Buffs.
 
 ### Added
@@ -77,7 +71,6 @@ All notable changes to Combat Auras. Dates are UTC.
   straight back to base when it ends) instead of a decay estimate.
 - When a divine potion ends, only its reminder shows, not the regular potion's as well. Unpotted waits while a
   re-pot reminder for that stat is on screen and only fires if you keep fighting unboosted after it.
-- Re-dose protection allows a left-click drink inside the item's *Warn early* window, so you can pre-pot.
 - *Combat break re-remind* defaults to 30 s (was 120 s), so ready-spell reminders re-arm between kills and rooms.
 - Sanfew serum counts as an antipoison.
 - The Hunter meat eat lock is 3 ticks like other food; its 7-tick heal no longer looks like a lock or flashes ready.
@@ -96,7 +89,7 @@ All notable changes to Combat Auras. Dates are UTC.
 - The thrall icon shower showed the Greater Zombie (melee) icon whatever thrall you used, because all nine spellbook icons registered in turn. It now shows the thrall you last cast.
 
 - Thrall timer: the game turns the thrall varbit on about 5 ticks after the cast message, which wiped the real timer and replaced it with a 17-tick guess (so "Warn early" fired far too soon, most noticeably with boosted Magic). The timer now waits for the varbit and re-anchors on it, and a missed cast message is estimated from boosted Magic.
-- Re-pot protection and reminders for multi-skill potions (super combat and similar) now go by the first skill that needs a dose, so a sip is allowed after a brew drains Attack and Strength while Defence is still boosted.
+- Reminders for multi-skill potions (super combat and similar) now go by the first skill that needs a dose, so a dose counts as useful after a brew drains Attack and Strength while Defence is still boosted.
 - **Thralls, Mark of Darkness, Ward of Arceuus and Shadow Veil** start their real durations again. Since the game's
   August 2026 update these messages begin with a highlight code (`@mes_hl_mag@`) that broke matching.
 - **Thrall warning repeating every 10 seconds**: when a thrall outlasted the plugin's estimate, the reminder and
@@ -104,7 +97,6 @@ All notable changes to Combat Auras. Dates are UTC.
   cancels the timer, and the end of a spell no longer starts a second reminder after a warn-early one.
 - **Spellbook icons** (thrall and every other tracked spell) get their timer, fill and glow again. The spells sit in
   a nested part of the spellbook, so they are now looked up directly.
-- Recast and re-dose protection also work on menu options that carry colour tags.
 - The saturated heart is read from the game, so it is right after logging in mid-cooldown or without the click.
 - The spec orb glow and the debug spell grid no longer disappear when the shared "Spells" master switch is off.
 - Charge's god-cape check now applies on the same tick (it lagged one tick), and resets on logout / hop.

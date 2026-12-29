@@ -15,7 +15,6 @@ import com.combatauras.tracker.HeartCooldownTracker;
 import com.combatauras.tracker.ItemCooldowns;
 import com.combatauras.tracker.PotionItems;
 import com.combatauras.tracker.PotionTimers;
-import com.combatauras.tracker.SpellRecastProtection;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
@@ -23,9 +22,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
-import net.runelite.api.Client;
-import net.runelite.api.Menu;
-import net.runelite.api.MenuEntry;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigItem;
@@ -372,37 +368,11 @@ public class ReviewFixesTest
         HeartCooldownTracker heart = new HeartCooldownTracker();
         heart.onGameTick(fc.client); // no Invigorate click seen
         heart.onGameTick(fc.client);
-        Assert.assertTrue(heart.isSaturatedBoostActive());
         Assert.assertEquals(500, heart.getCooldown().getTotalTicks());
 
         fc.varbit(VarbitID.SATURATED_HEART_TIME, 0);
         heart.onGameTick(fc.client);
-        Assert.assertFalse("imbued heart cooldown", heart.isSaturatedBoostActive());
-    }
-
-    @Test
-    public void taggedCastOptionsAreStillRecastProtected()
-    {
-        boolean[] veng = {false};
-        MenuEntry entry = (MenuEntry) Proxy.newProxyInstance(MenuEntry.class.getClassLoader(), new Class<?>[]{MenuEntry.class},
-            (p, m, a) -> {
-                switch (m.getName())
-                {
-                    case "getOption": return "<col=ffffff>Cast</col>";
-                    case "getTarget": return "<col=00ff00>Vengeance</col>";
-                    case "setDeprioritized":
-                        veng[0] = (Boolean) a[0];
-                        return null;
-                    default: return FakeClient.defaultValue(m.getReturnType());
-                }
-            });
-        FakeClient state = new FakeClient().varbit(VarbitID.VENGEANCE_REBOUND, 1);
-        Menu menu = (Menu) Proxy.newProxyInstance(Menu.class.getClassLoader(), new Class<?>[]{Menu.class},
-            (p, m, a) -> "getMenuEntries".equals(m.getName()) ? new MenuEntry[]{entry} : FakeClient.defaultValue(m.getReturnType()));
-        Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
-            (p, m, a) -> "getMenu".equals(m.getName()) ? menu : m.invoke(state.client, a));
-        new SpellRecastProtection(null, null, null).apply(client, SettingsSnapshot.of(new CombatAurasConfig() {}), new CombatSpellTracker());
-        Assert.assertTrue(veng[0]);
+        Assert.assertEquals("imbued heart cooldown", 700, heart.getCooldown().getTotalTicks());
     }
 
     @Test

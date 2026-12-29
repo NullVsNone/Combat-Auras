@@ -15,11 +15,9 @@ import com.combatauras.tracker.IdleTracker;
 import com.combatauras.tracker.ImpactTracker;
 import com.combatauras.tracker.PotionItems;
 import com.combatauras.tracker.PotionTimers;
-import com.combatauras.tracker.RepotProtection;
 import com.combatauras.tracker.UnpottedTracker;
 import java.lang.reflect.Proxy;
 import net.runelite.api.HitsplatID;
-import net.runelite.api.MenuEntry;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarPlayerID;
@@ -179,37 +177,6 @@ public class TrackersTest
     }
 
     @Test
-    public void menaphiteGuardSeesDivinePotionsAndSaturatedHeart()
-    {
-        FakeClient fc = new FakeClient();
-        PotionTimers potions = new PotionTimers();
-        HeartCooldownTracker heart = new HeartCooldownTracker();
-        com.combatauras.settings.SettingsSnapshot defaults = com.combatauras.settings.SettingsSnapshot.of(new CombatAurasConfig() {});
-        potions.onGameTick(fc.client);
-        heart.onGameTick(fc.client);
-        Assert.assertFalse(com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
-
-        fc.varbit(VarbitID.DIVINECOMBAT_POTION_TIME, 300);
-        potions.onGameTick(fc.client);
-        Assert.assertTrue("divine super combat running", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
-
-        int lead = defaults.leadTicks(PotionEffect.DIVINE_COMBAT);
-        Assert.assertTrue("divines warn early by default", lead > 0);
-        fc.varbit(VarbitID.DIVINECOMBAT_POTION_TIME, lead);
-        potions.onGameTick(fc.client);
-        Assert.assertFalse("about to end: a remedy now keeps the boost", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
-
-        fc.varbit(VarbitID.DIVINECOMBAT_POTION_TIME, 0);
-        potions.onGameTick(fc.client);
-        heart.onInvigorate(HeartCooldownTracker.SATURATED_HEART_ID);
-        fc.varbit(VarbitID.IMBUED_HEART_TIMER, 50);
-        heart.onGameTick(fc.client);
-        Assert.assertTrue("saturated heart boost running", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
-        heart.onInvigorate(HeartCooldownTracker.IMBUED_HEART_ID);
-        Assert.assertFalse("imbued heart is not divine", com.combatauras.tracker.ItemCooldowns.isDivineBoostActive(heart, potions, defaults));
-    }
-
-    @Test
     public void overloadReadsEitherRaidOrNmzVarbitAndDivinesAreInTicks()
     {
         FakeClient fc = new FakeClient().varbit(VarbitID.NZONE_OVERLOAD_POTION_EFFECTS, 20).varbit(VarbitID.DIVINECOMBAT_POTION_TIME, 480);
@@ -340,7 +307,7 @@ public class TrackersTest
         Assert.assertTrue(boosts.getTicksUntilNextDecay() > normal);
     }
 
-    // ---------------------------------------------------------------- re-dose protection
+    // ---------------------------------------------------------------- items
 
     /** Item definition with a name and one inventory action. */
     static net.runelite.api.ItemComposition item(String name, String action)
@@ -356,123 +323,6 @@ public class TrackersTest
                     default: return FakeClient.defaultValue(m.getReturnType());
                 }
             });
-    }
-
-
-    @Test
-    public void repotProtectionStripsColorTagsAndDeprioritizesActivePotions()
-    {
-        HeartCooldownTracker heart = new HeartCooldownTracker();
-        PotionTimers potions = new PotionTimers();
-        BoostPotionTimers boosts = new BoostPotionTimers();
-
-        FakeClient state = new FakeClient().varbit(VarbitID.SUPER_ANTIFIRE_POTION, 12);
-        potions.onGameTick(state.client);
-
-        final boolean[] deprioritized = {false, false};
-        MenuEntry antifire = menuEntry("Drink", 22209, "<col=ff9040>Super antifire potion(4)</col>", deprioritized, 0);
-        MenuEntry stamina = menuEntry("Drink", 12625, "<col=ff9040>Stamina potion(4)</col>", deprioritized, 1);
-        FakeClient menuClient = new FakeClient();
-        net.runelite.api.Menu menu = (net.runelite.api.Menu) Proxy.newProxyInstance(
-            net.runelite.api.Menu.class.getClassLoader(),
-            new Class<?>[]{net.runelite.api.Menu.class},
-            (p, m, a) -> "getMenuEntries".equals(m.getName())
-                ? new MenuEntry[]{antifire, stamina}
-                : FakeClient.defaultValue(m.getReturnType())
-        );
-        Object proxy = Proxy.newProxyInstance(
-            net.runelite.api.Client.class.getClassLoader(),
-            new Class<?>[]{net.runelite.api.Client.class},
-            (p, m, a) -> "getMenu".equals(m.getName())
-                ? menu
-                : m.getName().equals("getVarbitValue") || m.getName().endsWith("SkillLevel") ? 1 : FakeClient.defaultValue(m.getReturnType())
-        );
-
-        net.runelite.api.Client client = (net.runelite.api.Client) proxy;
-        com.combatauras.tracker.ConsumableCatalog catalog = new com.combatauras.tracker.ConsumableCatalog(
-            id -> item(id == 22209 ? "Super antifire potion(4)" : "Stamina potion(4)", "Drink"));
-        com.combatauras.tracker.ItemCooldowns cooldowns = new com.combatauras.tracker.ItemCooldowns(
-            client, new com.combatauras.settings.Settings(DEFAULTS), catalog, heart, potions, boosts);
-        new RepotProtection(client, DEFAULTS, cooldowns).apply();
-        Assert.assertTrue("Active super antifire is deprioritized", deprioritized[0]);
-        Assert.assertFalse("Inactive stamina stays left-click", deprioritized[1]);
-
-        CombatAurasConfig off = new CombatAurasConfig()
-        {
-            @Override
-            public boolean repotProtectionEnabled() { return false; }
-        };
-        deprioritized[0] = false;
-        new RepotProtection(client, off, cooldowns).apply();
-        Assert.assertFalse(deprioritized[0]);
-        Assert.assertNotNull(menuClient.client);
-    }
-
-    @Test
-    public void sanfewIsNeverDeprioritizedWhilePoisonImmunityRuns()
-    {
-        FakeClient fc = new FakeClient().varp(VarPlayerID.POISON, -10); // antipoison range (anti-venom is further below zero)
-        PotionTimers potions = new PotionTimers();
-        potions.onGameTick(fc.client);
-        Assert.assertFalse("immunity running", potions.getCooldown(PotionEffect.ANTIPOISON).isReady());
-
-        final boolean[] flags = {false, false};
-        com.combatauras.tracker.ConsumableCatalog catalog = new com.combatauras.tracker.ConsumableCatalog(
-            id -> item(id == 10925 ? "Sanfew serum(4)" : "Antidote++(4)", "Drink"));
-        com.combatauras.tracker.ItemCooldowns cooldowns = new com.combatauras.tracker.ItemCooldowns(
-            fc.client, new com.combatauras.settings.Settings(DEFAULTS), catalog, new HeartCooldownTracker(), potions,
-            new BoostPotionTimers());
-        RepotProtection protection = new RepotProtection(fc.client, DEFAULTS, cooldowns);
-        protection.onMenuEntryAdded(menuEntry("Drink", 10925, "Sanfew serum(4)", flags, 0));
-        protection.onMenuEntryAdded(menuEntry("Drink", 5952, "Antidote++(4)", flags, 1));
-        Assert.assertFalse("sanfew stays left-click: it doubles as a prayer restore", flags[0]);
-        Assert.assertTrue("a plain antidote is still protected", flags[1]);
-    }
-
-    @Test
-    public void gradualPrayerPotionsAreProtectedButInstantRestoresAreNot()
-    {
-        FakeClient fc = new FakeClient().varbit(VarbitID.PRAYER_REGENERATION_POTION_TIMER, 30)
-            .varbit(VarbitID.RAIDS_PRAYERENHANCE_TIMER, 1).varbit(VarbitID.MOONLIGHT_POTION_TIME, 300);
-        PotionTimers potions = new PotionTimers();
-        potions.onGameTick(fc.client);
-        String[] names = {"Prayer regeneration potion(4)", "Prayer enhance (+)(4)", "Moonlight potion(4)"};
-        PotionEffect[] effects = {PotionEffect.PRAYER_REGENERATION, PotionEffect.PRAYER_ENHANCE, PotionEffect.MOONLIGHT};
-        com.combatauras.tracker.ItemCooldowns cooldowns = new com.combatauras.tracker.ItemCooldowns(
-            fc.client, new com.combatauras.settings.Settings(DEFAULTS),
-            new com.combatauras.tracker.ConsumableCatalog(id -> item(names[id - 1], "Drink")), new HeartCooldownTracker(), potions,
-            new BoostPotionTimers());
-        RepotProtection protection = new RepotProtection(fc.client, DEFAULTS, cooldowns);
-        boolean[] flags = new boolean[3];
-        for (int i = 0; i < names.length; i++)
-        {
-            Assert.assertFalse(names[i] + " running", potions.getCooldown(effects[i]).isReady());
-            protection.onMenuEntryAdded(menuEntry("Drink", i + 1, names[i], flags, i));
-        }
-        Assert.assertTrue("restores over time: a second dose is wasted", flags[0]);
-        Assert.assertTrue("restores over time: a second dose is wasted", flags[1]);
-        Assert.assertFalse("restores prayer at once", flags[2]);
-    }
-
-    private static MenuEntry menuEntry(String option, int itemId, String target, boolean[] flags, int idx)
-    {
-        return (MenuEntry) Proxy.newProxyInstance(
-            MenuEntry.class.getClassLoader(),
-            new Class<?>[]{MenuEntry.class},
-            (p, m, a) -> {
-                switch (m.getName())
-                {
-                    case "getOption": return option;
-                    case "getItemId": return itemId;
-                    case "getTarget": return target;
-                    case "setDeprioritized":
-                        flags[idx] = (Boolean) a[0];
-                        return null;
-                    default:
-                        return FakeClient.defaultValue(m.getReturnType());
-                }
-            }
-        );
     }
 
     // ---------------------------------------------------------------- food

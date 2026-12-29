@@ -19,12 +19,7 @@ public enum CombatSpell
         SpriteID.MagicNecroOn._44,
         VarbitID.ARCEUUS_RESURRECTION_ACTIVE,
         VarbitID.ARCEUUS_RESURRECTION_COOLDOWN,
-        17,
-        new String[]{
-            "Resurrect Lesser Ghost", "Resurrect Superior Ghost", "Resurrect Greater Ghost",
-            "Resurrect Lesser Skeleton", "Resurrect Superior Skeleton", "Resurrect Greater Skeleton",
-            "Resurrect Lesser Zombie", "Resurrect Superior Zombie", "Resurrect Greater Zombie"
-        }
+        17
     ),
     DEATH_CHARGE(
         "Death Charge",
@@ -32,8 +27,7 @@ public enum CombatSpell
         SpriteID.MagicNecroOn._35,
         VarbitID.ARCEUUS_DEATH_CHARGE_ACTIVE,
         VarbitID.ARCEUUS_DEATH_CHARGE_COOLDOWN,
-        100,
-        new String[]{"Death Charge"}
+        100
     ),
     MARK_OF_DARKNESS(
         "Mark of Darkness",
@@ -41,8 +35,7 @@ public enum CombatSpell
         SpriteID.MagicNecroOn._30,
         -1,
         -1,
-        10,
-        new String[]{"Mark of Darkness"}
+        10
     ),
     WARD_OF_ARCEUUS(
         "Ward of Arceuus",
@@ -50,8 +43,7 @@ public enum CombatSpell
         SpriteID.MagicNecroOn._31,
         -1,
         VarbitID.ARCEUUS_WARD_COOLDOWN,
-        50,
-        new String[]{"Ward of Arceuus"}
+        50
     ),
     SHADOW_VEIL(
         "Shadow Veil",
@@ -59,8 +51,7 @@ public enum CombatSpell
         SpriteID.MagicNecroOn._40,
         VarbitID.ARCEUUS_SHADOW_VEIL_ACTIVE,
         VarbitID.ARCEUUS_SHADOW_VEIL_COOLDOWN,
-        50,
-        new String[]{"Shadow Veil"}
+        50
     ),
     CORRUPTION(
         "Corruption",
@@ -68,8 +59,7 @@ public enum CombatSpell
         SpriteID.MagicNecroOn._32,
         -1,
         VarbitID.ARCEUUS_CORRUPTION_COOLDOWN,
-        50,
-        new String[]{"Lesser Corruption", "Greater Corruption"}
+        50
     ),
     VENGEANCE(
         "Vengeance",
@@ -77,8 +67,7 @@ public enum CombatSpell
         SpriteID.LunarMagicOn._21,
         -1,
         VarbitID.VENGEANCE_TIMELIMIT,
-        50,
-        new String[]{"Vengeance"}
+        50
     ),
     VENGEANCE_OTHER(
         "Vengeance Other",
@@ -86,8 +75,7 @@ public enum CombatSpell
         SpriteID.LunarMagicOn._18,
         -1,
         VarbitID.VENGEANCE_TIMELIMIT,
-        50,
-        new String[]{"Vengeance Other"}
+        50
     ),
     CHARGE(
         "Charge",
@@ -95,8 +83,7 @@ public enum CombatSpell
         SpriteID.Magicon2._3,
         -1,
         -1,
-        0,
-        new String[]{"Charge"}
+        0
     );
 
     public enum Spellbook
@@ -125,7 +112,6 @@ public enum CombatSpell
     private final int activeVarbitId;
     private final int cooldownVarbitId;
     private final int cooldownTicks;
-    private final String[] widgetNames;
 
     CombatSpell(
         String displayName,
@@ -133,8 +119,7 @@ public enum CombatSpell
         int fallbackSpriteId,
         int activeVarbitId,
         int cooldownVarbitId,
-        int cooldownTicks,
-        String[] widgetNames
+        int cooldownTicks
     )
     {
         this.displayName = displayName;
@@ -143,7 +128,6 @@ public enum CombatSpell
         this.activeVarbitId = activeVarbitId;
         this.cooldownVarbitId = cooldownVarbitId;
         this.cooldownTicks = cooldownTicks;
-        this.widgetNames = widgetNames;
     }
 
     public String getDisplayName()
@@ -210,21 +194,5 @@ public enum CombatSpell
         COMPONENTS[VENGEANCE.ordinal()] = new int[]{MagicSpellbook.VENGEANCE};
         COMPONENTS[VENGEANCE_OTHER.ordinal()] = new int[]{MagicSpellbook.VENGEANCE_OTHER};
         COMPONENTS[CHARGE.ordinal()] = new int[]{MagicSpellbook.CHARGE};
-    }
-
-    public boolean matchesWidgetName(String cleanedName)
-    {
-        if (cleanedName == null || cleanedName.isEmpty())
-        {
-            return false;
-        }
-        for (String name : widgetNames)
-        {
-            if (name.equalsIgnoreCase(cleanedName))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 }

@@ -363,19 +363,6 @@ public class CombatSpellTracker
     }
 
     /**
-     * Whether casting {@code spellName} would swap a running thrall for another style (say ghost to zombie), which
-     * is done on purpose. False for the same style, when the running one is unknown, or while the spells are on
-     * their recast cooldown.
-     */
-    public boolean isThrallSwitch(String spellName)
-    {
-        int current = thrallSlot(lastThrallComponent);
-        int next = thrallSlot(thrallComponentFor(spellName));
-        return current >= 0 && next >= 0 && current % 3 != next % 3
-            && cooldownTicks[CombatSpell.RESURRECT_THRALL.ordinal()] <= 0;
-    }
-
-    /**
      * Starts (or restarts) a spell's buff duration. Public for tests and debug tooling.
      */
     public void startActive(CombatSpell spell, int ticks)

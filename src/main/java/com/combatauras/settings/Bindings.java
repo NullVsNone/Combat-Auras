@@ -61,14 +61,13 @@ public final class Bindings
         final Function<CombatAurasConfig, Notification> notification;
         final ToIntFunction<CombatAurasConfig> durationSeconds;
         final ToIntFunction<CombatAurasConfig> leadSeconds;
-        final Predicate<CombatAurasConfig> recastProtection;
         final Predicate<CombatAurasConfig> debug;
 
         Spell(Predicate<CombatAurasConfig> enabled, Function<CombatAurasConfig, Color> color,
             Predicate<CombatAurasConfig> glow, Predicate<CombatAurasConfig> shower,
             Predicate<CombatAurasConfig> spellbook, Function<CombatAurasConfig, Notification> notification,
             ToIntFunction<CombatAurasConfig> durationSeconds, ToIntFunction<CombatAurasConfig> leadSeconds,
-            Predicate<CombatAurasConfig> recastProtection, Predicate<CombatAurasConfig> debug)
+            Predicate<CombatAurasConfig> debug)
         {
             this.enabled = enabled;
             this.color = color;
@@ -78,7 +77,6 @@ public final class Bindings
             this.notification = notification;
             this.durationSeconds = durationSeconds;
             this.leadSeconds = leadSeconds;
-            this.recastProtection = recastProtection;
             this.debug = debug;
         }
     }
@@ -201,55 +199,54 @@ public final class Bindings
             CombatAurasConfig::spellThrallGlow, CombatAurasConfig::spellThrallShower,
             CombatAurasConfig::spellThrallSpellbook, CombatAurasConfig::spellThrallNotification,
             CombatAurasConfig::spellThrallDurationSeconds, CombatAurasConfig::spellThrallLeadSeconds,
-            CombatAurasConfig::spellThrallRecastProtection, CombatAurasConfig::debugSpellThrall));
+            CombatAurasConfig::debugSpellThrall));
         SPELLS.put(CombatSpell.DEATH_CHARGE, new Spell(
             CombatAurasConfig::spellDeathChargeEnabled, CombatAurasConfig::spellDeathChargeColor,
             CombatAurasConfig::spellDeathChargeGlow, CombatAurasConfig::spellDeathChargeShower,
             CombatAurasConfig::spellDeathChargeSpellbook, CombatAurasConfig::spellDeathChargeNotification,
             CombatAurasConfig::spellDeathChargeDurationSeconds, CombatAurasConfig::spellDeathChargeLeadSeconds,
-            CombatAurasConfig::spellDeathChargeRecastProtection, CombatAurasConfig::debugSpellDeathCharge));
+            CombatAurasConfig::debugSpellDeathCharge));
         SPELLS.put(CombatSpell.MARK_OF_DARKNESS, new Spell(
             CombatAurasConfig::spellMarkOfDarknessEnabled, CombatAurasConfig::spellMarkOfDarknessColor,
             CombatAurasConfig::spellMarkOfDarknessGlow, CombatAurasConfig::spellMarkOfDarknessShower,
             CombatAurasConfig::spellMarkOfDarknessSpellbook, CombatAurasConfig::spellMarkOfDarknessNotification,
             CombatAurasConfig::spellMarkOfDarknessDurationSeconds, CombatAurasConfig::spellMarkOfDarknessLeadSeconds,
-            CombatAurasConfig::spellMarkOfDarknessRecastProtection, CombatAurasConfig::debugSpellMarkOfDarkness));
+            CombatAurasConfig::debugSpellMarkOfDarkness));
         SPELLS.put(CombatSpell.WARD_OF_ARCEUUS, new Spell(
             CombatAurasConfig::spellWardOfArceuusEnabled, CombatAurasConfig::spellWardOfArceuusColor,
             CombatAurasConfig::spellWardOfArceuusGlow, CombatAurasConfig::spellWardOfArceuusShower,
             CombatAurasConfig::spellWardOfArceuusSpellbook, CombatAurasConfig::spellWardOfArceuusNotification,
             CombatAurasConfig::spellWardOfArceuusDurationSeconds, CombatAurasConfig::spellWardOfArceuusLeadSeconds,
-            CombatAurasConfig::spellWardOfArceuusRecastProtection, CombatAurasConfig::debugSpellWardOfArceuus));
+            CombatAurasConfig::debugSpellWardOfArceuus));
         SPELLS.put(CombatSpell.SHADOW_VEIL, new Spell(
             CombatAurasConfig::spellShadowVeilEnabled, CombatAurasConfig::spellShadowVeilColor,
             CombatAurasConfig::spellShadowVeilGlow, CombatAurasConfig::spellShadowVeilShower,
             CombatAurasConfig::spellShadowVeilSpellbook, CombatAurasConfig::spellShadowVeilNotification,
             CombatAurasConfig::spellShadowVeilDurationSeconds, CombatAurasConfig::spellShadowVeilLeadSeconds,
-            CombatAurasConfig::spellShadowVeilRecastProtection, CombatAurasConfig::debugSpellShadowVeil));
+            CombatAurasConfig::debugSpellShadowVeil));
         SPELLS.put(CombatSpell.CORRUPTION, new Spell(
             CombatAurasConfig::spellCorruptionEnabled, CombatAurasConfig::spellCorruptionColor,
             CombatAurasConfig::spellCorruptionGlow, CombatAurasConfig::spellCorruptionShower,
             CombatAurasConfig::spellCorruptionSpellbook, CombatAurasConfig::spellCorruptionNotification,
             CombatAurasConfig::spellCorruptionDurationSeconds, CombatAurasConfig::spellCorruptionLeadSeconds,
-            CombatAurasConfig::spellCorruptionRecastProtection, CombatAurasConfig::debugSpellCorruption));
+            CombatAurasConfig::debugSpellCorruption));
         SPELLS.put(CombatSpell.VENGEANCE, new Spell(
             CombatAurasConfig::spellVengeanceEnabled, CombatAurasConfig::spellVengeanceColor,
             CombatAurasConfig::spellVengeanceGlow, CombatAurasConfig::spellVengeanceShower,
             CombatAurasConfig::spellVengeanceSpellbook, CombatAurasConfig::spellVengeanceNotification,
             CombatAurasConfig::spellVengeanceDurationSeconds, CombatAurasConfig::spellVengeanceLeadSeconds,
-            CombatAurasConfig::spellVengeanceRecastProtection, CombatAurasConfig::debugSpellVengeance));
+            CombatAurasConfig::debugSpellVengeance));
         SPELLS.put(CombatSpell.VENGEANCE_OTHER, new Spell(
             CombatAurasConfig::spellVengeanceOtherEnabled, CombatAurasConfig::spellVengeanceOtherColor,
             CombatAurasConfig::spellVengeanceOtherGlow, CombatAurasConfig::spellVengeanceOtherShower,
             CombatAurasConfig::spellVengeanceOtherSpellbook, CombatAurasConfig::spellVengeanceOtherNotification,
             CombatAurasConfig::spellVengeanceOtherDurationSeconds, CombatAurasConfig::spellVengeanceOtherLeadSeconds,
-            CombatAurasConfig::spellVengeanceOtherRecastProtection, CombatAurasConfig::debugSpellVengeanceOther));
+            CombatAurasConfig::debugSpellVengeanceOther));
         SPELLS.put(CombatSpell.CHARGE, new Spell(
             CombatAurasConfig::spellChargeEnabled, CombatAurasConfig::spellChargeColor,
             CombatAurasConfig::spellChargeGlow, CombatAurasConfig::spellChargeShower,
             CombatAurasConfig::spellChargeSpellbook, CombatAurasConfig::spellChargeNotification,
             CombatAurasConfig::spellChargeDurationSeconds, CombatAurasConfig::spellChargeLeadSeconds,
-            NEVER, // Charge can always be recast to refresh it
             CombatAurasConfig::debugSpellCharge));
 
         STATUSES.put(StatusEffect.LOW_HEALTH, new Status(

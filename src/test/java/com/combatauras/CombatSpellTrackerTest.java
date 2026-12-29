@@ -201,21 +201,6 @@ public class CombatSpellTrackerTest
     }
 
     @Test
-    public void switchingThrallStyleIsNotARepeatCast()
-    {
-        FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 99);
-        CombatSpellTracker tracker = new CombatSpellTracker();
-        Assert.assertFalse("no thrall seen yet", tracker.isThrallSwitch("Resurrect Greater Zombie"));
-        tracker.onChatMessage(fc.client, "You resurrect a greater ghostly thrall.");
-        Assert.assertTrue(tracker.isThrallSwitch("Resurrect Greater Zombie"));
-        Assert.assertTrue(tracker.isThrallSwitch("Resurrect Superior Skeleton"));
-        Assert.assertFalse("same thrall", tracker.isThrallSwitch("Resurrect Greater Ghost"));
-        Assert.assertFalse("same style, weaker tier", tracker.isThrallSwitch("Resurrect Lesser Ghost"));
-        tracker.startCooldownTimer(CombatSpell.RESURRECT_THRALL, 10);
-        Assert.assertFalse("nothing can be cast yet", tracker.isThrallSwitch("Resurrect Greater Zombie"));
-    }
-
-    @Test
     public void thrallDurationUsesBoostedMagicAndMasterTier()
     {
         FakeClient fc = new FakeClient().level(Skill.MAGIC, 99, 109);
@@ -503,17 +488,5 @@ public class CombatSpellTrackerTest
         Assert.assertFalse(tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 1, twelve, now + 13_000_000_000L));
         Assert.assertTrue("New combat session re-arms", tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 2, twelve, now + 135_000_000_000L));
         Assert.assertTrue("0 = unlimited", tracker.isWithinShowerDuration(CombatSpell.RESURRECT_THRALL, 2, unlimited, now + 999_000_000_000L));
-    }
-
-    @Test
-    public void widgetNameMatching()
-    {
-        Assert.assertTrue(CombatSpell.RESURRECT_THRALL.matchesWidgetName("Resurrect Greater Ghost"));
-        Assert.assertTrue(CombatSpell.RESURRECT_THRALL.matchesWidgetName("resurrect lesser skeleton"));
-        Assert.assertTrue(CombatSpell.CORRUPTION.matchesWidgetName("Greater Corruption"));
-        Assert.assertTrue(CombatSpell.VENGEANCE_OTHER.matchesWidgetName("Vengeance Other"));
-        Assert.assertFalse(CombatSpell.VENGEANCE.matchesWidgetName("Vengeance Other"));
-        Assert.assertFalse(CombatSpell.VENGEANCE.matchesWidgetName(""));
-        Assert.assertFalse(CombatSpell.VENGEANCE.matchesWidgetName(null));
     }
 }

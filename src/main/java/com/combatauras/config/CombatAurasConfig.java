@@ -468,12 +468,6 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "readyColor", name = "Ready color", description = "Color used for inventory item ready flash/outline.", section = inventoryStyleSection, position = 7)
     default Color readyColor() { return new Color(0, 255, 48, 210); }
 
-    @ConfigItem(keyName = "repotProtectionEnabled", name = "Re-dose protection", description = "Deprioritize left-click Drink/Invigorate/Apply/Crush on items still on cooldown.", section = inventoryStyleSection, position = 8)
-    default boolean repotProtectionEnabled() { return true; }
-
-    @ConfigItem(keyName = "menaphiteDivineGuard", name = "Menaphite divine guard", description = "Deprioritize left-click Drink on a Menaphite remedy while a divine potion or saturated heart boost is active, since the remedy removes divine effects (right-click still drinks). Allowed again inside the divine or heart \"warn early\" time, when a remedy keeps the boost from dropping to base.", section = inventoryStyleSection, position = 9)
-    default boolean menaphiteDivineGuard() { return true; }
-
     // =========================================================================
     // Shared Combat Spells
     // =========================================================================
@@ -1199,9 +1193,6 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "spellThrallLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellThrallSection, position = 4)
     default int spellThrallLeadSeconds() { return 3; }
 
-    @ConfigItem(keyName = "spellThrallRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on the same style of thrall while yours is still with you, and on every Resurrect spell during the recast cooldown. Switching style (e.g. ghost to zombie) is always allowed. Right-click still casts.", section = spellThrallSection, position = 3)
-    default boolean spellThrallRecastProtection() { return false; }
-
 
     @ConfigItem(keyName = "thrallRemindOnCombatStart", name = "Remind on combat start", description = "Remind to summon a Thrall as soon as combat starts, even before your first cast.", section = spellThrallSection, position = 2)
     default boolean thrallRemindOnCombatStart() { return true; }
@@ -1250,9 +1241,6 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "spellDeathChargeLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellDeathChargeSection, position = 2)
     default int spellDeathChargeLeadSeconds() { return 0; }
 
-    @ConfigItem(keyName = "spellDeathChargeRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Death Charge while it is active or on cooldown (right-click still casts).", section = spellDeathChargeSection, position = 1)
-    default boolean spellDeathChargeRecastProtection() { return true; }
-
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "spellDeathChargePulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = spellDeathChargeSection, position = 9)
@@ -1297,9 +1285,6 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "spellMarkOfDarknessLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellMarkOfDarknessSection, position = 2)
     default int spellMarkOfDarknessLeadSeconds() { return 0; }
 
-    @ConfigItem(keyName = "spellMarkOfDarknessRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Mark of Darkness while it is active or on cooldown (off by default: some players refresh it early) (right-click still casts).", section = spellMarkOfDarknessSection, position = 1)
-    default boolean spellMarkOfDarknessRecastProtection() { return false; }
-
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "spellMarkOfDarknessPulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = spellMarkOfDarknessSection, position = 9)
@@ -1343,9 +1328,6 @@ public interface CombatAurasConfig extends Config
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "spellWardOfArceuusLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellWardOfArceuusSection, position = 2)
     default int spellWardOfArceuusLeadSeconds() { return 0; }
-
-    @ConfigItem(keyName = "spellWardOfArceuusRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Ward of Arceuus while it is on cooldown (right-click still casts).", section = spellWardOfArceuusSection, position = 1)
-    default boolean spellWardOfArceuusRecastProtection() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1394,9 +1376,6 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "spellShadowVeilContext", name = "Remind when", description = "Shadow Veil reduces failed-pickpocket stuns, so by default it is only reminded while pickpocketing (within ~60 s of a Pickpocket click).", section = spellShadowVeilSection, position = 2)
     default ReminderContext spellShadowVeilContext() { return ReminderContext.THIEVING; }
 
-    @ConfigItem(keyName = "spellShadowVeilRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Shadow Veil while it is active or on cooldown (right-click still casts).", section = spellShadowVeilSection, position = 1)
-    default boolean spellShadowVeilRecastProtection() { return true; }
-
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "spellShadowVeilPulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = spellShadowVeilSection, position = 9)
@@ -1440,9 +1419,6 @@ public interface CombatAurasConfig extends Config
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "spellCorruptionLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellCorruptionSection, position = 2)
     default int spellCorruptionLeadSeconds() { return 0; }
-
-    @ConfigItem(keyName = "spellCorruptionRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Lesser/Greater Corruption while it is on cooldown (right-click still casts).", section = spellCorruptionSection, position = 1)
-    default boolean spellCorruptionRecastProtection() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
@@ -1488,9 +1464,6 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "spellVengeanceLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellVengeanceSection, position = 2)
     default int spellVengeanceLeadSeconds() { return 0; }
 
-    @ConfigItem(keyName = "spellVengeanceRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Vengeance while it is still charged or on cooldown (right-click still casts).", section = spellVengeanceSection, position = 1)
-    default boolean spellVengeanceRecastProtection() { return true; }
-
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(keyName = "spellVengeancePulse", name = "Heartbeat pulse", description = "Low-HP-style heartbeat on this screen glow (scaled by Motion strength). 0% keeps the default look.", section = spellVengeanceSection, position = 9)
@@ -1534,9 +1507,6 @@ public interface CombatAurasConfig extends Config
     @Units(Units.SECONDS)
     @ConfigItem(keyName = "spellVengeanceOtherLeadSeconds", name = "Warn early", description = "Start the reminder this many seconds before the spell can be recast (0 = when it can).", section = spellVengeanceOtherSection, position = 2)
     default int spellVengeanceOtherLeadSeconds() { return 0; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherRecastProtection", name = "Recast protection", description = "Deprioritize left-click Cast on Vengeance Other while it is on cooldown (right-click still casts).", section = spellVengeanceOtherSection, position = 1)
-    default boolean spellVengeanceOtherRecastProtection() { return true; }
 
     @Range(min = 0, max = 100)
     @Units(Units.PERCENT)
