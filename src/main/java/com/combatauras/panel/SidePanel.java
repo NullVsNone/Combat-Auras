@@ -1,10 +1,6 @@
 package com.combatauras.panel;
 
 import com.combatauras.message.CustomMessages;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -16,6 +12,27 @@ import net.runelite.client.ui.NavigationButton;
 @Singleton
 public class SidePanel
 {
+    /** # outline, L light edge, P parchment, S shaded edge, r red text */
+    private static final int[] ICON_COLORS = {0xFF000001, 0xFFE8DCB5, 0xFFC8B68C, 0xFF94866D, 0xFF8B1A1A};
+    private static final String[] ICON = {
+        "................",
+        "..############..",
+        ".#LLLLLLLLLLLL#.",
+        "#LPPPPPPPPPPPPS#",
+        "#LPPPPPPrrPPPPS#",
+        "#LPPPPPPrrPPPPS#",
+        "#LPPPPPPrrPPPPS#",
+        "#LPPPPPPrrPPPPS#",
+        "#LPPPPPPPPPPPPS#",
+        "#LPPPPPPrrPPPPS#",
+        "#LPPPPPPPPPPPPS#",
+        ".#SSPPPSSSSSSS#.",
+        "..##PPS#######..",
+        "...#PS#.........",
+        "...#S#..........",
+        "...##...........",
+    };
+
     private final ClientToolbar toolbar;
     private final Provider<MessagesPanel> panelProvider;
     private final CustomMessages messages;
@@ -61,26 +78,21 @@ public class SidePanel
         }
     }
 
-    /** A speech bubble with a glowing edge. */
+    /** Pixel-art parchment speech bubble in the game's interface colors. */
     static BufferedImage drawIcon()
     {
-        BufferedImage image = new BufferedImage(24, 24, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = image.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        int[] tailX = {6, 12, 6};
-        int[] tailY = {15, 16, 22};
-        g.setColor(new Color(170, 90, 255, 90));
-        g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawRoundRect(3, 4, 17, 12, 7, 7);
-        g.setColor(new Color(190, 120, 255));
-        g.fillRoundRect(3, 4, 18, 13, 7, 7);
-        g.fillPolygon(tailX, tailY, 3);
-        g.setColor(Color.WHITE);
-        for (int x = 7; x <= 15; x += 4)
+        BufferedImage image = new BufferedImage(ICON[0].length(), ICON.length, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < ICON.length; y++)
         {
-            g.fillOval(x, 9, 3, 3);
+            for (int x = 0; x < ICON[y].length(); x++)
+            {
+                int color = "#LPSr".indexOf(ICON[y].charAt(x));
+                if (color >= 0)
+                {
+                    image.setRGB(x, y, ICON_COLORS[color]);
+                }
+            }
         }
-        g.dispose();
         return image;
     }
 }

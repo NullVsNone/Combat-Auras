@@ -71,7 +71,7 @@ OS decide how they appear. The plugin makes no network requests and stores nothi
 A [Watchdog](https://github.com/adamk33n3r/runelite-watchdog) alert can show a custom message, with no coding:
 
 1. In Combat Auras' settings, turn on *Enable custom messages (sidepanel)*.
-2. Open the Combat Auras button in the sidebar, click *Add*, and note the message's *Slot number*.
+2. Open the Combat Auras button in the sidebar, click the **+**, and note the message's *Slot number*.
 3. In Watchdog, add a **Plugin Message** action (under *Advanced*) to your alert.
 4. Set *Namespace* to `combatauras`, *Method* to `notify` and *Data (JSON)* to `{"slot": 1}`, with your slot number.
 
@@ -98,7 +98,7 @@ eventBus.post(new PluginMessage("combatauras", "notify", Map.of("slot", 1)));
 Imports: `net.runelite.client.eventbus.EventBus`, `net.runelite.client.events.PluginMessage` and `java.util.Map`.
 
 **What your users need to do:** turn on *Enable custom messages (sidepanel)*, which is off by default, then add a
-message in the side panel and give your plugin its *Slot number*. *Other plugins can trigger it* is on by default. No
+message in the side panel and give your plugin its *Slot number*. *Allow other plugins* is on by default. No
 words to watch for are needed.
 
 **How it behaves**
