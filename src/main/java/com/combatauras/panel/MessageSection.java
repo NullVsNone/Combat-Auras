@@ -5,17 +5,12 @@ import com.combatauras.message.IconType;
 import com.combatauras.model.MessageSource;
 import com.combatauras.style.VisualStyles;
 import java.awt.Color;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import net.runelite.client.ui.components.ColorJButton;
-import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
-import net.runelite.client.util.ColorUtil;
 
 /** One custom message in the side panel. */
 class MessageSection extends EditorSection
@@ -47,13 +42,14 @@ class MessageSection extends EditorSection
         row("Allow other plugins", "Let your other plugins (such as Watchdog) trigger this message, with or without phrases.",
             checkbox(message.fromPlugins, on -> message.fromPlugins = on));
         row("Slot number", "The number another plugin sends to trigger this message.", new JLabel(String.valueOf(message.slot)));
-        row("Color", "Color of this message's screen glow.", color());
+        row("Color", "Color of this message's screen glow.",
+            color(panel.colorPickers(), new Color(message.color, true), message.name, c -> message.color = c.getRGB()));
         row("Screen glow", "Show the screen-edge glow.", checkbox(message.glow, on -> message.glow = on));
         row("Heartbeat pulse", "Low-HP-style heartbeat on this screen glow, in percent. 0 keeps it steady.",
             spinner(message.pulse, 0, 100, v -> message.pulse = v));
         row("Duration", "Seconds it stays up after it last triggered.",
             spinner(message.durationSeconds, 1, CustomMessage.MAX_DURATION_SECONDS, v -> message.durationSeconds = v));
-        row("Visual style", "Which look this message uses: the shared settings, or a style from the Styles tab.",
+        row("Visual style", "Which look this message uses: the shared look from the plugin's settings, or a style from the Styles tab.",
             styleBox(styles, styles.find(message.styleId), COMBO_BOX_WIDTH, v -> message.styleId = v.id));
 
         row("Shower icon", "Shower an item or a game sprite down the screen (needs Allow icon showers).",
@@ -111,35 +107,5 @@ class MessageSection extends EditorSection
                 iconPreview.setToolTipText(text);
             }
         });
-    }
-
-    private ColorJButton color()
-    {
-        Color current = new Color(message.color, true);
-        ColorJButton button = new ColorJButton(hex(current), current);
-        button.setFocusable(false);
-        button.addMouseListener(new MouseAdapter()
-        {
-            @Override
-            public void mouseClicked(MouseEvent e)
-            {
-                RuneliteColorPicker picker = panel.colorPickers().create(MessageSection.this, button.getColor(), message.name, false);
-                picker.setLocationRelativeTo(button);
-                picker.setOnColorChange(c ->
-                {
-                    button.setColor(c);
-                    button.setText(hex(c));
-                    message.color = c.getRGB();
-                });
-                picker.setOnClose(c -> changed());
-                picker.setVisible(true);
-            }
-        });
-        return button;
-    }
-
-    private static String hex(Color color)
-    {
-        return "#" + ColorUtil.colorToAlphaHexCode(color).toUpperCase();
     }
 }

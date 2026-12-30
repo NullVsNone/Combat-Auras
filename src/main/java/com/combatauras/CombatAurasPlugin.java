@@ -5,6 +5,7 @@ import com.google.inject.Provides;
 import com.combatauras.config.CombatAurasConfig;
 import com.combatauras.message.CustomMessages;
 import com.combatauras.overlay.StatusOverlay;
+import com.combatauras.overlay.WarningPreview;
 import com.combatauras.overlay.InventoryCooldownOverlay;
 import com.combatauras.overlay.SpellCooldownOverlay;
 import com.combatauras.panel.CombatAurasPanel;
@@ -13,8 +14,11 @@ import com.combatauras.panel.MessagesPanel;
 import com.combatauras.panel.ShareDialogs;
 import com.combatauras.panel.SidePanel;
 import com.combatauras.panel.StylesPanel;
+import com.combatauras.panel.WarningsPanel;
 import com.combatauras.render.CooldownRenderer;
 import com.combatauras.render.ProceduralRenderer;
+import com.combatauras.settings.ConfigStore;
+import com.combatauras.settings.OldSettings;
 import com.combatauras.settings.Settings;
 import com.combatauras.share.Sharing;
 import com.combatauras.style.VisualStyles;
@@ -99,7 +103,6 @@ public class CombatAurasPlugin extends Plugin
     @Inject private ClientThread clientThread;
     @Inject private DamageFeedback damageFeedback;
     @Inject private EquipmentState equipment;
-    @Inject private PresetApplier presets;
     @Inject private VisualStyles styles;
     @Inject private CustomMessages messages;
     @Inject private SidePanel sidePanel;
@@ -145,7 +148,6 @@ public class CombatAurasPlugin extends Plugin
         binder.bind(VisualStyles.class);
         binder.bind(DamageFeedback.class);
         binder.bind(EquipmentState.class);
-        binder.bind(PresetApplier.class);
         binder.bind(CustomMessages.class);
         binder.bind(Sharing.class);
         binder.bind(SidePanel.class);
@@ -153,6 +155,7 @@ public class CombatAurasPlugin extends Plugin
         binder.bind(CombatAurasPanel.class);
         binder.bind(MessagesPanel.class);
         binder.bind(StylesPanel.class);
+        binder.bind(WarningsPanel.class);
         binder.bind(IconLoader.class);
         binder.bind(CombatStateTracker.class);
         binder.bind(CombatSpellTracker.class);
@@ -172,6 +175,7 @@ public class CombatAurasPlugin extends Plugin
         binder.bind(CooldownRenderer.class);
         binder.bind(ProceduralRenderer.class);
         binder.bind(StatusOverlay.class);
+        binder.bind(WarningPreview.class);
         binder.bind(InventoryCooldownOverlay.class);
         binder.bind(SpellCooldownOverlay.class);
     }
@@ -181,10 +185,11 @@ public class CombatAurasPlugin extends Plugin
     {
         resetDebugToggles();
         running = true;
+        OldSettings.carryOver(ConfigStore.of(configManager));
         styles.load();
-        messages.load(); // may switch custom messages on, when it carries over the old Message 1-3 sections
+        messages.load();
         settings.refresh();
-        sidePanel.show(config.customMessagesPanel());
+        sidePanel.show();
         unpottedTracker.setReminders(reminders);
         inventoryOverlay.setReminders(reminders);
         // startUp and shutDown run on the Swing thread; tracker state and caches belong to the client thread. Queued
@@ -479,20 +484,16 @@ public class CombatAurasPlugin extends Plugin
             clientThread.invokeLater(this::clearRenderCaches);
             return;
         }
-        if (!CONFIG_GROUP.equals(event.getGroup()) || presets.isApplying())
+        if (!CONFIG_GROUP.equals(event.getGroup()))
         {
-            return; // a preset batch rebuilds once when it finishes
+            return;
         }
         String key = event.getKey();
-        if ("preset".equals(key))
-        {
-            presets.apply(CONFIG_GROUP, config.preset()); // per-key events are skipped; one rebuild below
-        }
         settings.refresh(); // immutable snapshot behind a volatile reference: safe from any thread
         clientThread.invokeLater(() -> onOwnConfigChanged(key));
-        if (VisualStyles.KEY.equals(key) || CustomMessages.KEY.equals(key) || "customMessagesPanel".equals(key))
+        if (VisualStyles.KEY.equals(key) || CustomMessages.KEY.equals(key))
         {
-            SwingUtilities.invokeLater(this::refreshSidePanel);
+            SwingUtilities.invokeLater(() -> refreshSidePanel(false));
         }
     }
 
@@ -500,19 +501,23 @@ public class CombatAurasPlugin extends Plugin
     @Subscribe
     public void onProfileChanged(ProfileChanged event)
     {
-        SwingUtilities.invokeLater(this::refreshSidePanel);
+        SwingUtilities.invokeLater(() -> refreshSidePanel(true));
     }
 
-    private void refreshSidePanel()
+    /** @param newProfile every setting may have changed */
+    private void refreshSidePanel(boolean newProfile)
     {
         if (running)
         {
-            boolean reloaded = styles.load() | messages.load(); // false for the panel's own edits
-            if (reloaded)
+            if (newProfile)
+            {
+                OldSettings.carryOver(ConfigStore.of(configManager));
+            }
+            if (styles.load() | messages.load() | newProfile) // all false for the panel's own edits
             {
                 settings.refresh();
+                sidePanel.refresh();
             }
-            sidePanel.refresh(config.customMessagesPanel(), reloaded);
         }
     }
 

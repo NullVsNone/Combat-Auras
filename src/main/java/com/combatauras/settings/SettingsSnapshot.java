@@ -37,7 +37,6 @@ public final class SettingsSnapshot
     // ---- general display
     public final boolean allowScreenGlows;
     public final boolean allowIconShowers;
-    public final boolean customMessages;
     public final boolean allowItemGlows;
     public final float effectIntensity;
     public final float edgeDepth;
@@ -48,7 +47,6 @@ public final class SettingsSnapshot
     public final boolean glowBottom;
     public final boolean glowLeft;
     public final boolean glowRight;
-    public final float previewIntensity;
 
     // ---- icon shower
     public final ShowerStartLocation showerStartLocation;
@@ -92,7 +90,6 @@ public final class SettingsSnapshot
     public final Color specColor;
     public final boolean debugPreviewInventory;
     public final boolean debugPreviewSpellGrid;
-    public final boolean debugSpecReady;
 
     // ---- damage flash
     public final float damageFlashScale;
@@ -105,7 +102,6 @@ public final class SettingsSnapshot
     private final boolean[] statusShower = new boolean[STATUSES];
     private final int[] statusDurationSeconds = new int[STATUSES];
     private final Notification[] statusNotification = new Notification[STATUSES];
-    private final boolean[] statusDebug = new boolean[STATUSES];
     /** Heartbeat pulse strength 0..1 (Low Health's "Heartbeat pulse", and the same option on every other glow). */
     private final float[] statusPulse = new float[STATUSES];
 
@@ -129,7 +125,6 @@ public final class SettingsSnapshot
     private final Notification[] spellNotification = new Notification[SPELLS];
     private final int[] spellDurationSeconds = new int[SPELLS];
     private final int[] spellLeadTicks = new int[SPELLS];
-    private final boolean[] spellDebug = new boolean[SPELLS];
     private final float[] spellPulse = new float[SPELLS];
     private final int[] spellStyle = new int[SPELLS];
 
@@ -142,7 +137,6 @@ public final class SettingsSnapshot
     private final int[] familyDurationSeconds = new int[FAMILIES];
     private final boolean[] familyOnlyInCombat = new boolean[FAMILIES];
     private final int[] familyLeadTicks = new int[FAMILIES];
-    private final boolean[] familyDebug = new boolean[FAMILIES];
     private final float[] familyPulse = new float[FAMILIES];
     private final int[] familyStyle = new int[FAMILIES];
 
@@ -156,15 +150,11 @@ public final class SettingsSnapshot
     // ---- boosts (index: Skill.ordinal())
     private final int[] redoseLevel = new int[Skill.values().length];
 
-    /** Any debug preview is on (live warnings are hidden while previewing). */
-    public final boolean anyDebugPreview;
-
     private SettingsSnapshot(CombatAurasConfig c, StyleSet styles)
     {
         this.styles = styles;
         allowScreenGlows = c.allowScreenGlows();
         allowIconShowers = c.allowIconShowers();
-        customMessages = c.customMessagesPanel();
         allowItemGlows = c.allowItemGlows();
         effectIntensity = c.effectIntensity() / 100f;
         edgeDepth = c.edgeDepth() / 100f;
@@ -175,7 +165,6 @@ public final class SettingsSnapshot
         glowBottom = c.glowBottom();
         glowLeft = c.glowLeft();
         glowRight = c.glowRight();
-        previewIntensity = c.previewIntensity() / 100f;
 
         showerStartLocation = c.showerStartLocation();
         showerScreenFraction = Math.max(0.10f, Math.min(1.0f, c.showerScreenPercent() / 100f));
@@ -208,17 +197,15 @@ public final class SettingsSnapshot
         spellCooldownStyle = c.spellCooldownDisplayMode();
         spellCooldownTint = c.spellCooldownOverlayColor();
         spellbookTabGlow = allowItemGlows && c.spellsEnabled() && c.spellbookTabGlow();
-        specOrbGlow = allowItemGlows && c.specOrbGlow();
+        specOrbGlow = allowItemGlows && c.specOrbStyle() != BorderStyle.NONE;
         specOrbStyle = c.specOrbStyle();
         specColor = c.specColor();
         debugPreviewInventory = c.debugPreviewInventory();
         debugPreviewSpellGrid = allowItemGlows && c.debugPreviewSpellGrid();
-        debugSpecReady = c.debugSpecReady();
 
         damageFlashScale = c.damageFeedbackStrength() / 100f;
         damageFlashNanos = c.damageFeedbackDuration() * 1_000_000L;
 
-        boolean debug = false;
         for (StatusEffect s : StatusEffect.values())
         {
             Bindings.Status b = Bindings.STATUSES.get(s);
@@ -229,10 +216,8 @@ public final class SettingsSnapshot
             statusShower[i] = allowIconShowers && b.shower.test(c);
             statusDurationSeconds[i] = b.durationSeconds.applyAsInt(c);
             statusNotification[i] = b.notification.apply(c);
-            statusDebug[i] = b.debug.test(c);
             statusPulse[i] = b.pulse.applyAsInt(c) / 100f;
             statusStyle[i] = styles.indexOf(b.style);
-            debug |= statusDebug[i];
         }
 
         spellsEnabled = c.spellsEnabled();
@@ -242,9 +227,6 @@ public final class SettingsSnapshot
         shadowVeilContext = c.spellShadowVeilContext();
         chargeNeedsGodCape = c.spellChargeNeedsGodCape();
         combatBreakReRemindSeconds = c.combatBreakReRemindSeconds();
-        boolean masterGlow = allowScreenGlows && c.spellScreenGlow();
-        boolean masterShower = allowIconShowers && c.spellShowerIcons();
-        boolean masterBook = allowItemGlows && c.spellGlowInSpellbook();
         for (CombatSpell s : CombatSpell.values())
         {
             Bindings.Spell b = Bindings.SPELLS.get(s);
@@ -252,16 +234,14 @@ public final class SettingsSnapshot
             spellEnabled[i] = b.enabled.test(c);
             spellAwtColor[i] = b.color.apply(c);
             spellColor[i] = spellAwtColor[i].getRGB();
-            spellGlow[i] = masterGlow && b.glow.test(c);
-            spellShower[i] = masterShower && b.shower.test(c);
-            spellbookGlow[i] = masterBook && b.spellbook.test(c);
+            spellGlow[i] = allowScreenGlows && b.glow.test(c);
+            spellShower[i] = allowIconShowers && b.shower.test(c);
+            spellbookGlow[i] = allowItemGlows && b.spellbook.test(c);
             spellNotification[i] = b.notification.apply(c);
             spellDurationSeconds[i] = b.durationSeconds.applyAsInt(c);
             spellLeadTicks[i] = secondsToTicks(b.leadSeconds.applyAsInt(c));
-            spellDebug[i] = b.debug.test(c);
             spellPulse[i] = b.pulse.applyAsInt(c) / 100f;
             spellStyle[i] = styles.indexOf(b.style);
-            debug |= spellDebug[i];
         }
 
         for (ReminderFamily f : ReminderFamily.values())
@@ -276,12 +256,9 @@ public final class SettingsSnapshot
             familyDurationSeconds[i] = b.durationSeconds.applyAsInt(c);
             familyOnlyInCombat[i] = b.onlyInCombat.test(c);
             familyLeadTicks[i] = secondsToTicks(b.leadSeconds.applyAsInt(c));
-            familyDebug[i] = b.debug.test(c);
             familyPulse[i] = b.pulse.applyAsInt(c) / 100f;
             familyStyle[i] = styles.indexOf(b.style);
-            debug |= familyDebug[i];
         }
-        anyDebugPreview = debug;
 
         potionCooldownsEnabled = c.potionCooldownsEnabled();
         potionEffectsEnabled = c.potionEffectsEnabled();
@@ -379,11 +356,6 @@ public final class SettingsSnapshot
         return statusNotification[index];
     }
 
-    public boolean statusDebug(int index)
-    {
-        return statusDebug[index];
-    }
-
     public boolean spellEnabled(int index)
     {
         return spellEnabled[index];
@@ -429,11 +401,6 @@ public final class SettingsSnapshot
         return spellLeadTicks[index];
     }
 
-    public boolean spellDebug(int index)
-    {
-        return spellDebug[index];
-    }
-
     public boolean familyEnabled(int index)
     {
         return familyEnabled[index];
@@ -472,11 +439,6 @@ public final class SettingsSnapshot
     public int familyLeadTicks(int index)
     {
         return familyLeadTicks[index];
-    }
-
-    public boolean familyDebug(int index)
-    {
-        return familyDebug[index];
     }
 
     public boolean potionRemind(int index)

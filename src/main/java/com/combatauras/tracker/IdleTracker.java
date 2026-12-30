@@ -157,13 +157,10 @@ public class IdleTracker
         }
 
         long critNanos = critSec * 1_000_000_000L;
-        if (config.idleAutoHide())
+        int hideSec = config.idleAutoHideSeconds(); // 0 = never
+        if (hideSec > 0 && elapsedNanos >= critNanos + hideSec * 1_000_000_000L)
         {
-            long hideNanos = critNanos + config.idleAutoHideSeconds() * 1_000_000_000L;
-            if (elapsedNanos >= hideNanos)
-            {
-                return 0f;
-            }
+            return 0f;
         }
 
         if (elapsedNanos >= critNanos)

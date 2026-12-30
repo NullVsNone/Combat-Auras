@@ -11,7 +11,7 @@ import com.combatauras.settings.VisualProfile;
  */
 public class VisualStyle
 {
-    /** Stands for the settings page's own look (General Display and Icon Shower); never saved. */
+    /** Stands for the settings page's own look (General Display); never saved. */
     public static final VisualStyle SHARED = shared();
 
     /** What warnings and messages refer to it by; 1 or higher. */

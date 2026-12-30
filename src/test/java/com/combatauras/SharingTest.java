@@ -1,9 +1,7 @@
 package com.combatauras;
 
-import com.combatauras.config.CombatAurasConfig;
 import com.combatauras.message.CustomMessage;
 import com.combatauras.message.CustomMessages;
-import com.combatauras.settings.Settings;
 import com.combatauras.share.Sharing;
 import com.combatauras.style.StyleUse;
 import com.combatauras.style.VisualStyle;
@@ -22,7 +20,7 @@ public class SharingTest
     {
         final VisualStyles styles = new VisualStyles(new FakeStorage(), new Gson());
         final FakeStorage messageStore = new FakeStorage();
-        final CustomMessages messages = new CustomMessages(messageStore, new Settings(new CombatAurasConfig() { }, styles), new Gson());
+        final CustomMessages messages = new CustomMessages(messageStore, new Gson());
         final Sharing sharing = new Sharing(messages, styles, new Gson());
 
         Player()

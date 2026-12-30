@@ -23,10 +23,9 @@ public class SidePanel
         this.panelProvider = panelProvider;
     }
 
-    public void show(boolean withMessages)
+    public void show()
     {
         panel = panelProvider.get();
-        panel.setMessagesShown(withMessages);
         button = NavigationButton.builder()
             .tooltip("Combat Auras")
             .icon(ImageUtil.loadImageResource(SidePanel.class, "icon.png"))
@@ -43,13 +42,9 @@ public class SidePanel
         panel = null;
     }
 
-    /** @param reloaded the messages or styles were replaced, not just edited in the panel */
-    public void refresh(boolean withMessages, boolean reloaded)
+    /** After the settings, messages or styles were replaced, not just edited in the panel. */
+    public void refresh()
     {
-        if (reloaded)
-        {
-            panel.rebuild();
-        }
-        panel.setMessagesShown(withMessages);
+        panel.rebuild();
     }
 }

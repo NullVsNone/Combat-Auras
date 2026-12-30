@@ -2,7 +2,6 @@ package com.combatauras.message;
 
 import com.combatauras.model.MessageSource;
 import com.combatauras.settings.ConfigStore;
-import com.combatauras.settings.Settings;
 import com.combatauras.style.VisualStyles;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -33,7 +32,6 @@ public class CustomMessages
     private static final int[] OLD_COLORS = {0xC800FF0A, 0xC8A855F7, 0xC8FACC15};
 
     private final ConfigStore storage;
-    private final Settings settings;
     private final Gson gson;
 
     private String savedJson;
@@ -41,15 +39,14 @@ public class CustomMessages
     private volatile List<MessageTrigger> triggers = Collections.emptyList();
 
     @Inject
-    public CustomMessages(ConfigManager configManager, Settings settings, Gson gson)
+    public CustomMessages(ConfigManager configManager, Gson gson)
     {
-        this(ConfigStore.of(configManager), settings, gson);
+        this(ConfigStore.of(configManager), gson);
     }
 
-    public CustomMessages(ConfigStore storage, Settings settings, Gson gson)
+    public CustomMessages(ConfigStore storage, Gson gson)
     {
         this.storage = storage;
-        this.settings = settings;
         this.gson = gson;
     }
 
@@ -59,10 +56,10 @@ public class CustomMessages
         return messages;
     }
 
-    /** What to listen for and show; empty while custom messages are switched off. Any thread. */
+    /** What to listen for and show. Any thread. */
     public List<MessageTrigger> triggers()
     {
-        return settings.get().customMessages ? triggers : Collections.emptyList();
+        return triggers;
     }
 
     public CustomMessage add()
@@ -127,12 +124,7 @@ public class CustomMessages
             messages = migrateSections();
             if (!messages.isEmpty())
             {
-                boolean anyOn = messages.stream().anyMatch(m -> m.enabled);
                 save();
-                if (anyOn)
-                {
-                    storage.set("customMessagesPanel", true);
-                }
             }
             else
             {

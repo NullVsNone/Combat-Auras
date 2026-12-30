@@ -8,6 +8,7 @@ import com.combatauras.model.StatusEffect;
 import com.combatauras.style.StyleUse;
 import java.awt.Color;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -31,145 +32,89 @@ public final class Bindings
     private static final ToIntFunction<CombatAurasConfig> ZERO = c -> 0;
     private static final Function<CombatAurasConfig, Notification> NO_NOTIFICATION = c -> Notification.OFF;
 
-    /** Per-spell settings. */
-    public static final class Spell
+    /** What every warning, spell and reminder family has. */
+    public abstract static class Look
     {
-        /** Heartbeat pulse strength (0..100), set after construction; none by default. */
-        ToIntFunction<CombatAurasConfig> pulse = ZERO;
-
-        Spell pulse(ToIntFunction<CombatAurasConfig> pulse)
-        {
-            this.pulse = pulse;
-            return this;
-        }
-
-        /** Its entry in the side panel's list of what uses which visual style, set after construction. */
-        StyleUse style;
-
-        Spell style(StyleUse style)
-        {
-            this.style = style;
-            return this;
-        }
-
         final Predicate<CombatAurasConfig> enabled;
         final Function<CombatAurasConfig, Color> color;
         final Predicate<CombatAurasConfig> glow;
         final Predicate<CombatAurasConfig> shower;
-        final Predicate<CombatAurasConfig> spellbook;
         final Function<CombatAurasConfig, Notification> notification;
         final ToIntFunction<CombatAurasConfig> durationSeconds;
+        /** Heartbeat pulse strength (0..100), set after construction; none by default. */
+        ToIntFunction<CombatAurasConfig> pulse = ZERO;
+        /** Its entry in the side panel, set after construction. */
+        StyleUse style;
+
+        Look(Predicate<CombatAurasConfig> enabled, Function<CombatAurasConfig, Color> color,
+            Predicate<CombatAurasConfig> glow, Predicate<CombatAurasConfig> shower,
+            Function<CombatAurasConfig, Notification> notification, ToIntFunction<CombatAurasConfig> durationSeconds)
+        {
+            this.enabled = enabled;
+            this.color = color;
+            this.glow = glow;
+            this.shower = shower;
+            this.notification = notification;
+            this.durationSeconds = durationSeconds;
+        }
+
+        void pulse(ToIntFunction<CombatAurasConfig> pulse)
+        {
+            this.pulse = pulse;
+        }
+
+        void style(StyleUse style)
+        {
+            this.style = style;
+        }
+
+        public StyleUse style()
+        {
+            return style;
+        }
+    }
+
+    public static final class Spell extends Look
+    {
+        final Predicate<CombatAurasConfig> spellbook;
         final ToIntFunction<CombatAurasConfig> leadSeconds;
-        final Predicate<CombatAurasConfig> debug;
 
         Spell(Predicate<CombatAurasConfig> enabled, Function<CombatAurasConfig, Color> color,
             Predicate<CombatAurasConfig> glow, Predicate<CombatAurasConfig> shower,
             Predicate<CombatAurasConfig> spellbook, Function<CombatAurasConfig, Notification> notification,
-            ToIntFunction<CombatAurasConfig> durationSeconds, ToIntFunction<CombatAurasConfig> leadSeconds,
-            Predicate<CombatAurasConfig> debug)
+            ToIntFunction<CombatAurasConfig> durationSeconds, ToIntFunction<CombatAurasConfig> leadSeconds)
         {
-            this.enabled = enabled;
-            this.color = color;
-            this.glow = glow;
-            this.shower = shower;
+            super(enabled, color, glow, shower, notification, durationSeconds);
             this.spellbook = spellbook;
-            this.notification = notification;
-            this.durationSeconds = durationSeconds;
             this.leadSeconds = leadSeconds;
-            this.debug = debug;
         }
     }
 
-    /** Per-warning settings. */
-    public static final class Status
+    public static final class Status extends Look
     {
-        /** Heartbeat pulse strength (0..100), set after construction; none by default. */
-        ToIntFunction<CombatAurasConfig> pulse = ZERO;
-
-        Status pulse(ToIntFunction<CombatAurasConfig> pulse)
-        {
-            this.pulse = pulse;
-            return this;
-        }
-
-        /** Its entry in the side panel's list of what uses which visual style, set after construction. */
-        StyleUse style;
-
-        Status style(StyleUse style)
-        {
-            this.style = style;
-            return this;
-        }
-
-        final Predicate<CombatAurasConfig> enabled;
-        final Function<CombatAurasConfig, Color> color;
-        final Predicate<CombatAurasConfig> glow;
-        final Predicate<CombatAurasConfig> shower;
-        final ToIntFunction<CombatAurasConfig> durationSeconds;
-        final Function<CombatAurasConfig, Notification> notification;
-        final Predicate<CombatAurasConfig> debug;
-
         Status(Predicate<CombatAurasConfig> enabled, Function<CombatAurasConfig, Color> color,
             Predicate<CombatAurasConfig> glow, Predicate<CombatAurasConfig> shower,
-            ToIntFunction<CombatAurasConfig> durationSeconds,
-            Function<CombatAurasConfig, Notification> notification, Predicate<CombatAurasConfig> debug)
+            ToIntFunction<CombatAurasConfig> durationSeconds, Function<CombatAurasConfig, Notification> notification)
         {
-            this.enabled = enabled;
-            this.color = color;
-            this.glow = glow;
-            this.shower = shower;
-            this.durationSeconds = durationSeconds;
-            this.notification = notification;
-            this.debug = debug;
+            super(enabled, color, glow, shower, notification, durationSeconds);
         }
     }
 
-    /** Shared settings of an item reminder family (heart, potions, boosts). */
-    public static final class Family
+    /** An item reminder family (heart, potions, boosts). */
+    public static final class Family extends Look
     {
-        /** Heartbeat pulse strength (0..100), set after construction; none by default. */
-        ToIntFunction<CombatAurasConfig> pulse = ZERO;
-
-        Family pulse(ToIntFunction<CombatAurasConfig> pulse)
-        {
-            this.pulse = pulse;
-            return this;
-        }
-
-        /** Its entry in the side panel's list of what uses which visual style, set after construction. */
-        StyleUse style;
-
-        Family style(StyleUse style)
-        {
-            this.style = style;
-            return this;
-        }
-
-        final Predicate<CombatAurasConfig> enabled;
-        final Function<CombatAurasConfig, Color> color;
-        final Predicate<CombatAurasConfig> glow;
-        final Predicate<CombatAurasConfig> shower;
-        final Function<CombatAurasConfig, Notification> notification;
-        final ToIntFunction<CombatAurasConfig> durationSeconds;
         final Predicate<CombatAurasConfig> onlyInCombat;
         final ToIntFunction<CombatAurasConfig> leadSeconds;
-        final Predicate<CombatAurasConfig> debug;
 
         Family(Predicate<CombatAurasConfig> enabled, Function<CombatAurasConfig, Color> color,
             Predicate<CombatAurasConfig> glow, Predicate<CombatAurasConfig> shower,
             Function<CombatAurasConfig, Notification> notification,
             ToIntFunction<CombatAurasConfig> durationSeconds, Predicate<CombatAurasConfig> onlyInCombat,
-            ToIntFunction<CombatAurasConfig> leadSeconds, Predicate<CombatAurasConfig> debug)
+            ToIntFunction<CombatAurasConfig> leadSeconds)
         {
-            this.enabled = enabled;
-            this.color = color;
-            this.glow = glow;
-            this.shower = shower;
-            this.notification = notification;
-            this.durationSeconds = durationSeconds;
+            super(enabled, color, glow, shower, notification, durationSeconds);
             this.onlyInCombat = onlyInCombat;
             this.leadSeconds = leadSeconds;
-            this.debug = debug;
         }
     }
 
@@ -197,131 +142,111 @@ public final class Bindings
             CombatAurasConfig::spellThrallEnabled, CombatAurasConfig::spellThrallColor,
             CombatAurasConfig::spellThrallGlow, CombatAurasConfig::spellThrallShower,
             CombatAurasConfig::spellThrallSpellbook, CombatAurasConfig::spellThrallNotification,
-            CombatAurasConfig::spellThrallDurationSeconds, CombatAurasConfig::spellThrallLeadSeconds,
-            CombatAurasConfig::debugSpellThrall));
+            CombatAurasConfig::spellThrallDurationSeconds, CombatAurasConfig::spellThrallLeadSeconds));
         SPELLS.put(CombatSpell.DEATH_CHARGE, new Spell(
             CombatAurasConfig::spellDeathChargeEnabled, CombatAurasConfig::spellDeathChargeColor,
             CombatAurasConfig::spellDeathChargeGlow, CombatAurasConfig::spellDeathChargeShower,
             CombatAurasConfig::spellDeathChargeSpellbook, CombatAurasConfig::spellDeathChargeNotification,
-            CombatAurasConfig::spellDeathChargeDurationSeconds, CombatAurasConfig::spellDeathChargeLeadSeconds,
-            CombatAurasConfig::debugSpellDeathCharge));
+            CombatAurasConfig::spellDeathChargeDurationSeconds, CombatAurasConfig::spellDeathChargeLeadSeconds));
         SPELLS.put(CombatSpell.MARK_OF_DARKNESS, new Spell(
             CombatAurasConfig::spellMarkOfDarknessEnabled, CombatAurasConfig::spellMarkOfDarknessColor,
             CombatAurasConfig::spellMarkOfDarknessGlow, CombatAurasConfig::spellMarkOfDarknessShower,
             CombatAurasConfig::spellMarkOfDarknessSpellbook, CombatAurasConfig::spellMarkOfDarknessNotification,
-            CombatAurasConfig::spellMarkOfDarknessDurationSeconds, CombatAurasConfig::spellMarkOfDarknessLeadSeconds,
-            CombatAurasConfig::debugSpellMarkOfDarkness));
+            CombatAurasConfig::spellMarkOfDarknessDurationSeconds, CombatAurasConfig::spellMarkOfDarknessLeadSeconds));
         SPELLS.put(CombatSpell.WARD_OF_ARCEUUS, new Spell(
             CombatAurasConfig::spellWardOfArceuusEnabled, CombatAurasConfig::spellWardOfArceuusColor,
             CombatAurasConfig::spellWardOfArceuusGlow, CombatAurasConfig::spellWardOfArceuusShower,
             CombatAurasConfig::spellWardOfArceuusSpellbook, CombatAurasConfig::spellWardOfArceuusNotification,
-            CombatAurasConfig::spellWardOfArceuusDurationSeconds, CombatAurasConfig::spellWardOfArceuusLeadSeconds,
-            CombatAurasConfig::debugSpellWardOfArceuus));
+            CombatAurasConfig::spellWardOfArceuusDurationSeconds, CombatAurasConfig::spellWardOfArceuusLeadSeconds));
         SPELLS.put(CombatSpell.SHADOW_VEIL, new Spell(
             CombatAurasConfig::spellShadowVeilEnabled, CombatAurasConfig::spellShadowVeilColor,
             CombatAurasConfig::spellShadowVeilGlow, CombatAurasConfig::spellShadowVeilShower,
             CombatAurasConfig::spellShadowVeilSpellbook, CombatAurasConfig::spellShadowVeilNotification,
-            CombatAurasConfig::spellShadowVeilDurationSeconds, CombatAurasConfig::spellShadowVeilLeadSeconds,
-            CombatAurasConfig::debugSpellShadowVeil));
+            CombatAurasConfig::spellShadowVeilDurationSeconds, CombatAurasConfig::spellShadowVeilLeadSeconds));
         SPELLS.put(CombatSpell.CORRUPTION, new Spell(
             CombatAurasConfig::spellCorruptionEnabled, CombatAurasConfig::spellCorruptionColor,
             CombatAurasConfig::spellCorruptionGlow, CombatAurasConfig::spellCorruptionShower,
             CombatAurasConfig::spellCorruptionSpellbook, CombatAurasConfig::spellCorruptionNotification,
-            CombatAurasConfig::spellCorruptionDurationSeconds, CombatAurasConfig::spellCorruptionLeadSeconds,
-            CombatAurasConfig::debugSpellCorruption));
+            CombatAurasConfig::spellCorruptionDurationSeconds, CombatAurasConfig::spellCorruptionLeadSeconds));
         SPELLS.put(CombatSpell.VENGEANCE, new Spell(
             CombatAurasConfig::spellVengeanceEnabled, CombatAurasConfig::spellVengeanceColor,
             CombatAurasConfig::spellVengeanceGlow, CombatAurasConfig::spellVengeanceShower,
             CombatAurasConfig::spellVengeanceSpellbook, CombatAurasConfig::spellVengeanceNotification,
-            CombatAurasConfig::spellVengeanceDurationSeconds, CombatAurasConfig::spellVengeanceLeadSeconds,
-            CombatAurasConfig::debugSpellVengeance));
+            CombatAurasConfig::spellVengeanceDurationSeconds, CombatAurasConfig::spellVengeanceLeadSeconds));
         SPELLS.put(CombatSpell.VENGEANCE_OTHER, new Spell(
             CombatAurasConfig::spellVengeanceOtherEnabled, CombatAurasConfig::spellVengeanceOtherColor,
             CombatAurasConfig::spellVengeanceOtherGlow, CombatAurasConfig::spellVengeanceOtherShower,
             CombatAurasConfig::spellVengeanceOtherSpellbook, CombatAurasConfig::spellVengeanceOtherNotification,
-            CombatAurasConfig::spellVengeanceOtherDurationSeconds, CombatAurasConfig::spellVengeanceOtherLeadSeconds,
-            CombatAurasConfig::debugSpellVengeanceOther));
+            CombatAurasConfig::spellVengeanceOtherDurationSeconds, CombatAurasConfig::spellVengeanceOtherLeadSeconds));
         SPELLS.put(CombatSpell.CHARGE, new Spell(
             CombatAurasConfig::spellChargeEnabled, CombatAurasConfig::spellChargeColor,
             CombatAurasConfig::spellChargeGlow, CombatAurasConfig::spellChargeShower,
             CombatAurasConfig::spellChargeSpellbook, CombatAurasConfig::spellChargeNotification,
-            CombatAurasConfig::spellChargeDurationSeconds, CombatAurasConfig::spellChargeLeadSeconds,
-            CombatAurasConfig::debugSpellCharge));
+            CombatAurasConfig::spellChargeDurationSeconds, CombatAurasConfig::spellChargeLeadSeconds));
 
         STATUSES.put(StatusEffect.LOW_HEALTH, new Status(
             CombatAurasConfig::lowHealthEnabled, CombatAurasConfig::lowHealthColor,
             CombatAurasConfig::lowHealthGlow, CombatAurasConfig::lowHealthShower,
-            CombatAurasConfig::lowHealthDurationSeconds, CombatAurasConfig::lowHealthNotification,
-            CombatAurasConfig::debugLowHealth));
+            CombatAurasConfig::lowHealthDurationSeconds, CombatAurasConfig::lowHealthNotification));
         STATUSES.put(StatusEffect.DAMAGE, new Status(
             CombatAurasConfig::damageFeedbackEnabled, CombatAurasConfig::damageFlashColor,
             CombatAurasConfig::damageGlow, CombatAurasConfig::damageShower,
-            ZERO, NO_NOTIFICATION, CombatAurasConfig::debugDamageFlash));
+            ZERO, NO_NOTIFICATION));
         STATUSES.put(StatusEffect.LOW_PRAYER, new Status(
             CombatAurasConfig::lowPrayerEnabled, CombatAurasConfig::lowPrayerColor,
             CombatAurasConfig::lowPrayerGlow, CombatAurasConfig::lowPrayerShower,
-            CombatAurasConfig::lowPrayerDurationSeconds, CombatAurasConfig::lowPrayerNotification,
-            CombatAurasConfig::debugLowPrayer));
+            CombatAurasConfig::lowPrayerDurationSeconds, CombatAurasConfig::lowPrayerNotification));
         STATUSES.put(StatusEffect.POISON, new Status(
             CombatAurasConfig::poisonEnabled, CombatAurasConfig::poisonColor,
             CombatAurasConfig::poisonGlow, CombatAurasConfig::poisonShower,
-            CombatAurasConfig::poisonDurationSeconds, CombatAurasConfig::poisonNotification,
-            CombatAurasConfig::debugPoison));
+            CombatAurasConfig::poisonDurationSeconds, CombatAurasConfig::poisonNotification));
         STATUSES.put(StatusEffect.POISON_TICK, new Status(
             CombatAurasConfig::poisonEnabled, CombatAurasConfig::poisonColor,
-            CombatAurasConfig::poisonGlow, NEVER, ZERO, NO_NOTIFICATION, NEVER));
+            CombatAurasConfig::poisonGlow, NEVER, ZERO, NO_NOTIFICATION));
         STATUSES.put(StatusEffect.VENOM, new Status(
             CombatAurasConfig::venomEnabled, CombatAurasConfig::venomColor,
             CombatAurasConfig::venomGlow, CombatAurasConfig::venomShower,
-            CombatAurasConfig::venomDurationSeconds, CombatAurasConfig::venomNotification,
-            CombatAurasConfig::debugVenom));
+            CombatAurasConfig::venomDurationSeconds, CombatAurasConfig::venomNotification));
         STATUSES.put(StatusEffect.VENOM_TICK, new Status(
             CombatAurasConfig::venomEnabled, CombatAurasConfig::venomColor,
-            CombatAurasConfig::venomGlow, NEVER, ZERO, NO_NOTIFICATION, NEVER));
+            CombatAurasConfig::venomGlow, NEVER, ZERO, NO_NOTIFICATION));
         STATUSES.put(StatusEffect.DISEASE, new Status(
             CombatAurasConfig::diseaseEnabled, CombatAurasConfig::diseaseColor,
             CombatAurasConfig::diseaseGlow, CombatAurasConfig::diseaseShower,
-            CombatAurasConfig::diseaseDurationSeconds, CombatAurasConfig::diseaseNotification,
-            CombatAurasConfig::debugDisease));
+            CombatAurasConfig::diseaseDurationSeconds, CombatAurasConfig::diseaseNotification));
         STATUSES.put(StatusEffect.IDLE, new Status(
             CombatAurasConfig::idleEnabled, CombatAurasConfig::idleColor,
             CombatAurasConfig::idleGlow, CombatAurasConfig::idleShower,
-            ZERO, NO_NOTIFICATION, // the idle tracker sends its own notification and auto-hides itself
-            CombatAurasConfig::debugIdle));
+            ZERO, NO_NOTIFICATION)); // the idle tracker sends its own notification and hides itself
         STATUSES.put(StatusEffect.SPEC_READY, new Status(
             CombatAurasConfig::specEnabled, CombatAurasConfig::specColor,
             CombatAurasConfig::specGlow, CombatAurasConfig::specShower,
-            CombatAurasConfig::specDurationSeconds, CombatAurasConfig::specNotification,
-            CombatAurasConfig::debugSpecReady));
+            CombatAurasConfig::specDurationSeconds, CombatAurasConfig::specNotification));
         STATUSES.put(StatusEffect.LOW_RUN_ENERGY, new Status(
             CombatAurasConfig::lowRunEnabled, CombatAurasConfig::lowRunColor,
             CombatAurasConfig::lowRunGlow, CombatAurasConfig::lowRunShower,
-            CombatAurasConfig::lowRunDurationSeconds, CombatAurasConfig::lowRunNotification,
-            CombatAurasConfig::debugLowRun));
+            CombatAurasConfig::lowRunDurationSeconds, CombatAurasConfig::lowRunNotification));
         STATUSES.put(StatusEffect.UNPOTTED, new Status(
             CombatAurasConfig::unpottedEnabled, CombatAurasConfig::unpottedColor,
             CombatAurasConfig::unpottedGlow, CombatAurasConfig::unpottedShower,
             ZERO, // the unpotted tracker applies its own alert duration
-            CombatAurasConfig::unpottedNotification, CombatAurasConfig::debugUnpotted));
+            CombatAurasConfig::unpottedNotification));
 
         FAMILIES.put(ReminderFamily.HEART, new Family(
             CombatAurasConfig::heartsEnabled, CombatAurasConfig::heartReminderColor,
             CombatAurasConfig::heartScreenReminder, CombatAurasConfig::heartShower,
             CombatAurasConfig::heartNotification, CombatAurasConfig::heartDurationSeconds,
-            CombatAurasConfig::heartOnlyInCombat, CombatAurasConfig::heartPreRemindSeconds,
-            CombatAurasConfig::debugHeartReady));
+            CombatAurasConfig::heartOnlyInCombat, CombatAurasConfig::heartPreRemindSeconds));
         FAMILIES.put(ReminderFamily.POTION, new Family(
             CombatAurasConfig::potionRemindersEnabled, CombatAurasConfig::buffReminderColor,
             CombatAurasConfig::buffScreenReminder, CombatAurasConfig::buffShower,
             CombatAurasConfig::buffNotification, CombatAurasConfig::buffDurationSeconds,
-            CombatAurasConfig::buffOnlyInCombat, ZERO, // per potion family, see POTIONS
-            CombatAurasConfig::debugBuffExpired));
+            CombatAurasConfig::buffOnlyInCombat, ZERO)); // warn early is per potion family, see POTIONS
         FAMILIES.put(ReminderFamily.BOOST, new Family(
             CombatAurasConfig::boostPotionsEnabled, CombatAurasConfig::boostReminderColor,
             CombatAurasConfig::boostGlow, CombatAurasConfig::boostShower,
             CombatAurasConfig::boostNotification, CombatAurasConfig::boostDurationSeconds,
-            CombatAurasConfig::boostOnlyInCombat, CombatAurasConfig::boostPreRemindSeconds,
-            NEVER));
+            CombatAurasConfig::boostOnlyInCombat, CombatAurasConfig::boostPreRemindSeconds));
 
         POTIONS.put(PotionFamily.STAMINA, new Potion(
             CombatAurasConfig::remindStamina, CombatAurasConfig::staminaLeadSeconds));
@@ -343,6 +268,22 @@ public final class Bindings
             CombatAurasConfig::remindPrayerRegeneration, CombatAurasConfig::prayerRegenerationLeadSeconds));
         POTIONS.put(PotionFamily.OTHER, new Potion(
             CombatAurasConfig::remindOtherPotions, CombatAurasConfig::otherPotionLeadSeconds));
+    }
+
+    /** The one with this side panel entry; for poison and venom, the lasting warning rather than its hit flash. */
+    static Look look(StyleUse use)
+    {
+        for (Map<?, ? extends Look> table : List.of(STATUSES, SPELLS, FAMILIES))
+        {
+            for (Look look : table.values())
+            {
+                if (look.style == use)
+                {
+                    return look;
+                }
+            }
+        }
+        throw new IllegalArgumentException(use.name());
     }
 
     // Heartbeat pulse per screen glow (one block so the long constructors above stay unchanged)

@@ -1,7 +1,6 @@
 package com.combatauras.panel;
 
 import com.combatauras.message.CustomMessage;
-import com.combatauras.settings.Settings;
 import com.combatauras.share.Sharing;
 import com.combatauras.style.VisualStyle;
 import java.awt.Component;
@@ -31,13 +30,11 @@ public class ShareDialogs
     private static final int MAX_LIST_HEIGHT = 300;
 
     private final Sharing sharing;
-    private final Settings settings;
 
     @Inject
-    public ShareDialogs(Sharing sharing, Settings settings)
+    public ShareDialogs(Sharing sharing)
     {
         this.sharing = sharing;
-        this.settings = settings;
     }
 
     void exportMessages(Component parent, List<CustomMessage> messages)
@@ -113,7 +110,7 @@ public class ShareDialogs
             tell(parent, "Import", "You already have everything in this export.");
             return false;
         }
-        if (!ask(parent, "Import", summary(items, settings.get().customMessages)))
+        if (!ask(parent, "Import", summary(items)))
         {
             return false;
         }
@@ -121,7 +118,7 @@ public class ShareDialogs
         return true;
     }
 
-    static String summary(Sharing.Import items, boolean messagesOn)
+    static String summary(Sharing.Import items)
     {
         String what = Stream.of(count(items.messages.size(), "message"), count(items.styles.size(), "style"))
             .filter(s -> !s.startsWith("0 "))
@@ -136,10 +133,6 @@ public class ShareDialogs
         if (names.size() > MAX_LISTED)
         {
             text.append("\n- and ").append(names.size() - MAX_LISTED).append(" more");
-        }
-        if (!items.messages.isEmpty() && !messagesOn)
-        {
-            text.append("\n\nMessages only show while \"Enable custom messages (sidepanel)\" is on in the settings.");
         }
         return text.toString();
     }

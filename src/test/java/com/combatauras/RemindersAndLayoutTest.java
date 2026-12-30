@@ -8,15 +8,8 @@ import com.combatauras.tracker.BoostPotionTimers;
 import com.combatauras.tracker.ReminderPipeline;
 import com.combatauras.tracker.ReminderPolicy;
 import com.combatauras.tracker.PotionTimers;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.HashMap;
-import java.util.Map;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigSection;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -197,92 +190,5 @@ public class RemindersAndLayoutTest
         };
         Assert.assertNull("0 = don't track", boosts.getCooldown(fc.client, BoostPotion.RANGED, com.combatauras.settings.SettingsSnapshot.of(untracked)));
         Assert.assertNotNull(boosts.getCooldown(fc.client, BoostPotion.BASTION, com.combatauras.settings.SettingsSnapshot.of(untracked)));
-    }
-
-    // ---------------------------------------------------------------- settings layout
-
-    @Test
-    public void everySectionFollowsTheStandardLayout() throws Exception
-    {
-        Map<String, Integer> sectionPos = new HashMap<>();
-        for (Field f : CombatAurasConfig.class.getDeclaredFields())
-        {
-            ConfigSection cs = f.getAnnotation(ConfigSection.class);
-            if (cs != null)
-            {
-                sectionPos.put((String) f.get(null), cs.position());
-            }
-        }
-
-        Map<String, Map<Integer, String>> bySection = new HashMap<>();
-        for (Method m : CombatAurasConfig.class.getDeclaredMethods())
-        {
-            if (Modifier.isStatic(m.getModifiers()))
-            {
-                continue;
-            }
-            ConfigItem item = m.getAnnotation(ConfigItem.class);
-            bySection.computeIfAbsent(item.section(), x -> new HashMap<>()).put(item.position(), item.name());
-            Assert.assertFalse("every setting belongs to a section: " + item.keyName(), item.section().isEmpty());
-        }
-
-        for (Map.Entry<String, Map<Integer, String>> e : bySection.entrySet())
-        {
-            int pos = sectionPos.get(e.getKey());
-            if (pos < 10)
-            {
-                continue; // shared sections have their own layout
-            }
-            Map<Integer, String> slots = e.getValue();
-            Assert.assertEquals(e.getKey() + " slot 0", "Enable", slots.get(0));
-            check(e.getKey(), slots, 10, "Color");
-            check(e.getKey(), slots, 11, "Screen glow");
-            if ("Screen glow".equals(slots.get(11)) && !e.getKey().equals("warnDamageSection"))
-            {
-                // every lasting screen glow can pulse like Low Health
-                Assert.assertEquals(e.getKey() + " slot 9", "Heartbeat pulse", slots.get(9));
-            }
-            check(e.getKey(), slots, 12, "Shower icon");
-            check(e.getKey(), slots, 14, "Notification");
-            check(e.getKey(), slots, 15, "Reminder duration");
-            check(e.getKey(), slots, 19, "Debug preview");
-            for (Map.Entry<Integer, String> s : slots.entrySet())
-            {
-                if (s.getValue().equals("Debug preview"))
-                {
-                    Assert.assertEquals(e.getKey() + ": debug preview must be last", 19, (int) s.getKey());
-                }
-                if (s.getValue().equals("Enable"))
-                {
-                    Assert.assertEquals(e.getKey() + ": Enable must be first", 0, (int) s.getKey());
-                }
-            }
-        }
-
-        // Shared sections are at the top
-        int maxShared = -1;
-        int minFeature = Integer.MAX_VALUE;
-        for (Map.Entry<String, Integer> e : sectionPos.entrySet())
-        {
-            if (e.getKey().startsWith("shared") || e.getKey().equals("generalDisplaySection")
-                || e.getKey().equals("debugSection") || e.getKey().equals("inventoryStyleSection"))
-            {
-                maxShared = Math.max(maxShared, e.getValue());
-            }
-            else
-            {
-                minFeature = Math.min(minFeature, e.getValue());
-            }
-        }
-        Assert.assertTrue("shared sections first", maxShared < minFeature);
-    }
-
-    private static void check(String section, Map<Integer, String> slots, int pos, String expected)
-    {
-        String actual = slots.get(pos);
-        if (actual != null)
-        {
-            Assert.assertEquals(section + " slot " + pos, expected, actual);
-        }
     }
 }

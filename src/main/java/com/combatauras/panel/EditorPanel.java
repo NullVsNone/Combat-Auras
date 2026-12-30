@@ -6,9 +6,7 @@ import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -17,7 +15,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.plugins.screenmarkers.ScreenMarkerPlugin;
-import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.components.PluginErrorPanel;
 import net.runelite.client.util.ImageUtil;
 
@@ -25,7 +22,7 @@ import net.runelite.client.util.ImageUtil;
  * One tab of the side panel: a list the player adds to and deletes from, one collapsible section per entry. Laid out
  * like RuneLite's Screen Markers panel (title, add icon, empty text), with its icons and components. Swing thread only.
  */
-abstract class EditorPanel<T> extends JPanel
+abstract class EditorPanel<T> extends SectionPanel
 {
     private static final ImageIcon ADD_ICON;
     private static final ImageIcon ADD_HOVER_ICON;
@@ -41,8 +38,6 @@ abstract class EditorPanel<T> extends JPanel
     private final String title;
     private final String addText;
     private final String emptyText;
-    /** IDs of the sections that are open, kept across rebuilds. */
-    private final Set<Integer> open = new HashSet<>();
 
     EditorPanel(ShareDialogs share, String title, String addText, String emptyText)
     {
@@ -50,7 +45,6 @@ abstract class EditorPanel<T> extends JPanel
         this.title = title;
         this.addText = addText;
         this.emptyText = emptyText;
-        setLayout(new DynamicGridLayout(0, 1, 0, 5));
     }
 
     abstract List<T> entries();
@@ -60,22 +54,14 @@ abstract class EditorPanel<T> extends JPanel
     /** Adds a new entry and returns its ID. */
     abstract int create();
 
-    abstract void save();
-
     abstract String nameOf(T entry);
 
     /** Copies them to the clipboard as text. */
     abstract void export(List<T> chosen);
 
-    /** For anything below the list. */
-    void addFooter()
+    @Override
+    void build()
     {
-    }
-
-    /** Shows the current list. */
-    void rebuild()
-    {
-        removeAll(); // text still being typed is saved as its field goes, before the new sections read it
         add(header());
         add(shareButtons());
         if (entries().isEmpty())
@@ -88,17 +74,6 @@ abstract class EditorPanel<T> extends JPanel
         {
             add(section(entry));
         }
-        addFooter();
-        revalidate();
-        repaint();
-    }
-
-    /** Rebuilt each time its tab comes up, since the other tab can rename, add or delete what this one lists. */
-    @Override
-    public void addNotify()
-    {
-        rebuild();
-        super.addNotify();
     }
 
     private JPanel header()
@@ -114,7 +89,7 @@ abstract class EditorPanel<T> extends JPanel
             @Override
             public void mousePressed(MouseEvent e)
             {
-                open.add(create());
+                setOpen(create(), true);
                 rebuild();
             }
 
@@ -171,22 +146,5 @@ abstract class EditorPanel<T> extends JPanel
             "Are you sure?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
             null, new String[]{"Yes", "No"}, "No");
         return result == JOptionPane.YES_OPTION;
-    }
-
-    boolean isOpen(int id)
-    {
-        return open.contains(id);
-    }
-
-    void setOpen(int id, boolean isOpen)
-    {
-        if (isOpen)
-        {
-            open.add(id);
-        }
-        else
-        {
-            open.remove(id);
-        }
     }
 }

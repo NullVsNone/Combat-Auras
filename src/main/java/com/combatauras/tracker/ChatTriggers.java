@@ -96,11 +96,6 @@ public class ChatTriggers
         lastMatchNanos.put(slot, nowNanos);
     }
 
-    public boolean isPreviewing(MessageTrigger t)
-    {
-        return t.slot == previewSlot && lastMatchNanos.containsKey(t.slot);
-    }
-
     /** Whether a message is up: within its duration since it last triggered. */
     public boolean isShowing(MessageTrigger t, long nowNanos)
     {

@@ -10,7 +10,7 @@ import javax.inject.Provider;
 import javax.inject.Singleton;
 import net.runelite.client.callback.ClientThread;
 
-/** The side panel's Styles tab: every visual style, then which one each warning uses. Swing thread only. */
+/** The side panel's Styles tab: every visual style. Swing thread only. */
 @Singleton
 public class StylesPanel extends EditorPanel<VisualStyle>
 {
@@ -23,12 +23,11 @@ public class StylesPanel extends EditorPanel<VisualStyle>
     public StylesPanel(VisualStyles styles, CustomMessages messages, ClientThread clientThread, Provider<StatusOverlay> overlay,
         ShareDialogs share)
     {
-        super(share, "Visual Styles", "Add new style", "Give a warning its own glow<br>and icon shower.");
+        super(share, "Visual Styles", "Add new style", "Make a glow and icon shower to<br>give to any warning.");
         this.styles = styles;
         this.messages = messages;
         this.clientThread = clientThread;
         this.overlay = overlay;
-        setOpen(StyleUsesSection.ID, true);
     }
 
     @Override
@@ -44,12 +43,6 @@ public class StylesPanel extends EditorPanel<VisualStyle>
     }
 
     @Override
-    void addFooter()
-    {
-        add(new StyleUsesSection(this, styles));
-    }
-
-    @Override
     int create()
     {
         return styles.add().id;
@@ -59,7 +52,6 @@ public class StylesPanel extends EditorPanel<VisualStyle>
     void save()
     {
         styles.save();
-        repaint(); // the lists of styles below show a new name
     }
 
     @Override

@@ -7,7 +7,7 @@ import javax.inject.Singleton;
 
 /**
  * Holds the current {@link SettingsSnapshot}. Rebuilt by the plugin on every change to its own config group
- * (a preset rebuilds once after all its keys are written; each build is a few hundred cached getter calls).
+ * (each build is a few hundred cached getter calls).
  */
 @Singleton
 public class Settings

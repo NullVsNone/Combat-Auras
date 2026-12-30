@@ -8,9 +8,13 @@ All notable changes to Combat Auras. Dates are UTC.
 
 - Everything that changed what a click does: *Recast protection* on spells, *Re-dose protection* on potions and the *Menaphite divine guard*, with their settings. The plugin now only displays things; left-clicks on spells and potions are exactly the game's own.
 - The PvP freeze warning.
+- *Apply preset*.
+- The *Debug preview* checkbox in every section, and *Preview intensity*. Each warning has a *Preview* button in the side panel instead.
+- *Shared screen glow*, *Shared shower icons*, *Shared spellbook glow*, *Glow spec orb* and the idle *Auto-hide* switch, which another setting already covered. Anything you had turned off stays off.
 
 ### Changed
 
+- **Simpler settings**: the settings page went from 300 settings in 29 sections to 131 in 11. It now holds what to warn you about and when. How each warning looks (color, glow, icons, heartbeat pulse, visual style), how early it starts and how long it stays moved to a new *Warnings* tab in the side panel. *Icon Shower* is part of *General Display*, and every notification is under *Notifications*. Your settings are kept.
 - Screen glows and showering icons fade away over 0.6 seconds when they end (re-potted, no longer idle and so on) instead of vanishing. Icons of a reminder that ends fade where they are, and the other icons no longer jump.
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
 - **Boost potions → After a brew drain** (new): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder. A divine potion, overload or smelling salts running out is not a drain and keeps the full reminder.
@@ -37,13 +41,13 @@ All notable changes to Combat Auras. Dates are UTC.
 
 ### Added
 
-- **Custom messages**: *Enable custom messages (sidepanel)* adds a *Messages* tab to the side panel where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
+- **Custom messages**: the side panel has a *Messages* tab where you can add any number of your own warnings, shown when a chat line matches your words (comma-separated, `*` wildcard) in the chat types you pick. Each has its own color, duration, heartbeat pulse, visual style and, new, an icon to shower: any item or sprite ID, with a live preview. This replaces the *Message 1-3* sections; any that were on or had words are carried over with their number and settings.
 - **Export and import** custom messages and visual styles, one or several at a time, as text on your clipboard. Messages bring the styles they use. Importing shows what is in the text first, only ever adds, and skips styles you already have.
 - **Messages from other plugins**: another plugin can show a custom message by posting a RuneLite `PluginMessage` (`combatauras` / `notify` with the message's `slot` number). Each message has an *Allow other plugins* switch, on by default. Works with Watchdog's *Plugin Message* action. Setup and format are in [docs/PLUGIN-MESSAGES.md](docs/PLUGIN-MESSAGES.md).
 - README: a Credits section for the plugins Combat Auras learned from. It is now written for players; technical details moved to `docs/` and CONTRIBUTING.md.
 - **Visual styles**: make any number of looks in the side panel's *Styles* tab, each with its own name, glow edges,
   intensity, edge depth, tint, motion and shower movement (start edge, travel distance, speed, opacity), and a
-  *Preview* button. *Style of each warning* picks one for each warning, spell and potion reminder, so for example Low HP
+  *Preview* button. The *Warnings* tab picks one for each warning, spell and potion reminder, so for example Low HP
   can glow on every edge while Thrall glows only at the top and bottom. Custom messages can use them too. When several
   styles show at once, each edge is drawn once by the strongest style using it. Icon count and size stay shared.
   This replaces the *Visual Style 1-4* sections and the *Visual style* dropdowns; your settings are carried over.
@@ -54,9 +58,9 @@ All notable changes to Combat Auras. Dates are UTC.
 - *Hunter meat second heal* (Food): counts down the delayed second heal on the item.
 - **Item & spellbook glow strength** (General, 25 to 200%, default 100%): brightens or dims glows on inventory
   items, spell icons, the Magic tab and the spec orb. Above 100% layers the glow, and thickens box-style borders.
-- **Icon opacity** for showering icons (Icon Shower, default 66%).
+- **Icon opacity** for showering icons (*Shower opacity*, default 66%).
 - **Pulse / Steady** glow animation for every icon aura that lacked one: spell icons and the Magic tab
-  (Shared Combat Spells), the spec orb (Special Attack Ready) and prayer restores (Low Prayer). Inventory ready
+  and the spec orb (Spellbook & Spec Orb), and prayer restores (Inventory Items). Inventory ready
   highlights keep their Single flash / Pulse / Solid choice.
 
 - **Heartbeat pulse** on every lasting screen glow, not only Low Health: each spell, warning and reminder section

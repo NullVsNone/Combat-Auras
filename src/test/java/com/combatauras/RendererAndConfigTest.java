@@ -166,8 +166,6 @@ public class RendererAndConfigTest
         {
             Assert.assertTrue(e.name(), s.potionLeadTicks(e.ordinal()) >= 0);
         }
-        // The status overlay's item buffer holds every pipeline reminder plus the debug previews
-        Assert.assertTrue(com.combatauras.tracker.ReminderPipeline.MAX_ITEMS >= 2);
     }
 
     @Test
@@ -281,12 +279,6 @@ public class RendererAndConfigTest
 
                 @Override
                 public int showerScreenPercent() { return 75; }
-
-                @Override
-                public boolean debugLowHealth() { return true; }
-
-                @Override
-                public boolean debugLowPrayer() { return true; }
             };
 
             ProceduralRenderer renderer = new ProceduralRenderer();
@@ -357,7 +349,6 @@ public class RendererAndConfigTest
         for (CombatSpell spell : CombatSpell.values())
         {
             Assert.assertNotNull(com.combatauras.settings.SettingsSnapshot.of(cfg).spellAwtColor(spell.ordinal()));
-            Assert.assertFalse(com.combatauras.settings.SettingsSnapshot.of(cfg).spellDebug(spell.ordinal()));
             Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(cfg).spellGlow(spell.ordinal()));
             Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(cfg).spellShower(spell.ordinal()));
             Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(cfg).spellbookGlow(spell.ordinal()));
@@ -391,8 +382,13 @@ public class RendererAndConfigTest
             Assert.assertNotNull("Config method missing @ConfigItem: " + m.getName(), item);
             Assert.assertTrue("Duplicate keyName " + item.keyName(), keys.add(item.keyName()));
             Assert.assertEquals("keyName should match method name", m.getName(), item.keyName());
+            if (item.hidden())
+            {
+                continue; // edited in the side panel, see WarningSettingsTest
+            }
+            Assert.assertFalse("Empty name: " + item.keyName(), item.name().isEmpty());
             Assert.assertFalse("Empty description: " + item.keyName(), item.description().isEmpty());
-            Assert.assertTrue("Unknown section for " + item.keyName(), item.section().isEmpty() || sections.contains(item.section()));
+            Assert.assertTrue("Unknown section for " + item.keyName(), sections.contains(item.section()));
             String slot = item.section() + "#" + item.position();
             String clash = positions.put(slot, item.keyName());
             Assert.assertNull("Position clash in " + item.section() + ": " + clash + " / " + item.keyName(), clash);

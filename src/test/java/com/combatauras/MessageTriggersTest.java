@@ -1,12 +1,10 @@
 package com.combatauras;
 
-import com.combatauras.config.CombatAurasConfig;
 import com.combatauras.message.CustomMessage;
 import com.combatauras.message.CustomMessages;
 import com.combatauras.message.IconType;
 import com.combatauras.message.MessageTrigger;
 import com.combatauras.model.MessageSource;
-import com.combatauras.settings.Settings;
 import com.combatauras.tracker.ChatTriggers;
 import com.google.gson.Gson;
 import java.awt.Color;
@@ -131,10 +129,10 @@ public class MessageTriggersTest
         MessageTrigger off = triggers(message(1, m -> m.enabled = false)).get(0);
         ChatTriggers triggers = new ChatTriggers();
         triggers.preview(1, SEC);
-        Assert.assertTrue(triggers.isPreviewing(off));
         Assert.assertTrue(triggers.isShowing(off, 3 * SEC));
         Assert.assertFalse(triggers.isShowing(off, 7 * SEC));
-        Assert.assertFalse(triggers.isPreviewing(off));
+        triggers.onPluginRequest(1, List.of(off), 8 * SEC);
+        Assert.assertFalse("off again", triggers.isShowing(off, 8 * SEC));
     }
 
     // ---------------------------------------------------------------- saving, profiles, the old sections
@@ -143,7 +141,7 @@ public class MessageTriggersTest
     public void messagesSurviveARestartWithTheirSettings()
     {
         FakeStorage store = new FakeStorage();
-        CustomMessages first = messages(store, true);
+        CustomMessages first = messages(store);
         first.load();
         Assert.assertTrue("starts empty", first.all().isEmpty());
         CustomMessage m = first.add();
@@ -157,7 +155,7 @@ public class MessageTriggersTest
         first.save();
         Assert.assertFalse("our own save is not news to the panel", first.load());
 
-        CustomMessages second = messages(store, true);
+        CustomMessages second = messages(store);
         Assert.assertTrue(second.load());
         CustomMessage read = second.all().get(0);
         Assert.assertEquals("Olm", read.name);
@@ -168,16 +166,12 @@ public class MessageTriggersTest
         Assert.assertEquals(2, t.styleId);
         Assert.assertEquals(23685, t.itemId);
         Assert.assertEquals("an item icon is not also a sprite", 0, t.spriteId);
-        CustomMessages off = messages(store, false);
-        off.load();
-        Assert.assertTrue("switched off: nothing listens", off.triggers().isEmpty());
-        Assert.assertEquals("but they are kept", 1, off.all().size());
     }
 
     @Test
     public void numbersAreNotReusedWhileAHigherOneExists()
     {
-        CustomMessages messages = messages(new FakeStorage(), true);
+        CustomMessages messages = messages(new FakeStorage());
         messages.load();
         messages.add();
         CustomMessage two = messages.add();
@@ -192,7 +186,7 @@ public class MessageTriggersTest
         FakeStorage store = new FakeStorage();
         store.data.put("customMessages", "[{\"slot\":1,\"name\":null,\"sources\":[\"GAME\",\"FUTURE\"],"
             + "\"style\":\"STYLE_99\",\"durationSeconds\":-4,\"later\":true},null,{\"slot\":1}]");
-        CustomMessages messages = messages(store, true);
+        CustomMessages messages = messages(store);
         messages.load();
         Assert.assertEquals(2, messages.all().size());
         CustomMessage m = messages.all().get(0);
@@ -214,14 +208,14 @@ public class MessageTriggersTest
     {
         FakeStorage store = new FakeStorage();
         store.data.put("customMessages", "[{\"slot\":1,\"style\":\"STYLE_2\"},{\"slot\":2,\"style\":\"GLOBAL\"}]");
-        CustomMessages messages = messages(store, true);
+        CustomMessages messages = messages(store);
         messages.load();
         Assert.assertEquals(2, messages.all().get(0).styleId);
         Assert.assertEquals(0, messages.all().get(1).styleId);
 
         messages.all().get(0).styleId = 7;
         messages.save();
-        CustomMessages later = messages(store, true);
+        CustomMessages later = messages(store);
         later.load();
         Assert.assertEquals("the old value does not come back", 7, later.all().get(0).styleId);
         Assert.assertTrue(later.clearStyle(7));
@@ -239,7 +233,7 @@ public class MessageTriggersTest
         store.data.put("message2Color", String.valueOf(0x64FF0000));
         store.data.put("message2VisualStyle", "STYLE_3");
         store.data.put("message3Text", "kept but off");
-        CustomMessages messages = messages(store, true);
+        CustomMessages messages = messages(store);
         messages.load();
         Assert.assertEquals("untouched sections are not carried over", 2, messages.all().size());
         CustomMessage m = messages.all().get(0);
@@ -250,17 +244,16 @@ public class MessageTriggersTest
         Assert.assertEquals(0x64FF0000, m.color);
         Assert.assertEquals(3, m.styleId);
         Assert.assertFalse(messages.all().get(1).enabled);
-        Assert.assertEquals("the feature is switched on for them", "true", store.data.get("customMessagesPanel"));
 
         store.data.clear();
         store.data.put("message1Enabled", "true");
-        CustomMessages defaults = messages(store, true);
+        CustomMessages defaults = messages(store);
         defaults.load();
         Assert.assertEquals("a setting never changed keeps its old default",
             EnumSet.of(MessageSource.PUBLIC, MessageSource.FRIENDS_CHAT), defaults.all().get(0).sources);
 
         defaults.remove(defaults.all().get(0));
-        CustomMessages later = messages(store, true);
+        CustomMessages later = messages(store);
         later.load();
         Assert.assertTrue("deleted ones do not come back", later.all().isEmpty());
     }
@@ -278,12 +271,8 @@ public class MessageTriggersTest
         return Arrays.stream(messages).map(MessageTrigger::new).collect(Collectors.toList());
     }
 
-    private static CustomMessages messages(FakeStorage store, boolean on)
+    private static CustomMessages messages(FakeStorage store)
     {
-        return new CustomMessages(store, new Settings(new CombatAurasConfig()
-        {
-            @Override
-            public boolean customMessagesPanel() { return on; }
-        }, TestEffects.noStyles()), new Gson());
+        return new CustomMessages(store, new Gson());
     }
 }

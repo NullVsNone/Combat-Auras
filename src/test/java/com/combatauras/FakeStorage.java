@@ -34,6 +34,13 @@ final class FakeStorage implements ConfigStore
     @Override
     public <T> void set(String key, T value)
     {
-        data.put(key, String.valueOf(value));
+        data.put(key, value instanceof Color ? String.valueOf(((Color) value).getRGB())
+            : value instanceof Enum ? ((Enum<?>) value).name() : String.valueOf(value));
+    }
+
+    @Override
+    public void unset(String key)
+    {
+        data.remove(key);
     }
 }

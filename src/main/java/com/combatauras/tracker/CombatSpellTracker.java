@@ -515,10 +515,6 @@ public class CombatSpellTracker
     public boolean isSpellReadyReminder(CombatSpell spell, CombatStateTracker combatState, SettingsSnapshot s)
     {
         int idx = spell.ordinal();
-        if (s.spellDebug(idx))
-        {
-            return true;
-        }
         return s.spellsEnabled && s.spellEnabled(idx) && contextAllows(spell, combatState, s)
             && passesAfterCastFilter(spell, s) && isDue(spell, s);
     }
@@ -551,7 +547,7 @@ public class CombatSpellTracker
     }
 
     /**
-     * Writes every due spell (debug previews first) into pre-allocated arrays. No per-frame allocation.
+     * Writes every due spell into pre-allocated arrays. No per-frame allocation.
      *
      * @return number of spells written
      */
@@ -568,13 +564,6 @@ public class CombatSpellTracker
         for (int i = 0; i < SPELL_COUNT; i++)
         {
             CombatSpell spell = SPELLS[i];
-            if (s.spellDebug(i))
-            {
-                outSpellOrdinals[count] = i;
-                outColorsArgb[count] = s.spellColor(i);
-                count++;
-                continue;
-            }
             // You can only recast from the matching spellbook, so never remind about another book's spells
             if (filterBySpellbook && spell.getSpellbook().getVarbitValue() != currentSpellbookVarbit)
             {

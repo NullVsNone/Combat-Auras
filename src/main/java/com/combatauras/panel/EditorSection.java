@@ -40,7 +40,11 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.ColorJButton;
 import net.runelite.client.ui.components.TitleCaseListCellRenderer;
+import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
+import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
+import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.SwingUtil;
 
@@ -51,7 +55,9 @@ import net.runelite.client.util.SwingUtil;
  */
 abstract class EditorSection extends JPanel
 {
+    /** As on the settings page; most numbers here are small, and that leaves room for their labels. */
     private static final int SPINNER_COLUMNS = 6;
+    private static final int SMALL_SPINNER_COLUMNS = 4;
     private static final int COMBO_BOX_HEIGHT = 22;
     /** Leaves room for the row's label; a longer choice shows in full in the open list and the tooltip. */
     static final int COMBO_BOX_WIDTH = 130;
@@ -66,7 +72,7 @@ abstract class EditorSection extends JPanel
         RETRACT_ICON = new ImageIcon(ImageUtil.rotateImage(arrow, Math.PI / 2));
     }
 
-    private final EditorPanel<?> panel;
+    private final SectionPanel panel;
     private final int id;
     private final TitleCaseListCellRenderer renderer = new TitleCaseListCellRenderer();
     private final JButton toggle = new JButton();
@@ -74,7 +80,7 @@ abstract class EditorSection extends JPanel
     private final JPanel contents = new JPanel(new DynamicGridLayout(0, 1, 0, 5));
 
     /** @param id what the panel remembers this section being open by */
-    EditorSection(EditorPanel<?> panel, int id)
+    EditorSection(SectionPanel panel, int id)
     {
         this.panel = panel;
         this.id = id;
@@ -205,7 +211,7 @@ abstract class EditorSection extends JPanel
     {
         JSpinner spinner = new JSpinner(new SpinnerNumberModel(value, min, max, 1));
         JSpinner.NumberEditor editor = new JSpinner.NumberEditor(spinner, "0"); // no thousands separators in IDs
-        editor.getTextField().setColumns(SPINNER_COLUMNS);
+        editor.getTextField().setColumns(max > 9999 ? SPINNER_COLUMNS : SMALL_SPINNER_COLUMNS);
         spinner.setEditor(editor);
         spinner.addChangeListener(e ->
         {
@@ -213,6 +219,39 @@ abstract class EditorSection extends JPanel
             changed();
         });
         return spinner;
+    }
+
+    /** @param title what the color picker calls it */
+    ColorJButton color(ColorPickerManager pickers, Color current, String title, Consumer<Color> set)
+    {
+        ColorJButton button = new ColorJButton(hex(current), current);
+        button.setFocusable(false);
+        button.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mouseClicked(MouseEvent e)
+            {
+                RuneliteColorPicker picker = pickers.create(EditorSection.this, button.getColor(), title, false);
+                picker.setLocationRelativeTo(button);
+                picker.setOnColorChange(c ->
+                {
+                    button.setColor(c);
+                    button.setText(hex(c));
+                });
+                picker.setOnClose(c ->
+                {
+                    set.accept(c);
+                    changed();
+                });
+                picker.setVisible(true);
+            }
+        });
+        return button;
+    }
+
+    private static String hex(Color color)
+    {
+        return "#" + ColorUtil.colorToAlphaHexCode(color).toUpperCase();
     }
 
     <T> JComboBox<T> comboBox(T[] values, T selected, int width, Consumer<T> set)

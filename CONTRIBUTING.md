@@ -6,8 +6,9 @@ and what you expected matter most.
 ## Before opening a pull request
 1. `./gradlew build` passes (Java 11).
 2. New behaviour has a unit test. Trackers are tested headless through `FakeClient` (see `src/test`).
-3. Settings follow the standard section layout (Enable at 0, Color 10, Screen glow 11, Shower 12, Notification 14,
-   Reminder duration 15, Debug preview 19); `RemindersAndLayoutTest` enforces it.
+3. The settings page holds what to warn about and when (on/off, thresholds, conditions, notifications). How one warning
+   looks, how early it starts and how long it stays goes in the side panel's Warnings tab: a `hidden` config item with a
+   row in `settings/WarningSettings`. `WarningSettingsTest` checks that every hidden item is there.
 4. No reflection, threads, file or network IO in plugin code (Plugin Hub rules).
 5. Update `CHANGELOG.md`. Keep `README.md` for players; technical details go in `docs/` or here.
 
@@ -15,7 +16,7 @@ and what you expected matter most.
 
 Each tracked thing is defined once:
 
-- **Spell / warning / reminder family / potion family**: an enum entry (`CombatSpell`, `StatusEffect`, `ReminderFamily`, `PotionFamily`), its `@ConfigItem` block, and one row in `settings/Bindings`. Give it a `StyleUse` entry too, so it can have its own visual style. Tests fail if any entry has no binding.
+- **Spell / warning / reminder family / potion family**: an enum entry (`CombatSpell`, `StatusEffect`, `ReminderFamily`, `PotionFamily`), its config items, and one row in `settings/Bindings`. Give a spell or warning a `StyleUse` entry and a row in `settings/WarningSettings` too, so it shows in the side panel. Tests fail if any entry has no binding.
 - **Potion, boost or food**: a name rule in `PotionItems` (timed potions and boosts) or `FoodCooldownTracker.classify` (eat / drink timers). `ConsumableCatalog` caches the result per item id and logs unrecognised dosed potions at debug level.
 - **New behaviour**: a `@Singleton` module bound in the plugin's `configure()`, plus one line in the matching event handler. The plugin is display only: read menu clicks, but never add, reorder, deprioritize or consume menu entries.
 

@@ -5,53 +5,42 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
+import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 
-/** The side panel: a Styles tab, and a Messages tab while custom messages are on. Swing thread only. */
+/** The side panel: Warnings, Styles and Messages tabs. Swing thread only. */
 @Singleton
 public class CombatAurasPanel extends PluginPanel
 {
-    private final MessagesPanel messagesPanel;
-    private final StylesPanel stylesPanel;
-    private final JPanel display = new JPanel();
-    private final MaterialTabGroup tabs = new MaterialTabGroup(display);
-    private final MaterialTab messagesTab;
-    private final MaterialTab stylesTab;
+    private final SectionPanel[] panels;
 
     @Inject
-    public CombatAurasPanel(MessagesPanel messagesPanel, StylesPanel stylesPanel)
+    public CombatAurasPanel(WarningsPanel warningsPanel, StylesPanel stylesPanel, MessagesPanel messagesPanel)
     {
-        this.messagesPanel = messagesPanel;
-        this.stylesPanel = stylesPanel;
+        panels = new SectionPanel[]{warningsPanel, stylesPanel, messagesPanel};
         setBorder(new EmptyBorder(10, 10, 10, 10));
         setLayout(new BorderLayout());
-        messagesTab = new MaterialTab("Messages", tabs, messagesPanel);
-        stylesTab = new MaterialTab("Styles", tabs, stylesPanel);
+        JPanel display = new JPanel();
+        MaterialTabGroup tabs = new MaterialTabGroup(display);
+        tabs.setLayout(new DynamicGridLayout(1, 3, 0, 0)); // its own layout leaves gaps that three tabs have no room for
         tabs.setBorder(new EmptyBorder(0, 0, 10, 0));
-        tabs.addTab(messagesTab);
-        tabs.addTab(stylesTab);
-        tabs.setVisible(false);
-        tabs.select(stylesTab);
+        MaterialTab warnings = new MaterialTab("Warnings", tabs, warningsPanel);
+        tabs.addTab(warnings);
+        tabs.addTab(new MaterialTab("Styles", tabs, stylesPanel));
+        tabs.addTab(new MaterialTab("Messages", tabs, messagesPanel));
+        tabs.select(warnings);
         add(tabs, BorderLayout.NORTH);
         add(display, BorderLayout.CENTER);
     }
 
-    /** With only one tab left there is nothing to pick from, so the tabs go too. */
-    public void setMessagesShown(boolean shown)
-    {
-        if (shown != tabs.isVisible())
-        {
-            tabs.setVisible(shown);
-            tabs.select(shown ? messagesTab : stylesTab);
-        }
-    }
-
-    /** After another profile's messages and styles were loaded. */
+    /** After the settings, messages or styles were replaced, not just edited here. */
     public void rebuild()
     {
-        messagesPanel.rebuild();
-        stylesPanel.rebuild();
+        for (SectionPanel panel : panels)
+        {
+            panel.rebuild();
+        }
     }
 }

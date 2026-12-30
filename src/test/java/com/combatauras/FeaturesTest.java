@@ -2,11 +2,9 @@ package com.combatauras;
 
 import com.combatauras.config.CombatAurasConfig;
 import com.combatauras.model.CombatSpell;
-import com.combatauras.model.Preset;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import com.combatauras.tracker.CombatSpellTracker;
 import com.combatauras.tracker.WarningNotifier;
@@ -123,38 +121,7 @@ public class FeaturesTest
         Assert.assertFalse(DEFAULTS.boostNotification().isEnabled());
         Assert.assertFalse(DEFAULTS.idleNotification().isEnabled());
     }
-    // ---------------------------------------------------------------- presets & HP-scaled flash
-
-    @Test
-    public void presetsOnlyTouchRealSettingsWithMatchingTypes() throws Exception
-    {
-        Set<String> managed = new HashSet<>(Arrays.asList(Preset.MANAGED_KEYS));
-        Assert.assertTrue(Preset.CUSTOM.settings().isEmpty());
-        Assert.assertEquals(Preset.CUSTOM, DEFAULTS.preset());
-
-        for (Preset preset : Preset.values())
-        {
-            for (Map.Entry<String, Object> e : preset.settings().entrySet())
-            {
-                Method m = CombatAurasConfig.class.getMethod(e.getKey());
-                Assert.assertTrue(preset + " touches unmanaged key " + e.getKey(), managed.contains(e.getKey()));
-                if (e.getValue() != null)
-                {
-                    Class<?> t = m.getReturnType();
-                    Class<?> boxed = t == boolean.class ? Boolean.class : t == int.class ? Integer.class : t;
-                    Assert.assertEquals(preset + "." + e.getKey(), boxed, e.getValue().getClass());
-                }
-            }
-        }
-        // STANDARD resets every managed key to its default
-        Assert.assertEquals(managed, Preset.STANDARD.settings().keySet());
-        for (Object v : Preset.STANDARD.settings().values())
-        {
-            Assert.assertNull(v);
-        }
-        Assert.assertEquals(Boolean.FALSE, Preset.MINIMAL.settings().get("allowIconShowers"));
-        Assert.assertEquals(Boolean.TRUE, Preset.EVERYTHING.settings().get("specEnabled"));
-    }
+    // ---------------------------------------------------------------- HP-scaled flash
 
     @Test
     public void damageFlashScalesWithShareOfMaxHp()

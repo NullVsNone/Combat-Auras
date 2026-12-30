@@ -9,8 +9,10 @@ import com.combatauras.model.ReminderFamily;
 import com.combatauras.model.StatusEffect;
 import com.combatauras.render.ProceduralRenderer;
 import com.combatauras.render.ScreenEffects;
+import com.combatauras.settings.Bindings;
 import com.combatauras.settings.Settings;
 import com.combatauras.settings.SettingsSnapshot;
+import com.combatauras.style.StyleUse;
 import com.combatauras.tracker.ChatTriggers;
 import com.combatauras.tracker.CombatSpellTracker;
 import com.combatauras.tracker.CombatStateTracker;
@@ -51,15 +53,17 @@ public class StatusOverlay extends Overlay
 {
     private static final StatusEffect[] STATUSES = StatusEffect.values();
     private static final CombatSpell[] SPELLS = CombatSpell.values();
+    private static final ReminderFamily[] FAMILIES = ReminderFamily.values();
     /** Glow strength of a ready spell or item reminder. */
     private static final float REMINDER_STRENGTH = 0.65f;
+    /** Glow strength of a previewed status warning. */
+    private static final float PREVIEW_SEVERITY = 0.75f;
     private static final int KIND_STATUS = 1;
     private static final int KIND_SPELL = 2;
     private static final int KIND_ITEM = 3;
     private static final int KIND_MESSAGE = 4;
     private static final int KIND_STYLE_PREVIEW = 5;
     private static final int STYLE_PREVIEW_COLOR = 0xC8FF981F;
-    private static final long STYLE_PREVIEW_NANOS = 5_000_000_000L;
 
     private final Client client;
     private final CombatAurasConfig config;
@@ -75,6 +79,7 @@ public class StatusOverlay extends Overlay
     private final ChatTriggers chatTriggers;
     private final CustomMessages messages;
     private final ReminderPipeline reminders;
+    private final WarningPreview preview;
 
     // Client-thread-sampled live severities (index: StatusEffect ordinal; only tick-sampled ones are written)
     private final float[] liveSeverity = new float[STATUSES.length];
@@ -106,7 +111,8 @@ public class StatusOverlay extends Overlay
         UnpottedTracker unpottedTracker,
         ChatTriggers chatTriggers,
         CustomMessages messages,
-        ReminderPipeline reminders
+        ReminderPipeline reminders,
+        WarningPreview preview
     )
     {
         this.client = client;
@@ -123,6 +129,7 @@ public class StatusOverlay extends Overlay
         this.chatTriggers = chatTriggers;
         this.messages = messages;
         this.reminders = reminders;
+        this.preview = preview;
 
         setPosition(OverlayPosition.DYNAMIC);
         setLayer(OverlayLayer.UNDER_WIDGETS);
@@ -137,6 +144,7 @@ public class StatusOverlay extends Overlay
         effects.clear();
         prayerLowSince = 0L;
         previewStyleId = 0;
+        preview.reset();
     }
 
     /**
@@ -229,13 +237,12 @@ public class StatusOverlay extends Overlay
         }
         effects.begin(nowNanos);
         showStatuses(s, nowNanos);
-        int rawSpellCount = s.anyDebugPreview
-            ? collectDebugSpells(s)
-            : spellTracker.collectReadySpells(combatState, s, cachedSpellbook, true, readySpellOrdinals, readySpellColors);
+        int rawSpellCount = spellTracker.collectReadySpells(combatState, s, cachedSpellbook, true, readySpellOrdinals, readySpellColors);
         int readySpellCount = filterSpellsByDuration(s, rawSpellCount, nowNanos);
         showSpells(s, readySpellCount);
         showItems(s);
         showMessages(s, nowNanos);
+        showWarningPreview(s, nowNanos);
         showStylePreview(s, nowNanos);
         effects.end();
 
@@ -246,47 +253,35 @@ public class StatusOverlay extends Overlay
 
     private void showStatuses(SettingsSnapshot s, long nowNanos)
     {
-        Arrays.fill(rawStatusSeverities, 0f);
-
-        if (s.anyDebugPreview)
-        {
-            for (StatusEffect e : STATUSES)
-            {
-                if (s.statusDebug(e.ordinal()))
-                {
-                    rawStatusSeverities[e.ordinal()] = s.previewIntensity;
-                }
-                applyDuration(e.ordinal(), 0, nowNanos);
-            }
-        }
-        else
-        {
-            for (StatusEffect e : STATUSES)
-            {
-                int i = e.ordinal();
-                rawStatusSeverities[i] = s.statusEnabled(i) ? liveSeverity(e, nowNanos) : 0f;
-                applyDuration(i, s.statusDurationSeconds(i), nowNanos);
-            }
-        }
-
         for (StatusEffect e : STATUSES)
         {
             int i = e.ordinal();
-            boolean shower = s.statusShower(i) && (e.getShowerSpriteId() > 0 || e.getShowerItemId() > 0);
-            if (rawStatusSeverities[i] <= 0.005f || (!s.statusGlow(i) && !shower))
+            rawStatusSeverities[i] = s.statusEnabled(i) ? liveSeverity(e, nowNanos) : 0f;
+            applyDuration(i, s.statusDurationSeconds(i), nowNanos);
+            if (rawStatusSeverities[i] > 0.005f)
             {
-                continue;
+                showStatus(s, e, rawStatusSeverities[i]);
             }
-            ScreenEffects.Effect effect = effects.show(key(KIND_STATUS, 0, i), s.statusColor(i), s.statusStyle(i))
-                .glow(s.statusGlow(i), rawStatusSeverities[i], s.statusPulse(i), false);
-            if (shower)
-            {
-                effect.icon(e.getShowerSpriteId(), e.getShowerItemId());
-            }
-            if (isImpact(e))
-            {
-                effect.instant(); // hit flashes (damage, poison / venom ticks) never ease in
-            }
+        }
+    }
+
+    private void showStatus(SettingsSnapshot s, StatusEffect e, float severity)
+    {
+        int i = e.ordinal();
+        boolean shower = s.statusShower(i) && (e.getShowerSpriteId() > 0 || e.getShowerItemId() > 0);
+        if (!s.statusGlow(i) && !shower)
+        {
+            return;
+        }
+        ScreenEffects.Effect effect = effects.show(key(KIND_STATUS, 0, i), s.statusColor(i), s.statusStyle(i))
+            .glow(s.statusGlow(i), severity, s.statusPulse(i), false);
+        if (shower)
+        {
+            effect.icon(e.getShowerSpriteId(), e.getShowerItemId());
+        }
+        if (isImpact(e))
+        {
+            effect.instant(); // hit flashes (damage, poison / venom ticks) never ease in
         }
     }
 
@@ -335,21 +330,6 @@ public class StatusOverlay extends Overlay
         }
     }
 
-    private int collectDebugSpells(SettingsSnapshot s)
-    {
-        int count = 0;
-        for (int i = 0; i < SPELLS.length; i++)
-        {
-            if (s.spellDebug(i))
-            {
-                readySpellOrdinals[count] = i;
-                readySpellColors[count] = s.spellColor(i);
-                count++;
-            }
-        }
-        return count;
-    }
-
     private int filterSpellsByDuration(SettingsSnapshot s, int rawCount, long nowNanos)
     {
         int session = combatState.getCombatSessionId();
@@ -357,7 +337,7 @@ public class StatusOverlay extends Overlay
         for (int i = 0; i < rawCount; i++)
         {
             CombatSpell spell = SPELLS[readySpellOrdinals[i]];
-            if (s.spellDebug(spell.ordinal()) || spellTracker.isWithinShowerDuration(spell, session, s, nowNanos))
+            if (spellTracker.isWithinShowerDuration(spell, session, s, nowNanos))
             {
                 readySpellOrdinals[kept] = readySpellOrdinals[i];
                 readySpellColors[kept] = readySpellColors[i];
@@ -367,23 +347,8 @@ public class StatusOverlay extends Overlay
         return kept;
     }
 
-    /** Item reminders; while previewing, a sample item for each previewed family instead. */
     private void showItems(SettingsSnapshot s)
     {
-        if (s.anyDebugPreview)
-        {
-            int heart = ReminderFamily.HEART.ordinal();
-            int potion = ReminderFamily.POTION.ordinal();
-            if (s.familyDebug(heart))
-            {
-                showItem(s, HeartCooldownTracker.SATURATED_HEART_ID, s.familyColor(heart), heart);
-            }
-            if (s.familyDebug(potion))
-            {
-                showItem(s, ItemID._4DOSEDIVINECOMBAT, s.familyColor(potion), potion);
-            }
-            return;
-        }
         for (int i = 0; i < reminders.itemCount(); i++)
         {
             showItem(s, reminders.itemId(i), reminders.itemColor(i), reminders.itemFamily(i));
@@ -404,13 +369,48 @@ public class StatusOverlay extends Overlay
     {
         for (int i = 0; i < count; i++)
         {
-            int ord = readySpellOrdinals[i];
-            boolean shower = s.allowIconShowers && s.spellShower(ord);
-            if (s.spellGlow(ord) || shower)
+            showSpell(s, readySpellOrdinals[i]);
+        }
+    }
+
+    private void showSpell(SettingsSnapshot s, int ord)
+    {
+        if (s.spellGlow(ord) || s.spellShower(ord))
+        {
+            effects.show(key(KIND_SPELL, 0, ord), s.spellColor(ord), s.spellStyle(ord))
+                .glow(s.spellGlow(ord), REMINDER_STRENGTH, s.spellPulse(ord), true)
+                .icon(s.spellShower(ord) ? spellTracker.getResolvedSpriteId(SPELLS[ord]) : 0, 0);
+        }
+    }
+
+    /** Shows the warning being previewed as if it were live. */
+    private void showWarningPreview(SettingsSnapshot s, long nowNanos)
+    {
+        StyleUse use = preview.current(nowNanos);
+        if (use == null)
+        {
+            return;
+        }
+        for (StatusEffect e : STATUSES)
+        {
+            if (Bindings.STATUSES.get(e).style() == use && (!isImpact(e) || e == StatusEffect.DAMAGE))
             {
-                effects.show(key(KIND_SPELL, 0, ord), readySpellColors[i], s.spellStyle(ord))
-                    .glow(s.spellGlow(ord), REMINDER_STRENGTH, s.spellPulse(ord), true)
-                    .icon(shower ? spellTracker.getResolvedSpriteId(SPELLS[ord]) : 0, 0);
+                showStatus(s, e, e == StatusEffect.DAMAGE ? s.damageFlashScale : PREVIEW_SEVERITY);
+            }
+        }
+        for (CombatSpell spell : SPELLS)
+        {
+            if (Bindings.SPELLS.get(spell).style() == use)
+            {
+                showSpell(s, spell.ordinal());
+            }
+        }
+        for (ReminderFamily family : FAMILIES)
+        {
+            if (Bindings.FAMILIES.get(family).style() == use)
+            {
+                int item = family == ReminderFamily.HEART ? HeartCooldownTracker.SATURATED_HEART_ID : ItemID._4DOSEDIVINECOMBAT;
+                showItem(s, item, s.familyColor(family.ordinal()), family.ordinal());
             }
         }
     }
@@ -421,7 +421,7 @@ public class StatusOverlay extends Overlay
         for (int i = 0; i < triggers.size(); i++)
         {
             MessageTrigger t = triggers.get(i);
-            if (!chatTriggers.isShowing(t, nowNanos) || (s.anyDebugPreview && !chatTriggers.isPreviewing(t)))
+            if (!chatTriggers.isShowing(t, nowNanos))
             {
                 continue;
             }
@@ -440,7 +440,7 @@ public class StatusOverlay extends Overlay
     public void previewStyle(int styleId, long nowNanos)
     {
         previewStyleId = styleId;
-        previewStyleUntil = nowNanos + STYLE_PREVIEW_NANOS;
+        previewStyleUntil = nowNanos + WarningPreview.PREVIEW_NANOS;
     }
 
     private void showStylePreview(SettingsSnapshot s, long nowNanos)
@@ -477,7 +477,7 @@ public class StatusOverlay extends Overlay
 
     public boolean isPrayerLow()
     {
-        return settings.get().statusDebug(StatusEffect.LOW_PRAYER.ordinal()) || isLive(StatusEffect.LOW_PRAYER);
+        return preview.current(System.nanoTime()) == StyleUse.LOW_PRAYER || isLive(StatusEffect.LOW_PRAYER);
     }
 
     /**

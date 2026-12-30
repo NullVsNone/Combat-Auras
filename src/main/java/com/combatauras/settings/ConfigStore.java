@@ -10,6 +10,8 @@ public interface ConfigStore
 
     <T> void set(String key, T value);
 
+    void unset(String key);
+
     default <T> T get(String key, Class<T> type, T fallback)
     {
         T value = get(key, type);
@@ -30,6 +32,12 @@ public interface ConfigStore
             public <T> void set(String key, T value)
             {
                 configManager.setConfiguration("combatauras", key, value);
+            }
+
+            @Override
+            public void unset(String key)
+            {
+                configManager.unsetConfiguration("combatauras", key);
             }
         };
     }

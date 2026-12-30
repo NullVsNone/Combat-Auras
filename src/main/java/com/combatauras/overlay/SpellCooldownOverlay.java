@@ -9,8 +9,10 @@ import com.combatauras.render.CooldownRenderer;
 import com.combatauras.render.ItemOutlineCache;
 import com.combatauras.render.KeyedCache;
 import com.combatauras.render.Motion;
+import com.combatauras.settings.Bindings;
 import com.combatauras.settings.Settings;
 import com.combatauras.settings.SettingsSnapshot;
+import com.combatauras.style.StyleUse;
 import com.combatauras.tracker.CombatSpellTracker;
 import com.combatauras.tracker.CombatStateTracker;
 import java.awt.image.BufferedImage;
@@ -66,6 +68,7 @@ public class SpellCooldownOverlay extends Overlay
     private final CombatSpellTracker spellTracker;
     private final CombatStateTracker combatState;
     private final SpriteManager spriteManager;
+    private final WarningPreview preview;
 
     private final Arc2D.Float reusableArc = new Arc2D.Float(Arc2D.PIE);
     private Color tabBlend;
@@ -88,7 +91,8 @@ public class SpellCooldownOverlay extends Overlay
         CombatSpellTracker spellTracker,
         CombatStateTracker combatState,
         SpriteManager spriteManager,
-        Settings settings
+        Settings settings,
+        WarningPreview preview
     )
     {
         this.client = client;
@@ -97,6 +101,7 @@ public class SpellCooldownOverlay extends Overlay
         this.spellTracker = spellTracker;
         this.combatState = combatState;
         this.spriteManager = spriteManager;
+        this.preview = preview;
         setPosition(OverlayPosition.DYNAMIC);
         setLayer(OverlayLayer.ABOVE_WIDGETS);
         setPriority(PRIORITY_HIGH);
@@ -159,7 +164,7 @@ public class SpellCooldownOverlay extends Overlay
         }
 
         // 3. Spec orb glow when Special Attack is ready
-        if (s.specOrbGlow && (specReadyLive || s.debugSpecReady))
+        if (s.specOrbGlow && (specReadyLive || preview.current(nowNanos) == StyleUse.SPEC_READY))
         {
             float fade = specReadyLive ? Motion.fadeIn(specReadySinceNanos, nowNanos) : 1f;
             renderSpecOrbGlow(graphics, Motion.iconGlow(s.specOrbAnimation, nowNanos, s.motionStrength), fade);
@@ -184,16 +189,19 @@ public class SpellCooldownOverlay extends Overlay
         }
 
         SettingsSnapshot snap = settings.get();
+        StyleUse previewedUse = preview.current(nowNanos);
         for (CombatSpell spell : SPELLS)
         {
             int si = spell.ordinal();
-            if (!snap.spellEnabled(si) && !snap.spellDebug(si))
+            boolean previewed = Bindings.SPELLS.get(spell).style() == previewedUse;
+            if (!snap.spellEnabled(si) && !previewed)
             {
                 spellIconSince[si] = 0L;
                 continue;
             }
             Cooldown cd = spellTracker.getCooldown(spell);
-            boolean glow = snap.spellbookGlow(si) && spellTracker.isSpellReadyReminder(spell, combatState, snap);
+            boolean glow = snap.spellbookGlow(si)
+                && (previewed || spellTracker.isSpellReadyReminder(spell, combatState, snap));
             if (glow && spellIconSince[si] == 0L)
             {
                 spellIconSince[si] = nowNanos;

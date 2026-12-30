@@ -423,23 +423,12 @@ public class CombatSpellTrackerTest
     }
 
     @Test
-    public void collectReadySpellsHonoursDebugSpellbookAndEnableFlags()
+    public void collectReadySpellsHonoursSpellbookAndEnableFlags()
     {
         CombatSpellTracker tracker = new CombatSpellTracker();
         CombatStateTracker combat = new CombatStateTracker();
         int[] ords = new int[CombatSpell.values().length];
         int[] cols = new int[CombatSpell.values().length];
-
-        CombatAurasConfig debugCfg = new CombatAurasConfig()
-        {
-            @Override
-            public boolean debugSpellVengeance() { return true; }
-
-            @Override
-            public boolean spellShadowVeilEnabled() { return false; }
-        };
-        Assert.assertEquals(1, tracker.collectReadySpells(combat, com.combatauras.settings.SettingsSnapshot.of(debugCfg), 0, false, ords, cols));
-        Assert.assertEquals(CombatSpell.VENGEANCE.ordinal(), ords[0]);
 
         combat.setSimulatedCombat(true);
         tracker.startCooldownTimer(CombatSpell.DEATH_CHARGE, 1);

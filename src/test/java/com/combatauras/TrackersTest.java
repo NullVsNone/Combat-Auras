@@ -480,9 +480,6 @@ public class TrackersTest
         CombatAurasConfig cfg = new CombatAurasConfig()
         {
             @Override
-            public boolean idleAutoHide() { return true; }
-
-            @Override
             public int idleAutoHideSeconds() { return 5; }
         };
 
