@@ -64,6 +64,7 @@ public class StatusOverlay extends Overlay
     private static final int KIND_MESSAGE = 4;
     private static final int KIND_STYLE_PREVIEW = 5;
     private static final int STYLE_PREVIEW_COLOR = 0xC8FF981F;
+    private static final int NO_STYLE = -1;
 
     private final Client client;
     private final CombatAurasConfig config;
@@ -85,7 +86,7 @@ public class StatusOverlay extends Overlay
     private final float[] liveSeverity = new float[STATUSES.length];
     private volatile int cachedSpellbook = 0;
     private long prayerLowSince;
-    private int previewStyleId;
+    private int previewStyleId = NO_STYLE;
     private long previewStyleUntil;
 
     // Render-thread reusable primitive buffers (zero per-frame heap allocations)
@@ -143,7 +144,7 @@ public class StatusOverlay extends Overlay
         Arrays.fill(statusActiveSince, 0L);
         effects.clear();
         prayerLowSince = 0L;
-        previewStyleId = 0;
+        previewStyleId = NO_STYLE;
         preview.reset();
     }
 
@@ -445,13 +446,13 @@ public class StatusOverlay extends Overlay
 
     private void showStylePreview(SettingsSnapshot s, long nowNanos)
     {
-        if (previewStyleId == 0)
+        if (previewStyleId == NO_STYLE)
         {
             return;
         }
         if (nowNanos - previewStyleUntil >= 0)
         {
-            previewStyleId = 0;
+            previewStyleId = NO_STYLE;
             return;
         }
         effects.show(key(KIND_STYLE_PREVIEW, 0, previewStyleId), STYLE_PREVIEW_COLOR, s.styleIndex(previewStyleId))

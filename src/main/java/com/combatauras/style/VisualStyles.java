@@ -27,8 +27,10 @@ public class VisualStyles
     /** The saved form. */
     private static final class Saved
     {
+        /** Missing from what was saved while the settings page still had this look. */
+        VisualStyle defaultStyle;
         List<VisualStyle> styles = new ArrayList<>();
-        /** StyleUse name to style ID; anything not listed uses the shared look. */
+        /** StyleUse name to style ID; anything not listed uses the default style. */
         Map<String, Integer> uses = new TreeMap<>();
     }
 
@@ -49,6 +51,7 @@ public class VisualStyles
     {
         this.store = store;
         this.gson = gson;
+        current.defaultStyle = VisualStyle.standard();
     }
 
     /** Any thread. */
@@ -57,27 +60,40 @@ public class VisualStyles
         return compiled;
     }
 
-    /** Every style, for the panel to edit in place and then {@link #save}. */
+    /** What everything without another style uses, for the panel to edit in place and then {@link #save}. */
+    public VisualStyle defaultStyle()
+    {
+        return current.defaultStyle;
+    }
+
+    /** Back to what new players get. */
+    public void resetDefault()
+    {
+        current.defaultStyle = VisualStyle.standard();
+        save();
+    }
+
+    /** Every style but the default one, for the panel to edit in place and then {@link #save}. */
     public List<VisualStyle> all()
     {
         return current.styles;
     }
 
-    /** The style with this ID, or {@link VisualStyle#SHARED} when there is none. */
+    /** The style with this ID, or the default one when there is none. */
     public VisualStyle find(int id)
     {
-        return current.styles.stream().filter(s -> s.id == id).findFirst().orElse(VisualStyle.SHARED);
+        return current.styles.stream().filter(s -> s.id == id).findFirst().orElse(current.defaultStyle);
     }
 
     public VisualStyle styleOf(StyleUse use)
     {
-        return find(current.uses.getOrDefault(use.name(), VisualStyle.SHARED.id));
+        return find(current.uses.getOrDefault(use.name(), VisualStyle.DEFAULT_ID));
     }
 
     /** Call {@link #save} after. */
     public void setStyle(StyleUse use, VisualStyle style)
     {
-        if (style == VisualStyle.SHARED)
+        if (style.isDefault())
         {
             current.uses.remove(use.name());
         }
@@ -107,7 +123,7 @@ public class VisualStyles
         save();
     }
 
-    /** Whatever used it goes back to the shared look. */
+    /** Whatever used it goes back to the default style. */
     public void remove(VisualStyle style)
     {
         current.styles.remove(style);
@@ -117,6 +133,7 @@ public class VisualStyles
 
     public void save()
     {
+        current.defaultStyle.sanitize();
         current.styles.forEach(VisualStyle::sanitize);
         compile();
         savedJson = gson.toJson(current);
@@ -143,15 +160,21 @@ public class VisualStyles
         }
         current = parse(json);
         savedJson = json;
+        if (current.defaultStyle == null)
+        {
+            current.defaultStyle = oldDefault();
+            savedJson = null; // another profile can have the same text but other old settings
+        }
         compile();
         return true;
     }
 
     private void compile()
     {
-        compiled = new StyleSet(current.styles, current.uses);
+        compiled = new StyleSet(current.defaultStyle, current.styles, current.uses);
     }
 
+    /** Without a default style when the text has none. */
     private Saved parse(String json)
     {
         Saved out = new Saved();
@@ -161,6 +184,11 @@ public class VisualStyles
             if (saved == null)
             {
                 return out;
+            }
+            if (saved.defaultStyle != null)
+            {
+                saved.defaultStyle.id = VisualStyle.DEFAULT_ID;
+                out.defaultStyle = saved.defaultStyle.sanitize();
             }
             if (saved.styles != null)
             {
@@ -199,18 +227,41 @@ public class VisualStyles
         return list.stream().mapToInt(s -> s.id).max().orElse(0) + 1;
     }
 
+    /** The default style, with whatever was changed while it was the settings page's General Display section. */
+    private VisualStyle oldDefault()
+    {
+        VisualStyle s = VisualStyle.standard();
+        s.top = store.get("glowTop", boolean.class, s.top);
+        s.bottom = store.get("glowBottom", boolean.class, s.bottom);
+        s.left = store.get("glowLeft", boolean.class, s.left);
+        s.right = store.get("glowRight", boolean.class, s.right);
+        s.intensity = store.get("effectIntensity", int.class, s.intensity);
+        s.depth = store.get("edgeDepth", int.class, s.depth);
+        s.tint = store.get("screenTint", int.class, s.tint);
+        s.motion = store.get("motionStrength", int.class, s.motion);
+        s.showerStart = store.get("showerStartLocation", ShowerStartLocation.class, s.showerStart);
+        s.showerDistance = store.get("showerScreenPercent", int.class, s.showerDistance);
+        s.showerSpeed = store.get("spellShowerSpeed", int.class, s.showerSpeed);
+        s.showerOpacity = store.get("showerOpacity", int.class, s.showerOpacity);
+        return s.sanitize();
+    }
+
     /**
-     * What everyone starts with: Style 1-4 and their uses, with whatever was changed in the settings-page sections and
-     * dropdowns that this list replaced.
+     * What everyone starts with: the default style, Style 1-3 and their uses, with whatever was changed in the
+     * settings-page sections and dropdowns that this list replaced.
      */
     private Saved starters()
     {
         Saved out = new Saved();
-        // Full screen and urgent; subtle top and bottom; icons sweeping in from the right; a copy of the shared look
+        out.defaultStyle = oldDefault();
+        // Full screen and urgent; subtle top and bottom; icons sweeping in from the right
         out.styles.add(starter(1, true, 100, 100, 100, 33, ShowerStartLocation.BOTTOM, 33, 100, 20));
         out.styles.add(starter(2, false, 45, 15, 0, 40, ShowerStartLocation.BOTTOM, 25, 80, 50));
         out.styles.add(starter(3, true, 100, 33, 5, 100, ShowerStartLocation.RIGHT, 50, 100, 66));
-        out.styles.add(starter(4, true, 75, 20, 5, 65, ShowerStartLocation.BOTTOM, 33, 100, 66));
+        if (store.get("style4Intensity", String.class) != null) // only the settings page had a fourth
+        {
+            out.styles.add(starter(4, true, 75, 20, 5, 65, ShowerStartLocation.BOTTOM, 33, 100, 66));
+        }
         for (StyleUse use : StyleUse.values())
         {
             String old = store.get(use.oldKey(), String.class);
@@ -244,7 +295,7 @@ public class VisualStyles
         return s;
     }
 
-    /** The settings page saved a style as GLOBAL or STYLE_1 to STYLE_4: its ID here, or 0 for the shared look. */
+    /** The settings page saved a style as GLOBAL or STYLE_1 to STYLE_4: its ID here, or 0 for the default style. */
     public static int oldStyleId(String saved)
     {
         return saved != null && saved.matches("STYLE_[1-4]") ? saved.charAt(6) - '0' : 0;

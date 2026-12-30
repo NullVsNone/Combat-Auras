@@ -138,7 +138,9 @@ public class Sharing
 
     private void readStyle(VisualStyle s, Import out)
     {
-        for (VisualStyle own : styles.all())
+        List<VisualStyle> existing = new ArrayList<>(styles.all());
+        existing.add(styles.defaultStyle());
+        for (VisualStyle own : existing)
         {
             if ((own.name.equals(s.name) || own.name.equals(s.name + IMPORTED)) && look(own).equals(look(s)))
             {
@@ -147,7 +149,7 @@ public class Sharing
             }
         }
         out.byOldId.put(s.id, s);
-        if (styles.all().stream().anyMatch(own -> own.name.equals(s.name)))
+        if (existing.stream().anyMatch(own -> own.name.equals(s.name)))
         {
             s.name += IMPORTED; // everyone starts with a Style 1, so tell theirs from yours
         }
@@ -180,7 +182,7 @@ public class Sharing
         {
             for (CustomMessage m : items.messages)
             {
-                m.styleId = items.byOldId.getOrDefault(m.styleId, VisualStyle.SHARED).id;
+                m.styleId = items.byOldId.getOrDefault(m.styleId, styles.defaultStyle()).id;
             }
             messages.addAll(items.messages);
         }

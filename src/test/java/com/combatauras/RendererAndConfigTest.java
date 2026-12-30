@@ -66,7 +66,7 @@ public class RendererAndConfigTest
         return s;
     }
 
-    private static BufferedImage renderGlow(CombatAurasConfig cfg, float[] severities, int[] colors, int frames)
+    private static BufferedImage renderGlow(SettingsSnapshot s, float[] severities, int[] colors, int frames)
     {
         ProceduralRenderer renderer = new ProceduralRenderer();
         com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
@@ -77,7 +77,7 @@ public class RendererAndConfigTest
             canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
             TestEffects.statuses(effects, t, severities, colors);
-            renderer.render(g, 400, 300, t, com.combatauras.settings.SettingsSnapshot.of(cfg), null, null, null, effects);
+            renderer.render(g, 400, 300, t, s, null, null, null, effects);
             g.dispose();
             t += 50_000_000L;
         }
@@ -114,7 +114,7 @@ public class RendererAndConfigTest
     {
         int[] colors = new int[StatusEffect.values().length];
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0x00FF0000; // alpha 0
-        BufferedImage img = renderGlow(new CombatAurasConfig() {}, sev(StatusEffect.LOW_HEALTH, 1f), colors, 5);
+        BufferedImage img = renderGlow(SettingsSnapshot.of(new CombatAurasConfig() {}), sev(StatusEffect.LOW_HEALTH, 1f), colors, 5);
         Assert.assertEquals(0, (img.getRGB(0, 150) >>> 24) & 0xFF);
     }
 
@@ -173,20 +173,11 @@ public class RendererAndConfigTest
     {
         int[] colors = new int[StatusEffect.values().length];
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0xFFFF0000;
-        CombatAurasConfig onlyBottom = new CombatAurasConfig()
+        SettingsSnapshot onlyBottom = TestEffects.withDefaultStyle(new CombatAurasConfig() { }, d ->
         {
-            @Override
-            public boolean glowTop() { return false; }
-
-            @Override
-            public boolean glowLeft() { return false; }
-
-            @Override
-            public boolean glowRight() { return false; }
-
-            @Override
-            public int screenTint() { return 0; }
-        };
+            d.top = d.left = d.right = false;
+            d.tint = 0;
+        });
         BufferedImage img = renderGlow(onlyBottom, sev(StatusEffect.LOW_HEALTH, 1f), colors, 5);
         Assert.assertEquals("top edge off", 0, (img.getRGB(200, 1) >>> 24) & 0xFF);
         Assert.assertEquals("left edge off", 0, (img.getRGB(1, 150) >>> 24) & 0xFF);
@@ -215,14 +206,11 @@ public class RendererAndConfigTest
     @Test
     public void vignetteCornersAreSeamlessNotDoubled()
     {
-        CombatAurasConfig cfg = new CombatAurasConfig()
+        SettingsSnapshot cfg = TestEffects.withDefaultStyle(new CombatAurasConfig() { }, d ->
         {
-            @Override
-            public int screenTint() { return 0; }
-
-            @Override
-            public boolean glowTop() { return true; }
-        };
+            d.top = true;
+            d.tint = 0;
+        });
         int[] colors = new int[StatusEffect.values().length];
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0xFFFF0000;
         BufferedImage img = renderGlow(cfg, sev(StatusEffect.LOW_HEALTH, 1f), colors, 40);
@@ -245,17 +233,15 @@ public class RendererAndConfigTest
     @Test
     public void strongestColourModeUsesDominantWarning()
     {
-        CombatAurasConfig cfg = new CombatAurasConfig()
+        SettingsSnapshot cfg = TestEffects.withDefaultStyle(new CombatAurasConfig()
         {
             @Override
             public GlowColorMode glowColorMode() { return GlowColorMode.STRONGEST; }
-
-            @Override
-            public int screenTint() { return 0; }
-
-            @Override
-            public boolean glowTop() { return true; }
-        };
+        }, d ->
+        {
+            d.top = true;
+            d.tint = 0;
+        });
         float[] s = new float[StatusEffect.values().length];
         int[] colors = new int[StatusEffect.values().length];
         s[StatusEffect.LOW_HEALTH.ordinal()] = 1f;
@@ -272,14 +258,12 @@ public class RendererAndConfigTest
     {
         for (ShowerStartLocation loc : ShowerStartLocation.values())
         {
-            CombatAurasConfig cfg = new CombatAurasConfig()
+            CombatAurasConfig cfg = new CombatAurasConfig() { };
+            SettingsSnapshot snapshot = TestEffects.withDefaultStyle(cfg, d ->
             {
-                @Override
-                public ShowerStartLocation showerStartLocation() { return loc; }
-
-                @Override
-                public int showerScreenPercent() { return 75; }
-            };
+                d.showerStart = loc;
+                d.showerDistance = 75;
+            });
 
             ProceduralRenderer renderer = new ProceduralRenderer();
             com.combatauras.render.ScreenEffects effects = new com.combatauras.render.ScreenEffects();
@@ -313,7 +297,7 @@ public class RendererAndConfigTest
             }
             effects.show(5000, cfg.heartReminderColor().getRGB(), 0).icon(0, HeartCooldownTracker.SATURATED_HEART_ID);
             effects.end();
-            renderer.render(g, 400, 300, now, com.combatauras.settings.SettingsSnapshot.of(cfg), null, null, null, effects);
+            renderer.render(g, 400, 300, now, snapshot, null, null, null, effects);
             g.dispose();
 
             int edgeAlpha = (canvas.getRGB(2, 2) >>> 24) & 0xFF;
@@ -345,7 +329,7 @@ public class RendererAndConfigTest
     public void testConfigMappingsAndProxySafety()
     {
         CombatAurasConfig cfg = new CombatAurasConfig() {};
-        Assert.assertEquals(9, CombatSpell.values().length);
+        Assert.assertEquals(8, CombatSpell.values().length);
         for (CombatSpell spell : CombatSpell.values())
         {
             Assert.assertNotNull(com.combatauras.settings.SettingsSnapshot.of(cfg).spellAwtColor(spell.ordinal()));
@@ -433,24 +417,16 @@ public class RendererAndConfigTest
 
             @Override
             public boolean spellChargeSpellbook() { return false; }
-
-            @Override
-            public boolean spellVengeanceOtherGlow() { return false; }
         };
         Assert.assertFalse(com.combatauras.settings.SettingsSnapshot.of(veilOff).spellGlow(CombatSpell.SHADOW_VEIL.ordinal()));
         Assert.assertFalse(com.combatauras.settings.SettingsSnapshot.of(veilOff).spellShower(CombatSpell.CORRUPTION.ordinal()));
         Assert.assertFalse(com.combatauras.settings.SettingsSnapshot.of(veilOff).spellbookGlow(CombatSpell.CHARGE.ordinal()));
-        Assert.assertFalse(com.combatauras.settings.SettingsSnapshot.of(veilOff).spellGlow(CombatSpell.VENGEANCE_OTHER.ordinal()));
         Assert.assertTrue(com.combatauras.settings.SettingsSnapshot.of(veilOff).spellShower(CombatSpell.SHADOW_VEIL.ordinal()));
 
         // With zero master intensity the renderer draws nothing at the screen edge
         int[] colors = new int[StatusEffect.values().length];
         colors[StatusEffect.LOW_HEALTH.ordinal()] = 0xFFFF0000;
-        CombatAurasConfig zeroIntensity = new CombatAurasConfig()
-        {
-            @Override
-            public int effectIntensity() { return 0; }
-        };
+        SettingsSnapshot zeroIntensity = TestEffects.withDefaultStyle(new CombatAurasConfig() { }, d -> d.intensity = 0);
         Assert.assertEquals(0, (renderGlow(zeroIntensity, sev(StatusEffect.LOW_HEALTH, 1f), colors, 5).getRGB(0, 150) >>> 24) & 0xFF);
     }
 
@@ -644,14 +620,6 @@ public class RendererAndConfigTest
             public boolean hunterMeatHealRing() { return false; }
         };
         Assert.assertNull(SettingsSnapshot.of(off).hunterHealStyle);
-    }
-
-    @Test
-    public void showerOpacityDefaultsToTwoThirds()
-    {
-        CombatAurasConfig cfg = new CombatAurasConfig() {};
-        Assert.assertEquals(66, cfg.showerOpacity());
-        Assert.assertEquals(0.66f, SettingsSnapshot.of(cfg).showerOpacity, 0.0001f);
     }
 
     // ---------------------------------------------------------------- one-tick fade-in, heartbeat everywhere

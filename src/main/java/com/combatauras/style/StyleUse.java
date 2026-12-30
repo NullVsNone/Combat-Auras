@@ -1,7 +1,7 @@
 package com.combatauras.style;
 
 /**
- * What can have its own visual style: one entry per warning, spell and reminder section of the settings page. The
+ * What can have its own visual style: one entry per warning, spell and reminder in the side panel. The
  * names are a saved format (see {@link VisualStyles}): never rename one.
  */
 public enum StyleUse
@@ -26,7 +26,6 @@ public enum StyleUse
     SHADOW_VEIL("Shadow Veil", "spellShadowVeil", 3),
     CORRUPTION("Corruption", "spellCorruption"),
     VENGEANCE("Vengeance", "spellVengeance"),
-    VENGEANCE_OTHER("Vengeance Other", "spellVengeanceOther"),
     CHARGE("Charge", "spellCharge");
 
     private final String label;
@@ -51,7 +50,7 @@ public enum StyleUse
         return oldKeyPrefix + "VisualStyle";
     }
 
-    /** Which of the four styles everyone starts with it uses; 0 for the shared look. */
+    /** Which of the styles everyone starts with it uses; 0 for the default one. */
     int starterStyle()
     {
         return starterStyle;

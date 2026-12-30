@@ -69,14 +69,6 @@ public enum CombatSpell
         VarbitID.VENGEANCE_TIMELIMIT,
         50
     ),
-    VENGEANCE_OTHER(
-        "Vengeance Other",
-        Spellbook.LUNAR,
-        SpriteID.LunarMagicOn._18,
-        -1,
-        VarbitID.VENGEANCE_TIMELIMIT,
-        50
-    ),
     CHARGE(
         "Charge",
         Spellbook.STANDARD,
@@ -192,7 +184,6 @@ public enum CombatSpell
         COMPONENTS[SHADOW_VEIL.ordinal()] = new int[]{MagicSpellbook.SHADOW_VEIL};
         COMPONENTS[CORRUPTION.ordinal()] = new int[]{MagicSpellbook.LESSER_CORRUPTION, MagicSpellbook.GREATER_CORRUPTION};
         COMPONENTS[VENGEANCE.ordinal()] = new int[]{MagicSpellbook.VENGEANCE};
-        COMPONENTS[VENGEANCE_OTHER.ordinal()] = new int[]{MagicSpellbook.VENGEANCE_OTHER};
         COMPONENTS[CHARGE.ordinal()] = new int[]{MagicSpellbook.CHARGE};
     }
 }

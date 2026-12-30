@@ -88,7 +88,7 @@ public class CustomMessages
         save();
     }
 
-    /** Puts messages that use a deleted style back on the shared look. @return whether any did */
+    /** Puts messages that use a deleted style back on the default style. @return whether any did */
     public boolean clearStyle(int styleId)
     {
         boolean any = false;

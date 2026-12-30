@@ -51,6 +51,12 @@ abstract class EditorPanel<T> extends SectionPanel
 
     abstract EditorSection section(T entry);
 
+    /** One that is always there, above the list; null for none. */
+    EditorSection fixedSection()
+    {
+        return null;
+    }
+
     /** Adds a new entry and returns its ID. */
     abstract int create();
 
@@ -64,6 +70,11 @@ abstract class EditorPanel<T> extends SectionPanel
     {
         add(header());
         add(shareButtons());
+        EditorSection fixed = fixedSection();
+        if (fixed != null)
+        {
+            add(fixed);
+        }
         if (entries().isEmpty())
         {
             PluginErrorPanel empty = new PluginErrorPanel();
@@ -139,10 +150,15 @@ abstract class EditorPanel<T> extends SectionPanel
         return buttons;
     }
 
-    /** Asks first, as RuneLite's settings page does before a reset. */
     boolean confirmDelete(String name, String consequence)
     {
-        int result = JOptionPane.showOptionDialog(this, "Are you sure you want to delete \"" + name + "\"?" + consequence,
+        return confirm("Are you sure you want to delete \"" + name + "\"?" + consequence);
+    }
+
+    /** As RuneLite's settings page asks before a reset. */
+    boolean confirm(String question)
+    {
+        int result = JOptionPane.showOptionDialog(this, question,
             "Are you sure?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
             null, new String[]{"Yes", "No"}, "No");
         return result == JOptionPane.YES_OPTION;

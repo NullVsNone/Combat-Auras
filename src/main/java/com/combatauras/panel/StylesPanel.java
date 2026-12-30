@@ -43,6 +43,12 @@ public class StylesPanel extends EditorPanel<VisualStyle>
     }
 
     @Override
+    EditorSection fixedSection()
+    {
+        return section(styles.defaultStyle());
+    }
+
+    @Override
     int create()
     {
         return styles.add().id;
@@ -71,9 +77,18 @@ public class StylesPanel extends EditorPanel<VisualStyle>
         clientThread.invokeLater(() -> overlay.get().previewStyle(style.id, System.nanoTime()));
     }
 
+    void resetDefault()
+    {
+        if (confirm("Are you sure you want to reset the Default style?\nEverything without another style uses it."))
+        {
+            styles.resetDefault();
+            rebuild();
+        }
+    }
+
     void delete(VisualStyle style)
     {
-        if (confirmDelete(style.name, "\nWhatever uses it goes back to the shared look."))
+        if (confirmDelete(style.name, "\nWhatever uses it goes back to the Default style."))
         {
             setOpen(style.id, false);
             styles.remove(style);

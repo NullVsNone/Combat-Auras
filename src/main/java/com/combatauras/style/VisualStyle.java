@@ -11,10 +11,10 @@ import com.combatauras.settings.VisualProfile;
  */
 public class VisualStyle
 {
-    /** Stands for the settings page's own look (General Display); never saved. */
-    public static final VisualStyle SHARED = shared();
+    /** The style everything uses unless it is given another. It always exists. */
+    public static final int DEFAULT_ID = 0;
 
-    /** What warnings and messages refer to it by; 1 or higher. */
+    /** What warnings and messages refer to it by; 1 or higher for the ones the player adds. */
     public int id;
     public String name;
     public boolean top = true;
@@ -31,17 +31,26 @@ public class VisualStyle
     public int showerSpeed = 100;
     public int showerOpacity = 66;
 
-    private static VisualStyle shared()
+    /** The default style as a new player gets it. */
+    static VisualStyle standard()
     {
         VisualStyle s = new VisualStyle();
-        s.name = "Shared";
+        s.id = DEFAULT_ID;
+        s.name = "Default";
+        s.top = false;
+        s.showerDistance = 25;
         return s;
+    }
+
+    public boolean isDefault()
+    {
+        return id == DEFAULT_ID;
     }
 
     /** Replaces anything missing or out of range (hand-edited or newer JSON) with a usable value. */
     public VisualStyle sanitize()
     {
-        name = DisplayName.clean(name, "Style " + id);
+        name = DisplayName.clean(name, isDefault() ? "Default" : "Style " + id);
         intensity = clamp(intensity, 0, 100);
         depth = clamp(depth, 10, 100);
         tint = clamp(tint, 0, 100);

@@ -169,6 +169,14 @@ abstract class EditorSection extends JPanel
         contents.add(button);
     }
 
+    /** Names the rows that follow it. */
+    void heading(String text)
+    {
+        JLabel heading = new JLabel(text);
+        heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+        contents.add(heading);
+    }
+
     // ---- rows and controls, as on RuneLite's settings page
 
     /** Label on the left, control on the right. */
@@ -274,11 +282,11 @@ abstract class EditorSection extends JPanel
         return box;
     }
 
-    /** Every visual style there is, after the shared look. */
+    /** Every visual style there is, after the default one. */
     JComboBox<VisualStyle> styleBox(VisualStyles styles, VisualStyle selected, int width, Consumer<VisualStyle> set)
     {
         List<VisualStyle> values = new ArrayList<>(styles.all());
-        values.add(0, VisualStyle.SHARED);
+        values.add(0, styles.defaultStyle());
         return comboBox(values.toArray(new VisualStyle[0]), selected, width, set);
     }
 

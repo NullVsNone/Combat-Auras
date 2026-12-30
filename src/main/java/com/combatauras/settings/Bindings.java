@@ -173,11 +173,6 @@ public final class Bindings
             CombatAurasConfig::spellVengeanceGlow, CombatAurasConfig::spellVengeanceShower,
             CombatAurasConfig::spellVengeanceSpellbook, CombatAurasConfig::spellVengeanceNotification,
             CombatAurasConfig::spellVengeanceDurationSeconds, CombatAurasConfig::spellVengeanceLeadSeconds));
-        SPELLS.put(CombatSpell.VENGEANCE_OTHER, new Spell(
-            CombatAurasConfig::spellVengeanceOtherEnabled, CombatAurasConfig::spellVengeanceOtherColor,
-            CombatAurasConfig::spellVengeanceOtherGlow, CombatAurasConfig::spellVengeanceOtherShower,
-            CombatAurasConfig::spellVengeanceOtherSpellbook, CombatAurasConfig::spellVengeanceOtherNotification,
-            CombatAurasConfig::spellVengeanceOtherDurationSeconds, CombatAurasConfig::spellVengeanceOtherLeadSeconds));
         SPELLS.put(CombatSpell.CHARGE, new Spell(
             CombatAurasConfig::spellChargeEnabled, CombatAurasConfig::spellChargeColor,
             CombatAurasConfig::spellChargeGlow, CombatAurasConfig::spellChargeShower,
@@ -296,7 +291,6 @@ public final class Bindings
         SPELLS.get(CombatSpell.SHADOW_VEIL).pulse(CombatAurasConfig::spellShadowVeilPulse);
         SPELLS.get(CombatSpell.CORRUPTION).pulse(CombatAurasConfig::spellCorruptionPulse);
         SPELLS.get(CombatSpell.VENGEANCE).pulse(CombatAurasConfig::spellVengeancePulse);
-        SPELLS.get(CombatSpell.VENGEANCE_OTHER).pulse(CombatAurasConfig::spellVengeanceOtherPulse);
         SPELLS.get(CombatSpell.CHARGE).pulse(CombatAurasConfig::spellChargePulse);
         STATUSES.get(StatusEffect.LOW_HEALTH).pulse(CombatAurasConfig::healthPulseStrength);
         STATUSES.get(StatusEffect.LOW_PRAYER).pulse(CombatAurasConfig::lowPrayerPulse);
@@ -322,7 +316,6 @@ public final class Bindings
         SPELLS.get(CombatSpell.SHADOW_VEIL).style(StyleUse.SHADOW_VEIL);
         SPELLS.get(CombatSpell.CORRUPTION).style(StyleUse.CORRUPTION);
         SPELLS.get(CombatSpell.VENGEANCE).style(StyleUse.VENGEANCE);
-        SPELLS.get(CombatSpell.VENGEANCE_OTHER).style(StyleUse.VENGEANCE_OTHER);
         SPELLS.get(CombatSpell.CHARGE).style(StyleUse.CHARGE);
         STATUSES.get(StatusEffect.LOW_HEALTH).style(StyleUse.LOW_HEALTH);
         STATUSES.get(StatusEffect.DAMAGE).style(StyleUse.DAMAGE);

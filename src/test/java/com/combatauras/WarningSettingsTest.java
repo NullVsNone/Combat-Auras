@@ -7,7 +7,6 @@ import com.combatauras.settings.OldSettings;
 import com.combatauras.settings.WarningSettings;
 import com.combatauras.settings.WarningSettings.Item;
 import com.combatauras.style.StyleUse;
-import java.awt.Color;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -31,7 +30,7 @@ public class WarningSettingsTest
             new Class<?>[]{CombatAurasConfig.class}, (proxy, method, args) ->
             {
                 read.add(method.getAnnotation(ConfigItem.class).keyName());
-                return method.getReturnType() == boolean.class ? (Object) false : method.getReturnType() == int.class ? (Object) 0 : Color.RED;
+                return method.invoke(DEFAULTS);
             });
         for (StyleUse use : StyleUse.values())
         {
@@ -62,7 +61,7 @@ public class WarningSettingsTest
         for (StyleUse use : StyleUse.values())
         {
             WarningSettings s = WarningSettings.of(use);
-            items(s).stream().filter(i -> i != s.enabled).forEach(i -> Assert.assertTrue(i.key + " is in the panel twice", inPanel.add(i.key)));
+            items(s).forEach(i -> Assert.assertTrue(i.key + " is in the panel twice", inPanel.add(i.key)));
         }
         Assert.assertEquals(hidden, inPanel);
     }
@@ -72,9 +71,13 @@ public class WarningSettingsTest
     {
         for (StyleUse use : StyleUse.values())
         {
-            for (Item<Integer> item : WarningSettings.of(use).numbers)
+            for (Item<?> item : items(WarningSettings.of(use)))
             {
-                int value = item.get(DEFAULTS);
+                if (!(item.get(DEFAULTS) instanceof Integer))
+                {
+                    continue;
+                }
+                int value = (Integer) item.get(DEFAULTS);
                 Assert.assertTrue(item.key + " = " + value, value >= item.min && value <= item.max);
             }
         }
@@ -120,8 +123,13 @@ public class WarningSettingsTest
     private static List<Item<?>> items(WarningSettings s)
     {
         List<Item<?>> all = new ArrayList<>(List.of(s.enabled, s.color));
+        all.addAll(s.when);
         all.addAll(s.toggles);
-        all.addAll(s.numbers);
+        all.addAll(s.strengths);
+        if (s.notification != null)
+        {
+            all.add(s.notification);
+        }
         return all;
     }
 }

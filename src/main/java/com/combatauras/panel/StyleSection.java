@@ -14,12 +14,19 @@ class StyleSection extends EditorSection
         super(panel, style.id);
         this.style = style;
 
-        below("Name", "What to call this style.", textArea(style.name, (area, text) ->
+        if (style.isDefault())
         {
-            style.name = text;
-            changed();
-            area.setText(style.name); // a blank name falls back to "Style N"
-        }));
+            heading("Used unless you pick another");
+        }
+        else
+        {
+            below("Name", "What to call this style.", textArea(style.name, (area, text) ->
+            {
+                style.name = text;
+                changed();
+                area.setText(style.name); // a blank name falls back to "Style N"
+            }));
+        }
         row("Glow edge: Top", "Glow along the top edge of the screen.", checkbox(style.top, on -> style.top = on));
         row("Glow edge: Bottom", "Glow along the bottom edge of the screen.", checkbox(style.bottom, on -> style.bottom = on));
         row("Glow edge: Left", "Glow along the left edge of the screen.", checkbox(style.left, on -> style.left = on));
@@ -30,7 +37,8 @@ class StyleSection extends EditorSection
             spinner(style.depth, 10, 100, v -> style.depth = v));
         row("Screen tint", "Faint full-screen tint in the glow color, in percent.",
             spinner(style.tint, 0, 100, v -> style.tint = v));
-        row("Motion strength", "How much this style's glow breathes and its icons sway, in percent. 0 keeps them still.",
+        row("Motion strength", "How much this style's glow breathes and its icons sway, in percent. 0 keeps them still."
+                + (style.isDefault() ? " Glows on items and spells follow it too." : ""),
             spinner(style.motion, 0, 100, v -> style.motion = v));
         row("Shower start", "Where this style's icons enter the screen.",
             comboBox(ShowerStartLocation.values(), style.showerStart, COMBO_BOX_WIDTH - 20, v -> style.showerStart = v));
@@ -42,7 +50,14 @@ class StyleSection extends EditorSection
             spinner(style.showerOpacity, 10, 100, v -> style.showerOpacity = v));
         button("Preview", "Show it for a few seconds (while logged in)", () -> panel.preview(style));
         button("Export", "Copy this style to your clipboard, to share it", () -> panel.export(List.of(style)));
-        button("Delete", null, () -> panel.delete(style));
+        if (style.isDefault())
+        {
+            button("Reset", "Back to how it was when you installed the plugin", panel::resetDefault);
+        }
+        else
+        {
+            button("Delete", null, () -> panel.delete(style));
+        }
         finish(null);
     }
 

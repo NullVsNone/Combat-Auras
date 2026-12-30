@@ -9,7 +9,6 @@ import com.combatauras.model.GlowColorMode;
 import com.combatauras.model.HunterHealStyle;
 import com.combatauras.model.ReadyStyle;
 import com.combatauras.model.ReminderContext;
-import com.combatauras.model.ShowerStartLocation;
 import com.combatauras.model.SpellCooldownDisplayMode;
 import java.awt.Color;
 import net.runelite.client.config.Alpha;
@@ -25,40 +24,20 @@ import net.runelite.client.config.Units;
 public interface CombatAurasConfig extends Config
 {
     // =========================================================================
-    // What to warn about and when. How one warning looks is set in the side panel (see the hidden items at the end).
+    // What applies to more than one warning. Everything about a single one is set in the side panel (see the hidden
+    // items at the end), and so are visual styles and custom messages.
     // =========================================================================
 
-    @ConfigSection(name = "General Display", description = "The look everything shares: screen glows, icon showers and how much they move. Give one warning its own look in the side panel.", position = 0)
+    @ConfigSection(name = "General Display", description = "Settings for every warning at once. Which warnings you get, their notifications and their look are in the Combat Auras side panel.", position = 0)
     String generalDisplaySection = "generalDisplaySection";
 
-    @ConfigSection(name = "Health & Prayer", description = "Low health, low prayer and damage flashes.", position = 1, closedByDefault = true)
-    String healthSection = "healthSection";
-
-    @ConfigSection(name = "Poison, Venom & Disease", description = "Warnings while you are poisoned, envenomed or diseased, and when your immunity ends.", position = 2, closedByDefault = true)
-    String poisonSection = "poisonSection";
-
-    @ConfigSection(name = "Idle, Special Attack & Run", description = "Warnings for standing idle, special attack energy and run energy.", position = 3, closedByDefault = true)
-    String activitySection = "activitySection";
-
-    @ConfigSection(name = "Combat Spells", description = "Which spells to track, and when to remind you to recast them.", position = 4, closedByDefault = true)
-    String spellsSection = "spellsSection";
-
-    @ConfigSection(name = "Boost Potions", description = "When to drink another dose of a combat boost potion (Preserve-aware).", position = 5, closedByDefault = true)
-    String boostSection = "boostSection";
-
-    @ConfigSection(name = "Hearts & Timed Potions", description = "Which hearts, potions and raid supplies to track on your items, and which to remind you about.", position = 6, closedByDefault = true)
-    String potionsSection = "potionsSection";
-
-    @ConfigSection(name = "Inventory Items", description = "How cooldowns, food delays and ready highlights are drawn on inventory items.", position = 7, closedByDefault = true)
+    @ConfigSection(name = "Inventory Items", description = "Which cooldowns and delays show on your items, and how they are drawn.", position = 1, closedByDefault = true)
     String inventoryStyleSection = "inventoryStyleSection";
 
-    @ConfigSection(name = "Spellbook & Spec Orb", description = "How cooldowns and glows are drawn on the spellbook, the Magic tab and the special attack orb.", position = 8, closedByDefault = true)
+    @ConfigSection(name = "Spells & Spec Orb", description = "When to remind you about spells, and how the spellbook, the Magic tab and the special attack orb are drawn.", position = 2, closedByDefault = true)
     String spellbookSection = "spellbookSection";
 
-    @ConfigSection(name = "Notifications", description = "RuneLite notifications (sound, tray, flash) for each warning.", position = 9, closedByDefault = true)
-    String notificationsSection = "notificationsSection";
-
-    @ConfigSection(name = "Testing", description = "Try things out at a bank. These switch themselves off when you restart. To see one warning, use Preview in the side panel.", position = 10, closedByDefault = true)
+    @ConfigSection(name = "Testing", description = "Try things out at a bank. These switch themselves off when you restart. To see one warning, use Preview in the side panel.", position = 3, closedByDefault = true)
     String testingSection = "testingSection";
 
     // ---- General Display
@@ -72,440 +51,113 @@ public interface CombatAurasConfig extends Config
     @ConfigItem(keyName = "allowItemGlows", name = "Allow item & spellbook glows", description = "Master switch for outlines/glows on inventory items, spell icons, the Magic tab and the spec orb.", section = generalDisplaySection, position = 2)
     default boolean allowItemGlows() { return true; }
 
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "effectIntensity", name = "Effect intensity", description = "Master opacity/intensity for screen edge glows.", section = generalDisplaySection, position = 3)
-    default int effectIntensity() { return 75; }
-
-    @Range(min = 10, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "edgeDepth", name = "Edge depth", description = "How far inward from the screen edges the glow extends.", section = generalDisplaySection, position = 4)
-    default int edgeDepth() { return 20; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "screenTint", name = "Screen tint", description = "Subtle full-screen tint strength during active warnings.", section = generalDisplaySection, position = 5)
-    default int screenTint() { return 5; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "motionStrength", name = "Motion strength", description = "How much everything animates: screen glow pulses, the low-HP heartbeat, icon shower sway, and pulsing, breathing or sweeping item and spellbook glows. 0% holds them steady at full strength.", section = generalDisplaySection, position = 6)
-    default int motionStrength() { return 65; }
-
     @Range(min = 25, max = 200)
     @Units(Units.PERCENT)
-    @ConfigItem(keyName = "iconGlowStrength", name = "Item & spellbook glow strength", description = "Strength of glows and outlines on inventory items, spell icons, the Magic tab and the spec orb. Above 100% layers the glow for extra brightness.", section = generalDisplaySection, position = 7)
+    @ConfigItem(keyName = "iconGlowStrength", name = "Item & spellbook glow strength", description = "Strength of glows and outlines on inventory items, spell icons, the Magic tab and the spec orb. Above 100% layers the glow for extra brightness.", section = generalDisplaySection, position = 3)
     default int iconGlowStrength() { return 100; }
 
-    @ConfigItem(keyName = "glowTop", name = "Glow edge: Top", description = "Draw the screen glow along the top edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 8)
-    default boolean glowTop() { return false; }
-
-    @ConfigItem(keyName = "glowBottom", name = "Glow edge: Bottom", description = "Draw the screen glow along the bottom edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 9)
-    default boolean glowBottom() { return true; }
-
-    @ConfigItem(keyName = "glowLeft", name = "Glow edge: Left", description = "Draw the screen glow along the left edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 10)
-    default boolean glowLeft() { return true; }
-
-    @ConfigItem(keyName = "glowRight", name = "Glow edge: Right", description = "Draw the screen glow along the right edge. Any combination works; corners blend only where two enabled edges meet.", section = generalDisplaySection, position = 11)
-    default boolean glowRight() { return true; }
-
-    @ConfigItem(keyName = "glowColorMode", name = "Glow colour mixing", description = "When several warnings are active: blend their colours, or use the strongest warning's colour.", section = generalDisplaySection, position = 12)
+    @ConfigItem(keyName = "glowColorMode", name = "Glow colour mixing", description = "When several warnings are active: blend their colours, or use the strongest warning's colour.", section = generalDisplaySection, position = 4)
     default GlowColorMode glowColorMode() { return GlowColorMode.BLEND; }
 
-    @ConfigItem(keyName = "showerStartLocation", name = "Shower start", description = "Screen edge where showering icons spawn.", section = generalDisplaySection, position = 13)
-    default ShowerStartLocation showerStartLocation() { return ShowerStartLocation.BOTTOM; }
-
-    @Range(min = 10, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "showerScreenPercent", name = "Shower distance", description = "Percentage of screen width/height showering icons travel.", section = generalDisplaySection, position = 14)
-    default int showerScreenPercent() { return 25; }
-
-    @Range(min = 20, max = 250)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "spellShowerSpeed", name = "Shower speed", description = "Speed multiplier for showering icons.", section = generalDisplaySection, position = 15)
-    default int spellShowerSpeed() { return 100; }
-
-    @Range(min = 10, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "showerOpacity", name = "Shower opacity", description = "Peak opacity of showering icons.", section = generalDisplaySection, position = 16)
-    default int showerOpacity() { return 66; }
-
     @Range(min = 1, max = 36)
-    @ConfigItem(keyName = "spellShowerMaxIcons", name = "Shower max icons", description = "Maximum simultaneous showering icons across all active warnings.", section = generalDisplaySection, position = 17)
+    @ConfigItem(keyName = "spellShowerMaxIcons", name = "Shower max icons", description = "Maximum simultaneous showering icons across all active warnings.", section = generalDisplaySection, position = 5)
     default int spellShowerMaxIcons() { return 12; }
 
     @Range(min = 16, max = 48)
-    @ConfigItem(keyName = "spellShowerIconSize", name = "Shower icon size (px)", description = "Rendered pixel size of showering icons.", section = generalDisplaySection, position = 18)
+    @ConfigItem(keyName = "spellShowerIconSize", name = "Shower icon size (px)", description = "Rendered pixel size of showering icons.", section = generalDisplaySection, position = 6)
     default int spellShowerIconSize() { return 22; }
-
-    // ---- Health & Prayer
-
-    @ConfigItem(keyName = "lowHealthEnabled", name = "Low health", description = "Warn when your HP is low.", section = healthSection, position = 0)
-    default boolean lowHealthEnabled() { return true; }
-
-    @Range(min = 5, max = 95)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "lowHealthThreshold", name = "Low health: threshold", description = "HP percentage below which low-health activates.", section = healthSection, position = 1)
-    default int lowHealthThreshold() { return 15; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "lowHealthEscalation", name = "Low health: escalation", description = "Extra intensity as HP drops further below the threshold.", section = healthSection, position = 2)
-    default int lowHealthEscalation() { return 60; }
-
-    @ConfigItem(keyName = "lowPrayerEnabled", name = "Low prayer", description = "Warn when your prayer is low.", section = healthSection, position = 3)
-    default boolean lowPrayerEnabled() { return true; }
-
-    @Range(min = 5, max = 95)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "lowPrayerThreshold", name = "Low prayer: threshold", description = "Prayer percentage below which the warning activates.", section = healthSection, position = 4)
-    default int lowPrayerThreshold() { return 10; }
-
-    @Range(min = 0, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "lowPrayerEscalation", name = "Low prayer: escalation", description = "Extra intensity as prayer drops further below the threshold.", section = healthSection, position = 5)
-    default int lowPrayerEscalation() { return 60; }
-
-    @ConfigItem(keyName = "prayerActiveOnly", name = "Low prayer: only while praying", description = "Only trigger when at least one prayer is active.", section = healthSection, position = 6)
-    default boolean prayerActiveOnly() { return true; }
-
-    @ConfigItem(keyName = "damageFeedbackEnabled", name = "Damage flash", description = "Flash when you take damage.", section = healthSection, position = 7)
-    default boolean damageFeedbackEnabled() { return true; }
-
-    @Range(min = 0, max = 99)
-    @ConfigItem(keyName = "damageMinAmount", name = "Damage flash: minimum hit", description = "Only flash for hits of at least this much damage (0 = every hit).", section = healthSection, position = 8)
-    default int damageMinAmount() { return 0; }
-
-    @ConfigItem(keyName = "damageScaleWithHp", name = "Damage flash: scale by max HP", description = "Flash strength follows the hit as a share of your max HP (a 20 damage hit reads the same at 40 HP as a 50 hit at 99 HP). Off: fixed scale.", section = healthSection, position = 9)
-    default boolean damageScaleWithHp() { return true; }
-
-    // ---- Poison, Venom & Disease
-
-    @ConfigItem(keyName = "poisonEnabled", name = "Poison", description = "Warn while you are poisoned.", section = poisonSection, position = 0)
-    default boolean poisonEnabled() { return true; }
-
-    @ConfigItem(keyName = "remindAntipoison", name = "Poison: when immunity ends", description = "Show the poison warning when antipoison, antidote or sanfew protection runs out.", section = poisonSection, position = 1)
-    default boolean remindAntipoison() { return true; }
-
-    @ConfigItem(keyName = "venomEnabled", name = "Venom", description = "Warn while you are envenomed.", section = poisonSection, position = 2)
-    default boolean venomEnabled() { return true; }
-
-    @ConfigItem(keyName = "remindAntivenom", name = "Venom: when immunity ends", description = "Show the venom warning when anti-venom protection runs out.", section = poisonSection, position = 3)
-    default boolean remindAntivenom() { return true; }
-
-    @ConfigItem(keyName = "diseaseEnabled", name = "Disease", description = "Warn while you are diseased.", section = poisonSection, position = 4)
-    default boolean diseaseEnabled() { return true; }
-
-    // ---- Idle, Special Attack & Run
-
-    @ConfigItem(keyName = "idleEnabled", name = "Idle", description = "Warn when you stop skilling or fighting.", section = activitySection, position = 0)
-    default boolean idleEnabled() { return true; }
-
-    @ConfigItem(keyName = "idleOnlyInCombat", name = "Idle: only in combat", description = "Restrict idle warnings to combat only.", section = activitySection, position = 1)
-    default boolean idleOnlyInCombat() { return false; }
-
-    @Range(min = 1, max = 299)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "idleStartSeconds", name = "Idle: ramp start", description = "Seconds after stopping skilling/combat before the idle glow starts ramping.", section = activitySection, position = 2)
-    default int idleStartSeconds() { return 5; }
-
-    @Range(min = 2, max = 300)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "idleCriticalSeconds", name = "Idle: full strength", description = "Seconds after stopping skilling/combat to reach full idle glow.", section = activitySection, position = 3)
-    default int idleCriticalSeconds() { return 8; }
-
-    @ConfigItem(keyName = "specEnabled", name = "Special attack ready", description = "Remind when special attack energy reaches the threshold.", section = activitySection, position = 4)
-    default boolean specEnabled() { return false; }
-
-    @Range(min = 10, max = 100)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "specThresholdPercent", name = "Special attack: threshold", description = "Minimum special attack percentage to trigger.", section = activitySection, position = 5)
-    default int specThresholdPercent() { return 100; }
-
-    @ConfigItem(keyName = "specOnlyInCombat", name = "Special attack: only in combat", description = "Only trigger while in combat.", section = activitySection, position = 6)
-    default boolean specOnlyInCombat() { return true; }
-
-    @ConfigItem(keyName = "lowRunEnabled", name = "Low run energy", description = "Warn when your run energy is low.", section = activitySection, position = 7)
-    default boolean lowRunEnabled() { return true; }
-
-    @Range(min = 5, max = 95)
-    @Units(Units.PERCENT)
-    @ConfigItem(keyName = "lowRunThreshold", name = "Low run energy: threshold", description = "Run energy percentage below which warning activates.", section = activitySection, position = 8)
-    default int lowRunThreshold() { return 10; }
-
-    @ConfigItem(keyName = "lowRunOnlyInCombat", name = "Low run energy: only in combat", description = "Only trigger while in combat.", section = activitySection, position = 9)
-    default boolean lowRunOnlyInCombat() { return false; }
-
-    // ---- Combat Spells
-
-    @ConfigItem(keyName = "spellsEnabled", name = "Track spells", description = "Master toggle for combat spell cooldowns, glows, and reminders.", section = spellsSection, position = 0)
-    default boolean spellsEnabled() { return true; }
-
-    @ConfigItem(keyName = "spellOnlyInCombat", name = "Only remind in combat", description = "Only show expired spell/buff reminders while in combat.", section = spellsSection, position = 1)
-    default boolean spellOnlyInCombat() { return true; }
-
-    @ConfigItem(keyName = "spellOnlyRemindAfterCast", name = "Only remind after cast", description = "Only remind when a spell expires after you cast it (prevents alerts on combat start for uncast spells).", section = spellsSection, position = 2)
-    default boolean spellOnlyRemindAfterCast() { return true; }
-
-    @Range(min = 5, max = 600)
-    @Units(Units.SECONDS)
-    @ConfigItem(keyName = "combatBreakReRemindSeconds", name = "Combat break re-remind", description = "After this long out of combat (counted from when combat ends, about 10 s after your last hit), re-entering combat shows ready-spell reminders again. Short enough to re-arm between boss kills or raid rooms.", section = spellsSection, position = 3)
-    default int combatBreakReRemindSeconds() { return 120; }
-
-    @ConfigItem(keyName = "spellThrallEnabled", name = "Resurrect Thrall", description = "Track Resurrect Thrall.", section = spellsSection, position = 4)
-    default boolean spellThrallEnabled() { return true; }
-
-    @ConfigItem(keyName = "thrallRemindOnCombatStart", name = "Thrall: when combat starts", description = "Remind to summon a Thrall as soon as combat starts, even before your first cast.", section = spellsSection, position = 5)
-    default boolean thrallRemindOnCombatStart() { return true; }
-
-    @ConfigItem(keyName = "spellDeathChargeEnabled", name = "Death Charge", description = "Track Death Charge recast cooldown.", section = spellsSection, position = 6)
-    default boolean spellDeathChargeEnabled() { return true; }
-
-    @ConfigItem(keyName = "spellMarkOfDarknessEnabled", name = "Mark of Darkness", description = "Track Mark of Darkness (Purging Staff aware).", section = spellsSection, position = 7)
-    default boolean spellMarkOfDarknessEnabled() { return true; }
-
-    @ConfigItem(keyName = "spellWardOfArceuusEnabled", name = "Ward of Arceuus", description = "Track Ward of Arceuus.", section = spellsSection, position = 8)
-    default boolean spellWardOfArceuusEnabled() { return false; }
-
-    @ConfigItem(keyName = "spellShadowVeilEnabled", name = "Shadow Veil", description = "Track Shadow Veil.", section = spellsSection, position = 9)
-    default boolean spellShadowVeilEnabled() { return true; }
-
-    @ConfigItem(keyName = "spellShadowVeilContext", name = "Shadow Veil: remind when", description = "Shadow Veil reduces failed-pickpocket stuns, so by default it is only reminded while pickpocketing (within ~60 s of a Pickpocket click).", section = spellsSection, position = 10)
-    default ReminderContext spellShadowVeilContext() { return ReminderContext.THIEVING; }
-
-    @ConfigItem(keyName = "spellCorruptionEnabled", name = "Corruption", description = "Track Lesser/Greater Corruption recast cooldown.", section = spellsSection, position = 11)
-    default boolean spellCorruptionEnabled() { return false; }
-
-    @ConfigItem(keyName = "spellVengeanceEnabled", name = "Vengeance", description = "Track Vengeance recast cooldown.", section = spellsSection, position = 12)
-    default boolean spellVengeanceEnabled() { return true; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherEnabled", name = "Vengeance Other", description = "Track Vengeance Other recast cooldown.", section = spellsSection, position = 13)
-    default boolean spellVengeanceOtherEnabled() { return false; }
-
-    @ConfigItem(keyName = "spellChargeEnabled", name = "Charge", description = "Track Charge (God Spells) expiry.", section = spellsSection, position = 14)
-    default boolean spellChargeEnabled() { return false; }
-
-    @ConfigItem(keyName = "spellChargeNeedsGodCape", name = "Charge: only with a god cape", description = "Charge only boosts god spells cast while wearing a god cape, so only remind while one is worn.", section = spellsSection, position = 15)
-    default boolean spellChargeNeedsGodCape() { return true; }
-
-    // ---- Boost Potions
-
-    @ConfigItem(keyName = "boostPotionsEnabled", name = "Re-dose reminders", description = "Estimate re-dose timing on combat boost potions (Preserve-aware).", section = boostSection, position = 0)
-    default boolean boostPotionsEnabled() { return true; }
-
-    @Range(min = 0, max = 30)
-    @ConfigItem(keyName = "boostRedoseAttack", name = "Attack: re-dose at +", description = "Remind to re-dose when your Attack boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Attack.", section = boostSection, position = 1)
-    default int boostRedoseAttack() { return 5; }
-
-    @Range(min = 0, max = 30)
-    @ConfigItem(keyName = "boostRedoseStrength", name = "Strength: re-dose at +", description = "Remind to re-dose when your Strength boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Strength.", section = boostSection, position = 2)
-    default int boostRedoseStrength() { return 5; }
-
-    @Range(min = 0, max = 30)
-    @ConfigItem(keyName = "boostRedoseDefence", name = "Defence: re-dose at +", description = "Remind to re-dose when your Defence boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Defence.", section = boostSection, position = 3)
-    default int boostRedoseDefence() { return 5; }
-
-    @Range(min = 0, max = 30)
-    @ConfigItem(keyName = "boostRedoseRanged", name = "Ranged: re-dose at +", description = "Remind to re-dose when your Ranged boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Ranged.", section = boostSection, position = 4)
-    default int boostRedoseRanged() { return 3; }
-
-    @Range(min = 0, max = 30)
-    @ConfigItem(keyName = "boostRedoseMagic", name = "Magic: re-dose at +", description = "Remind to re-dose when your Magic boost drops to this many levels (capped just below the potion's max boost). 0 = don't track Magic.", section = boostSection, position = 5)
-    default int boostRedoseMagic() { return 5; }
-
-    @ConfigItem(keyName = "boostOnlyInCombat", name = "Only remind in combat", description = "Only show boost re-dose reminders while in combat.", section = boostSection, position = 6)
-    default boolean boostOnlyInCombat() { return true; }
-
-    @ConfigItem(keyName = "boostAfterDrain", name = "After a brew drain", description = "How the re-dose reminder shows when a brew or other drain (not decay) takes a boost below its re-dose level: the full reminder, only the outline on the potion in your inventory, or nothing.", section = boostSection, position = 7)
-    default DrainReminder boostAfterDrain() { return DrainReminder.OUTLINE; }
-
-    @ConfigItem(keyName = "unpottedEnabled", name = "Unpotted alert", description = "Warn when gaining combat XP without a stat boost (ignores alching and utility spells; supports cannon).", section = boostSection, position = 8)
-    default boolean unpottedEnabled() { return false; }
-
-    @Range(min = 0, max = 10)
-    @ConfigItem(keyName = "unpottedThreshold", name = "Unpotted alert: boost threshold", description = "Trigger if boosted level is at or below real level + this value.", section = boostSection, position = 9)
-    default int unpottedThreshold() { return 1; }
-
-    // ---- Hearts & Timed Potions
-
-    @ConfigItem(keyName = "heartsEnabled", name = "Hearts", description = "Track the Imbued/Saturated Heart cooldown and show it on the item.", section = potionsSection, position = 0)
-    default boolean heartsEnabled() { return true; }
-
-    @ConfigItem(keyName = "heartOnlyInCombat", name = "Hearts: only remind in combat", description = "Only show the Heart expiry reminder while in combat.", section = potionsSection, position = 1)
-    default boolean heartOnlyInCombat() { return false; }
-
-    @ConfigItem(keyName = "potionEffectsEnabled", name = "Potion timers", description = "Track potion effects (antifire, stamina, divine, anti-venom...) and show them on the items.", section = potionsSection, position = 2)
-    default boolean potionEffectsEnabled() { return true; }
-
-    @ConfigItem(keyName = "potionCooldownsEnabled", name = "Surge potion cooldown", description = "Show the Surge potion cooldown on the item.", section = potionsSection, position = 3)
-    default boolean potionCooldownsEnabled() { return true; }
-
-    @ConfigItem(keyName = "raidPotionsEnabled", name = "Raid supplies", description = "Overloads, Smelling salts, Liquid adrenaline, Silk dressing, Blessed crystal scarab.", section = potionsSection, position = 4)
-    default boolean raidPotionsEnabled() { return true; }
-
-    @ConfigItem(keyName = "potionRemindersEnabled", name = "Potion reminders", description = "Remind you when the potions ticked below run out. Their timers keep showing on the items either way.", section = potionsSection, position = 5)
-    default boolean potionRemindersEnabled() { return true; }
-
-    @ConfigItem(keyName = "buffOnlyInCombat", name = "Potions: only remind in combat", description = "Only show potion expiry reminders while in combat.", section = potionsSection, position = 6)
-    default boolean buffOnlyInCombat() { return true; }
-
-    @ConfigItem(keyName = "remindStamina", name = "Remind: Stamina", description = "Remind when a stamina potion effect expires.", section = potionsSection, position = 7)
-    default boolean remindStamina() { return true; }
-
-    @ConfigItem(keyName = "remindAntifire", name = "Remind: Antifire", description = "Remind when (super) antifire protection expires.", section = potionsSection, position = 8)
-    default boolean remindAntifire() { return true; }
-
-    @ConfigItem(keyName = "remindDivine", name = "Remind: Divine potions", description = "Remind when a divine potion expires.", section = potionsSection, position = 9)
-    default boolean remindDivine() { return true; }
-
-    @ConfigItem(keyName = "remindRaidBoosts", name = "Remind: Overload / smelling salts", description = "Remind when an overload or smelling salts boost expires (needs Raid supplies).", section = potionsSection, position = 10)
-    default boolean remindRaidBoosts() { return true; }
-
-    @ConfigItem(keyName = "remindSurge", name = "Remind: Surge", description = "Remind when the surge potion cooldown ends (needs Surge potion cooldown).", section = potionsSection, position = 11)
-    default boolean remindSurge() { return true; }
-
-    @ConfigItem(keyName = "remindGoading", name = "Remind: Goading", description = "Remind when the goading potion effect expires.", section = potionsSection, position = 12)
-    default boolean remindGoading() { return true; }
-
-    @ConfigItem(keyName = "remindPrayerRegeneration", name = "Remind: Prayer regeneration", description = "Remind when the prayer regeneration potion effect expires.", section = potionsSection, position = 13)
-    default boolean remindPrayerRegeneration() { return true; }
-
-    @ConfigItem(keyName = "remindOtherPotions", name = "Remind: Other potions", description = "Remind when Menaphite remedy, moonlight potions or other raid consumables expire.", section = potionsSection, position = 14)
-    default boolean remindOtherPotions() { return true; }
 
     // ---- Inventory Items
 
-    @ConfigItem(keyName = "displayMode", name = "Cooldown style", description = "How cooldowns are rendered over inventory items.", section = inventoryStyleSection, position = 0)
+    @ConfigItem(keyName = "potionEffectsEnabled", name = "Potion timers", description = "Track potion effects (antifire, stamina, divine, anti-venom...) and show them on the items.", section = inventoryStyleSection, position = 0)
+    default boolean potionEffectsEnabled() { return true; }
+
+    @ConfigItem(keyName = "potionCooldownsEnabled", name = "Surge potion cooldown", description = "Show the Surge potion cooldown on the item.", section = inventoryStyleSection, position = 1)
+    default boolean potionCooldownsEnabled() { return true; }
+
+    @ConfigItem(keyName = "raidPotionsEnabled", name = "Raid supplies", description = "Show timers for overloads, smelling salts, liquid adrenaline, silk dressings and blessed crystal scarabs on the items.", section = inventoryStyleSection, position = 2)
+    default boolean raidPotionsEnabled() { return true; }
+
+    @ConfigItem(keyName = "foodCooldownsEnabled", name = "Eat & drink delays", description = "Show 3-tick eat, combo-eat and potion locks on inventory items.", section = inventoryStyleSection, position = 3)
+    default boolean foodCooldownsEnabled() { return true; }
+
+    @ConfigItem(keyName = "hunterMeatHealRing", name = "Hunter meat second heal", description = "After eating Hunter meat, count down its delayed second heal (7 ticks) on the item. Eating more Hunter meat before it lands replaces it. The eat delay itself is the normal 3 ticks.", section = inventoryStyleSection, position = 4)
+    default boolean hunterMeatHealRing() { return true; }
+
+    @ConfigItem(keyName = "hunterHealStyle", name = "Second heal style", description = "Draining outline: a thin outline around the meat that drains downward.<br>Outline after eat delay: the same outline, only once you can eat again.<br>Shrinking bar: a small bar under the meat that closes in on its center.", section = inventoryStyleSection, position = 5)
+    default HunterHealStyle hunterHealStyle() { return HunterHealStyle.OUTLINE; }
+
+    @ConfigItem(keyName = "displayMode", name = "Cooldown style", description = "How cooldowns are rendered over inventory items.", section = inventoryStyleSection, position = 6)
     default DisplayMode displayMode() { return DisplayMode.ITEM_FILL; }
 
     @Alpha
-    @ConfigItem(keyName = "cooldownOverlayColor", name = "Cooldown tint", description = "Color used for inventory item cooldown fills/circles.", section = inventoryStyleSection, position = 1)
+    @ConfigItem(keyName = "cooldownOverlayColor", name = "Cooldown tint", description = "Color used for inventory item cooldown fills/circles.", section = inventoryStyleSection, position = 7)
     default Color cooldownOverlayColor() { return new Color(0, 0, 0, 140); }
 
-    @ConfigItem(keyName = "showCooldownTimer", name = "Show timer text", description = "Draw remaining seconds over inventory items on cooldown.", section = inventoryStyleSection, position = 2)
+    @ConfigItem(keyName = "showCooldownTimer", name = "Show timer text", description = "Draw remaining seconds over inventory items on cooldown.", section = inventoryStyleSection, position = 8)
     default boolean showCooldownTimer() { return true; }
 
-    @ConfigItem(keyName = "readyStyle", name = "Ready animation", description = "Single flash: one fade-out. Pulse: repeating. Solid: steady. None: no ready highlight.", section = inventoryStyleSection, position = 3)
+    @ConfigItem(keyName = "readyStyle", name = "Ready animation", description = "Single flash: one fade-out. Pulse: repeating. Solid: steady. None: no ready highlight.", section = inventoryStyleSection, position = 9)
     default ReadyStyle readyStyle() { return ReadyStyle.PULSE; }
 
-    @ConfigItem(keyName = "borderStyle", name = "Ready border", description = "Outline style around inventory items whose cooldown just finished.", section = inventoryStyleSection, position = 4)
+    @ConfigItem(keyName = "borderStyle", name = "Ready border", description = "Outline style around inventory items whose cooldown just finished.", section = inventoryStyleSection, position = 10)
     default BorderStyle borderStyle() { return BorderStyle.BREATHING_GLOW; }
 
-    @ConfigItem(keyName = "animationMode", name = "Ready duration", description = "Timed: highlight for the duration below after the cooldown ends. Permanent: until the item is used again.", section = inventoryStyleSection, position = 5)
+    @ConfigItem(keyName = "animationMode", name = "Ready duration", description = "Timed: highlight for the duration below after the cooldown ends. Permanent: until the item is used again.", section = inventoryStyleSection, position = 11)
     default AnimationMode animationMode() { return AnimationMode.TIMED; }
 
     @Range(min = 1, max = 60)
     @Units(Units.SECONDS)
-    @ConfigItem(keyName = "readyDurationSeconds", name = "Timed duration", description = "How long the ready highlight lasts when Ready duration is Timed.", section = inventoryStyleSection, position = 6)
+    @ConfigItem(keyName = "readyDurationSeconds", name = "Timed duration", description = "How long the ready highlight lasts when Ready duration is Timed.", section = inventoryStyleSection, position = 12)
     default int readyDurationSeconds() { return 4; }
 
     @Alpha
-    @ConfigItem(keyName = "readyColor", name = "Ready color", description = "Color used for inventory item ready flash/outline.", section = inventoryStyleSection, position = 7)
+    @ConfigItem(keyName = "readyColor", name = "Ready color", description = "Color used for inventory item ready flash/outline.", section = inventoryStyleSection, position = 13)
     default Color readyColor() { return new Color(0, 255, 48, 210); }
 
-    @ConfigItem(keyName = "foodCooldownsEnabled", name = "Eat & drink delays", description = "Show 3-tick eat, combo-eat and potion locks on inventory items.", section = inventoryStyleSection, position = 8)
-    default boolean foodCooldownsEnabled() { return true; }
-
-    @ConfigItem(keyName = "hunterMeatHealRing", name = "Hunter meat second heal", description = "After eating Hunter meat, count down its delayed second heal (7 ticks) on the item. Eating more Hunter meat before it lands replaces it. The eat delay itself is the normal 3 ticks.", section = inventoryStyleSection, position = 9)
-    default boolean hunterMeatHealRing() { return true; }
-
-    @ConfigItem(keyName = "hunterHealStyle", name = "Second heal style", description = "Draining outline: a thin outline around the meat that drains downward.<br>Outline after eat delay: the same outline, only once you can eat again.<br>Shrinking bar: a small bar under the meat that closes in on its center.", section = inventoryStyleSection, position = 10)
-    default HunterHealStyle hunterHealStyle() { return HunterHealStyle.OUTLINE; }
-
-    @ConfigItem(keyName = "lowPrayerInventoryGlow", name = "Glow prayer restores", description = "Highlight prayer-restoring potions in your inventory when prayer is low.", section = inventoryStyleSection, position = 11)
+    @ConfigItem(keyName = "lowPrayerInventoryGlow", name = "Glow prayer restores", description = "Highlight prayer-restoring potions in your inventory when prayer is low.", section = inventoryStyleSection, position = 14)
     default boolean lowPrayerInventoryGlow() { return true; }
 
-    @ConfigItem(keyName = "lowPrayerGlowAnimation", name = "Prayer restore animation", description = "Pulse: the inventory restore glow pulses (its depth follows Motion strength). Steady: constant strength.", section = inventoryStyleSection, position = 12)
+    @ConfigItem(keyName = "lowPrayerGlowAnimation", name = "Prayer restore animation", description = "Pulse: the inventory restore glow pulses (its depth follows the Default style's Motion strength). Steady: constant strength.", section = inventoryStyleSection, position = 15)
     default GlowAnimation lowPrayerGlowAnimation() { return GlowAnimation.PULSE; }
 
-    // ---- Spellbook & Spec Orb
+    // ---- Spells & Spec Orb
 
-    @ConfigItem(keyName = "spellbookTabGlow", name = "Glow Magic tab", description = "Glow the Magic spellbook book icon when any tracked spell is ready.", section = spellbookSection, position = 0)
-    default boolean spellbookTabGlow() { return true; }
+    @ConfigItem(keyName = "spellsEnabled", name = "Track spells", description = "Turn every spell cooldown, glow and reminder on or off at once. Each spell also has its own switch in the side panel.", section = spellbookSection, position = 0)
+    default boolean spellsEnabled() { return true; }
 
-    @ConfigItem(keyName = "spellBorderStyle", name = "Spellbook glow style", description = "Glow style for ready spells and the Magic tab (independent of the inventory ready border).", section = spellbookSection, position = 1)
-    default BorderStyle spellBorderStyle() { return BorderStyle.BREATHING_GLOW; }
+    @ConfigItem(keyName = "spellOnlyInCombat", name = "Only remind in combat", description = "Only show expired spell/buff reminders while in combat.", section = spellbookSection, position = 1)
+    default boolean spellOnlyInCombat() { return true; }
 
-    @ConfigItem(keyName = "spellGlowAnimation", name = "Spellbook glow animation", description = "Pulse: the spell and Magic tab glow pulses (its depth follows Motion strength). Steady: constant strength.", section = spellbookSection, position = 2)
-    default GlowAnimation spellGlowAnimation() { return GlowAnimation.PULSE; }
+    @ConfigItem(keyName = "spellOnlyRemindAfterCast", name = "Only remind after cast", description = "Only remind when a spell expires after you cast it (prevents alerts on combat start for uncast spells).", section = spellbookSection, position = 2)
+    default boolean spellOnlyRemindAfterCast() { return true; }
 
-    @ConfigItem(keyName = "spellCooldownDisplayMode", name = "Spell cooldown style", description = "How remaining recast time is drawn over spell widgets.", section = spellbookSection, position = 3)
+    @Range(min = 5, max = 600)
+    @Units(Units.SECONDS)
+    @ConfigItem(keyName = "combatBreakReRemindSeconds", name = "Combat break re-remind", description = "After this long out of combat (counted from when combat ends, about 10 s after your last hit), re-entering combat shows ready-spell reminders again. Short enough to re-arm between boss kills or raid rooms.", section = spellbookSection, position = 3)
+    default int combatBreakReRemindSeconds() { return 120; }
+
+    @ConfigItem(keyName = "spellCooldownDisplayMode", name = "Spell cooldown style", description = "How remaining recast time is drawn over spell widgets.", section = spellbookSection, position = 4)
     default SpellCooldownDisplayMode spellCooldownDisplayMode() { return SpellCooldownDisplayMode.FILL_AND_TEXT; }
 
     @Alpha
-    @ConfigItem(keyName = "spellCooldownOverlayColor", name = "Spell cooldown tint", description = "Translucent tint drawn over spells while on cooldown.", section = spellbookSection, position = 4)
+    @ConfigItem(keyName = "spellCooldownOverlayColor", name = "Spell cooldown tint", description = "Translucent tint drawn over spells while on cooldown.", section = spellbookSection, position = 5)
     default Color spellCooldownOverlayColor() { return new Color(0, 0, 0, 145); }
 
-    @ConfigItem(keyName = "specOrbStyle", name = "Spec orb glow style", description = "Glow style around the special attack orb when it is ready. None turns it off.", section = spellbookSection, position = 5)
+    @ConfigItem(keyName = "spellbookTabGlow", name = "Glow Magic tab", description = "Glow the Magic spellbook book icon when any tracked spell is ready.", section = spellbookSection, position = 6)
+    default boolean spellbookTabGlow() { return true; }
+
+    @ConfigItem(keyName = "spellBorderStyle", name = "Spellbook glow style", description = "Glow style for ready spells and the Magic tab (independent of the inventory ready border).", section = spellbookSection, position = 7)
+    default BorderStyle spellBorderStyle() { return BorderStyle.BREATHING_GLOW; }
+
+    @ConfigItem(keyName = "spellGlowAnimation", name = "Spellbook glow animation", description = "Pulse: the spell and Magic tab glow pulses (its depth follows the Default style's Motion strength). Steady: constant strength.", section = spellbookSection, position = 8)
+    default GlowAnimation spellGlowAnimation() { return GlowAnimation.PULSE; }
+
+    @ConfigItem(keyName = "specOrbStyle", name = "Spec orb glow style", description = "Glow style around the special attack orb when it is ready. None turns it off.", section = spellbookSection, position = 9)
     default BorderStyle specOrbStyle() { return BorderStyle.SOFT_GLOW; }
 
-    @ConfigItem(keyName = "specOrbAnimation", name = "Spec orb glow animation", description = "Pulse: the spec orb glow pulses (its depth follows Motion strength). Steady: constant strength.", section = spellbookSection, position = 6)
+    @ConfigItem(keyName = "specOrbAnimation", name = "Spec orb glow animation", description = "Pulse: the spec orb glow pulses (its depth follows the Default style's Motion strength). Steady: constant strength.", section = spellbookSection, position = 10)
     default GlowAnimation specOrbAnimation() { return GlowAnimation.PULSE; }
-
-    // ---- Notifications
-
-    @ConfigItem(keyName = "lowHealthNotification", name = "Low health", description = "RuneLite notification (sound/tray/flash) when HP drops below the threshold.", section = notificationsSection, position = 0)
-    default Notification lowHealthNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "lowPrayerNotification", name = "Low prayer", description = "RuneLite notification (sound/tray/flash) when prayer drops below the threshold.", section = notificationsSection, position = 1)
-    default Notification lowPrayerNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "poisonNotification", name = "Poison", description = "RuneLite notification (sound / tray / flash) when you are poisoned.", section = notificationsSection, position = 2)
-    default Notification poisonNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "venomNotification", name = "Venom", description = "RuneLite notification (sound / tray / flash) when you are envenomed.", section = notificationsSection, position = 3)
-    default Notification venomNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "diseaseNotification", name = "Disease", description = "RuneLite notification (sound / tray / flash) when you are diseased.", section = notificationsSection, position = 4)
-    default Notification diseaseNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "idleNotification", name = "Idle", description = "RuneLite notification (sound, tray, flash - configurable) sent once at critical idle time.", section = notificationsSection, position = 5)
-    default Notification idleNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "specNotification", name = "Special attack ready", description = "RuneLite notification (sound/tray/flash) when special attack reaches the threshold.", section = notificationsSection, position = 6)
-    default Notification specNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "lowRunNotification", name = "Low run energy", description = "RuneLite notification (sound / tray / flash) when run energy drops below the threshold.", section = notificationsSection, position = 7)
-    default Notification lowRunNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "unpottedNotification", name = "Unpotted alert", description = "RuneLite notification (sound/tray/flash) when you are unpotted in combat.", section = notificationsSection, position = 8)
-    default Notification unpottedNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "heartNotification", name = "Heart", description = "RuneLite notification (sound/tray/flash) when your Heart is ready again.", section = notificationsSection, position = 9)
-    default Notification heartNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "buffNotification", name = "Potions", description = "RuneLite notification (sound/tray/flash) when a used potion buff expires.", section = notificationsSection, position = 10)
-    default Notification buffNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "boostNotification", name = "Boost potions", description = "RuneLite notification (sound / tray / flash) when a boost potion is ready to re-dose.", section = notificationsSection, position = 11)
-    default Notification boostNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellThrallNotification", name = "Resurrect Thrall", description = "RuneLite notification (sound / tray / flash) when Resurrect Thrall is ready to recast.", section = notificationsSection, position = 12)
-    default Notification spellThrallNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellDeathChargeNotification", name = "Death Charge", description = "RuneLite notification (sound / tray / flash) when Death Charge is ready to recast.", section = notificationsSection, position = 13)
-    default Notification spellDeathChargeNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellMarkOfDarknessNotification", name = "Mark of Darkness", description = "RuneLite notification (sound / tray / flash) when Mark of Darkness is ready to recast.", section = notificationsSection, position = 14)
-    default Notification spellMarkOfDarknessNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellWardOfArceuusNotification", name = "Ward of Arceuus", description = "RuneLite notification (sound / tray / flash) when Ward of Arceuus is ready to recast.", section = notificationsSection, position = 15)
-    default Notification spellWardOfArceuusNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellShadowVeilNotification", name = "Shadow Veil", description = "RuneLite notification (sound / tray / flash) when Shadow Veil is ready to recast.", section = notificationsSection, position = 16)
-    default Notification spellShadowVeilNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellCorruptionNotification", name = "Corruption", description = "RuneLite notification (sound / tray / flash) when Corruption is ready to recast.", section = notificationsSection, position = 17)
-    default Notification spellCorruptionNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellVengeanceNotification", name = "Vengeance", description = "RuneLite notification (sound / tray / flash) when Vengeance is ready to recast.", section = notificationsSection, position = 18)
-    default Notification spellVengeanceNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherNotification", name = "Vengeance Other", description = "RuneLite notification (sound / tray / flash) when Vengeance Other is ready to recast.", section = notificationsSection, position = 19)
-    default Notification spellVengeanceOtherNotification() { return Notification.OFF; }
-
-    @ConfigItem(keyName = "spellChargeNotification", name = "Charge", description = "RuneLite notification (sound / tray / flash) when Charge is ready to recast.", section = notificationsSection, position = 20)
-    default Notification spellChargeNotification() { return Notification.OFF; }
 
     // ---- Testing
 
@@ -525,9 +177,243 @@ public interface CombatAurasConfig extends Config
     default boolean debugPreviewSpellGrid() { return false; }
 
     // =========================================================================
-    // How each warning looks and how long it stays: edited in the side panel's Warnings tab (settings/WarningSettings),
-    // so hidden here. Being ordinary settings, they follow the profile and Reset.
+    // Everything about one warning, edited in the side panel's Warnings tab (settings/WarningSettings), so hidden here.
+    // Being ordinary settings, they follow the profile and Reset.
     // =========================================================================
+
+    @ConfigItem(keyName = "lowHealthEnabled", name = "", description = "", hidden = true)
+    default boolean lowHealthEnabled() { return true; }
+
+    @ConfigItem(keyName = "lowHealthThreshold", name = "", description = "", hidden = true)
+    default int lowHealthThreshold() { return 15; }
+
+    @ConfigItem(keyName = "lowHealthEscalation", name = "", description = "", hidden = true)
+    default int lowHealthEscalation() { return 60; }
+
+    @ConfigItem(keyName = "lowPrayerEnabled", name = "", description = "", hidden = true)
+    default boolean lowPrayerEnabled() { return true; }
+
+    @ConfigItem(keyName = "lowPrayerThreshold", name = "", description = "", hidden = true)
+    default int lowPrayerThreshold() { return 10; }
+
+    @ConfigItem(keyName = "lowPrayerEscalation", name = "", description = "", hidden = true)
+    default int lowPrayerEscalation() { return 60; }
+
+    @ConfigItem(keyName = "prayerActiveOnly", name = "", description = "", hidden = true)
+    default boolean prayerActiveOnly() { return true; }
+
+    @ConfigItem(keyName = "damageFeedbackEnabled", name = "", description = "", hidden = true)
+    default boolean damageFeedbackEnabled() { return true; }
+
+    @ConfigItem(keyName = "damageMinAmount", name = "", description = "", hidden = true)
+    default int damageMinAmount() { return 0; }
+
+    @ConfigItem(keyName = "damageScaleWithHp", name = "", description = "", hidden = true)
+    default boolean damageScaleWithHp() { return true; }
+
+    @ConfigItem(keyName = "poisonEnabled", name = "", description = "", hidden = true)
+    default boolean poisonEnabled() { return true; }
+
+    @ConfigItem(keyName = "remindAntipoison", name = "", description = "", hidden = true)
+    default boolean remindAntipoison() { return true; }
+
+    @ConfigItem(keyName = "venomEnabled", name = "", description = "", hidden = true)
+    default boolean venomEnabled() { return true; }
+
+    @ConfigItem(keyName = "remindAntivenom", name = "", description = "", hidden = true)
+    default boolean remindAntivenom() { return true; }
+
+    @ConfigItem(keyName = "diseaseEnabled", name = "", description = "", hidden = true)
+    default boolean diseaseEnabled() { return true; }
+
+    @ConfigItem(keyName = "idleEnabled", name = "", description = "", hidden = true)
+    default boolean idleEnabled() { return true; }
+
+    @ConfigItem(keyName = "idleOnlyInCombat", name = "", description = "", hidden = true)
+    default boolean idleOnlyInCombat() { return false; }
+
+    @ConfigItem(keyName = "idleStartSeconds", name = "", description = "", hidden = true)
+    default int idleStartSeconds() { return 5; }
+
+    @ConfigItem(keyName = "idleCriticalSeconds", name = "", description = "", hidden = true)
+    default int idleCriticalSeconds() { return 8; }
+
+    @ConfigItem(keyName = "specEnabled", name = "", description = "", hidden = true)
+    default boolean specEnabled() { return false; }
+
+    @ConfigItem(keyName = "specThresholdPercent", name = "", description = "", hidden = true)
+    default int specThresholdPercent() { return 100; }
+
+    @ConfigItem(keyName = "specOnlyInCombat", name = "", description = "", hidden = true)
+    default boolean specOnlyInCombat() { return true; }
+
+    @ConfigItem(keyName = "lowRunEnabled", name = "", description = "", hidden = true)
+    default boolean lowRunEnabled() { return true; }
+
+    @ConfigItem(keyName = "lowRunThreshold", name = "", description = "", hidden = true)
+    default int lowRunThreshold() { return 10; }
+
+    @ConfigItem(keyName = "lowRunOnlyInCombat", name = "", description = "", hidden = true)
+    default boolean lowRunOnlyInCombat() { return false; }
+
+    @ConfigItem(keyName = "spellThrallEnabled", name = "", description = "", hidden = true)
+    default boolean spellThrallEnabled() { return true; }
+
+    @ConfigItem(keyName = "thrallRemindOnCombatStart", name = "", description = "", hidden = true)
+    default boolean thrallRemindOnCombatStart() { return true; }
+
+    @ConfigItem(keyName = "spellDeathChargeEnabled", name = "", description = "", hidden = true)
+    default boolean spellDeathChargeEnabled() { return true; }
+
+    @ConfigItem(keyName = "spellMarkOfDarknessEnabled", name = "", description = "", hidden = true)
+    default boolean spellMarkOfDarknessEnabled() { return true; }
+
+    @ConfigItem(keyName = "spellWardOfArceuusEnabled", name = "", description = "", hidden = true)
+    default boolean spellWardOfArceuusEnabled() { return false; }
+
+    @ConfigItem(keyName = "spellShadowVeilEnabled", name = "", description = "", hidden = true)
+    default boolean spellShadowVeilEnabled() { return true; }
+
+    @ConfigItem(keyName = "spellShadowVeilContext", name = "", description = "", hidden = true)
+    default ReminderContext spellShadowVeilContext() { return ReminderContext.THIEVING; }
+
+    @ConfigItem(keyName = "spellCorruptionEnabled", name = "", description = "", hidden = true)
+    default boolean spellCorruptionEnabled() { return false; }
+
+    @ConfigItem(keyName = "spellVengeanceEnabled", name = "", description = "", hidden = true)
+    default boolean spellVengeanceEnabled() { return true; }
+
+    @ConfigItem(keyName = "spellChargeEnabled", name = "", description = "", hidden = true)
+    default boolean spellChargeEnabled() { return false; }
+
+    @ConfigItem(keyName = "spellChargeNeedsGodCape", name = "", description = "", hidden = true)
+    default boolean spellChargeNeedsGodCape() { return true; }
+
+    @ConfigItem(keyName = "boostPotionsEnabled", name = "", description = "", hidden = true)
+    default boolean boostPotionsEnabled() { return true; }
+
+    @ConfigItem(keyName = "boostRedoseAttack", name = "", description = "", hidden = true)
+    default int boostRedoseAttack() { return 5; }
+
+    @ConfigItem(keyName = "boostRedoseStrength", name = "", description = "", hidden = true)
+    default int boostRedoseStrength() { return 5; }
+
+    @ConfigItem(keyName = "boostRedoseDefence", name = "", description = "", hidden = true)
+    default int boostRedoseDefence() { return 5; }
+
+    @ConfigItem(keyName = "boostRedoseRanged", name = "", description = "", hidden = true)
+    default int boostRedoseRanged() { return 3; }
+
+    @ConfigItem(keyName = "boostRedoseMagic", name = "", description = "", hidden = true)
+    default int boostRedoseMagic() { return 5; }
+
+    @ConfigItem(keyName = "boostOnlyInCombat", name = "", description = "", hidden = true)
+    default boolean boostOnlyInCombat() { return true; }
+
+    @ConfigItem(keyName = "boostAfterDrain", name = "", description = "", hidden = true)
+    default DrainReminder boostAfterDrain() { return DrainReminder.OUTLINE; }
+
+    @ConfigItem(keyName = "unpottedEnabled", name = "", description = "", hidden = true)
+    default boolean unpottedEnabled() { return false; }
+
+    @ConfigItem(keyName = "unpottedThreshold", name = "", description = "", hidden = true)
+    default int unpottedThreshold() { return 1; }
+
+    @ConfigItem(keyName = "heartsEnabled", name = "", description = "", hidden = true)
+    default boolean heartsEnabled() { return true; }
+
+    @ConfigItem(keyName = "heartOnlyInCombat", name = "", description = "", hidden = true)
+    default boolean heartOnlyInCombat() { return false; }
+
+    @ConfigItem(keyName = "potionRemindersEnabled", name = "", description = "", hidden = true)
+    default boolean potionRemindersEnabled() { return true; }
+
+    @ConfigItem(keyName = "buffOnlyInCombat", name = "", description = "", hidden = true)
+    default boolean buffOnlyInCombat() { return true; }
+
+    @ConfigItem(keyName = "remindStamina", name = "", description = "", hidden = true)
+    default boolean remindStamina() { return true; }
+
+    @ConfigItem(keyName = "remindAntifire", name = "", description = "", hidden = true)
+    default boolean remindAntifire() { return true; }
+
+    @ConfigItem(keyName = "remindDivine", name = "", description = "", hidden = true)
+    default boolean remindDivine() { return true; }
+
+    @ConfigItem(keyName = "remindRaidBoosts", name = "", description = "", hidden = true)
+    default boolean remindRaidBoosts() { return true; }
+
+    @ConfigItem(keyName = "remindSurge", name = "", description = "", hidden = true)
+    default boolean remindSurge() { return true; }
+
+    @ConfigItem(keyName = "remindGoading", name = "", description = "", hidden = true)
+    default boolean remindGoading() { return true; }
+
+    @ConfigItem(keyName = "remindPrayerRegeneration", name = "", description = "", hidden = true)
+    default boolean remindPrayerRegeneration() { return true; }
+
+    @ConfigItem(keyName = "remindOtherPotions", name = "", description = "", hidden = true)
+    default boolean remindOtherPotions() { return true; }
+
+    @ConfigItem(keyName = "lowHealthNotification", name = "", description = "", hidden = true)
+    default Notification lowHealthNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "lowPrayerNotification", name = "", description = "", hidden = true)
+    default Notification lowPrayerNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "poisonNotification", name = "", description = "", hidden = true)
+    default Notification poisonNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "venomNotification", name = "", description = "", hidden = true)
+    default Notification venomNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "diseaseNotification", name = "", description = "", hidden = true)
+    default Notification diseaseNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "idleNotification", name = "", description = "", hidden = true)
+    default Notification idleNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "specNotification", name = "", description = "", hidden = true)
+    default Notification specNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "lowRunNotification", name = "", description = "", hidden = true)
+    default Notification lowRunNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "unpottedNotification", name = "", description = "", hidden = true)
+    default Notification unpottedNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "heartNotification", name = "", description = "", hidden = true)
+    default Notification heartNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "buffNotification", name = "", description = "", hidden = true)
+    default Notification buffNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "boostNotification", name = "", description = "", hidden = true)
+    default Notification boostNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellThrallNotification", name = "", description = "", hidden = true)
+    default Notification spellThrallNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellDeathChargeNotification", name = "", description = "", hidden = true)
+    default Notification spellDeathChargeNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellMarkOfDarknessNotification", name = "", description = "", hidden = true)
+    default Notification spellMarkOfDarknessNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellWardOfArceuusNotification", name = "", description = "", hidden = true)
+    default Notification spellWardOfArceuusNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellShadowVeilNotification", name = "", description = "", hidden = true)
+    default Notification spellShadowVeilNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellCorruptionNotification", name = "", description = "", hidden = true)
+    default Notification spellCorruptionNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellVengeanceNotification", name = "", description = "", hidden = true)
+    default Notification spellVengeanceNotification() { return Notification.OFF; }
+
+    @ConfigItem(keyName = "spellChargeNotification", name = "", description = "", hidden = true)
+    default Notification spellChargeNotification() { return Notification.OFF; }
 
     @ConfigItem(keyName = "healthPulseStrength", name = "", description = "", hidden = true)
     default int healthPulseStrength() { return 60; }
@@ -885,27 +771,6 @@ public interface CombatAurasConfig extends Config
 
     @ConfigItem(keyName = "spellVengeanceDurationSeconds", name = "", description = "", hidden = true)
     default int spellVengeanceDurationSeconds() { return 12; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherLeadSeconds", name = "", description = "", hidden = true)
-    default int spellVengeanceOtherLeadSeconds() { return 0; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherPulse", name = "", description = "", hidden = true)
-    default int spellVengeanceOtherPulse() { return 0; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherColor", name = "", description = "", hidden = true)
-    default Color spellVengeanceOtherColor() { return new Color(235, 190, 60, 200); }
-
-    @ConfigItem(keyName = "spellVengeanceOtherGlow", name = "", description = "", hidden = true)
-    default boolean spellVengeanceOtherGlow() { return true; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherShower", name = "", description = "", hidden = true)
-    default boolean spellVengeanceOtherShower() { return true; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherSpellbook", name = "", description = "", hidden = true)
-    default boolean spellVengeanceOtherSpellbook() { return true; }
-
-    @ConfigItem(keyName = "spellVengeanceOtherDurationSeconds", name = "", description = "", hidden = true)
-    default int spellVengeanceOtherDurationSeconds() { return 12; }
 
     @ConfigItem(keyName = "spellChargeLeadSeconds", name = "", description = "", hidden = true)
     default int spellChargeLeadSeconds() { return 0; }

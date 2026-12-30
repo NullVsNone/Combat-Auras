@@ -8,17 +8,19 @@ All notable changes to Combat Auras. Dates are UTC.
 
 - Everything that changed what a click does: *Recast protection* on spells, *Re-dose protection* on potions and the *Menaphite divine guard*, with their settings. The plugin now only displays things; left-clicks on spells and potions are exactly the game's own.
 - The PvP freeze warning.
+- The Vengeance Other tracker.
 - *Apply preset*.
 - The *Debug preview* checkbox in every section, and *Preview intensity*. Each warning has a *Preview* button in the side panel instead.
 - *Shared screen glow*, *Shared shower icons*, *Shared spellbook glow*, *Glow spec orb* and the idle *Auto-hide* switch, which another setting already covered. Anything you had turned off stays off.
 
 ### Changed
 
-- **Simpler settings**: the settings page went from 300 settings in 29 sections to 131 in 11. It now holds what to warn you about and when. How each warning looks (color, glow, icons, heartbeat pulse, visual style), how early it starts and how long it stays moved to a new *Warnings* tab in the side panel. *Icon Shower* is part of *General Display*, and every notification is under *Notifications*. Your settings are kept.
+- **Simpler settings**: the settings page went from 300 settings in 29 sections to 39 in 4. Everything about one warning is now in one place, a new *Warnings* tab in the side panel: its on/off switch, when it shows, its RuneLite notification and how it looks. The settings page keeps what applies everywhere, such as how cooldowns are drawn on items and spells. Your settings are kept.
+- **Default style**: the look that warnings share (glow edges, intensity, motion, icon shower) moved from *General Display* to a *Default* style on the side panel's *Styles* tab. Everything uses it unless you pick another style. New players get it automatically, and yours starts out as you had it.
 - Screen glows and showering icons fade away over 0.6 seconds when they end (re-potted, no longer idle and so on) instead of vanishing. Icons of a reminder that ends fade where they are, and the other icons no longer jump.
 - New defaults tuned from play-testing: lower Low HP (15), Low Prayer (10) and Low Run (10) thresholds, Low Run on, Unpotted off, Shadow Veil on, re-dose levels of +5 (+3 Ranged), short *Warn early* leads for thrall, stamina, antifire, divine, heart and boosts, and a 2-minute combat-break re-remind. Existing users keep their own settings.
-- **Boost potions → After a brew drain** (new): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder. A divine potion, overload or smelling salts running out is not a drain and keeps the full reminder.
-- **Food → Second heal style** (new): the Hunter meat second heal is now a thin amber outline around the meat that drains downward, instead of the small corner ring. Also available: the same outline only once the eat delay ends, or a small bar under the meat that closes in on its center.
+- **Boost potions → After a brew drain** (new, on the *Warnings* tab): when a brew or other drain, not decay, takes a boost below its re-dose level, choose the full reminder, the inventory outline only (default), or no reminder. The screen glow, icon shower and notification stay quiet unless you pick the full reminder. A divine potion, overload or smelling salts running out is not a drain and keeps the full reminder.
+- **Inventory Items → Second heal style** (new): the Hunter meat second heal is now a thin amber outline around the meat that drains downward, instead of the small corner ring. Also available: the same outline only once the eat delay ends, or a small bar under the meat that closes in on its center.
 - Inventory border default is *Breathing glow*. The *Animated border* style is removed; anyone who had it falls back to the default.
 - Guthixian root has no cooldown or timer on it any more: it is a free all-in-one supply, so drink it whenever you want the boost.
 
@@ -51,8 +53,8 @@ All notable changes to Combat Auras. Dates are UTC.
   can glow on every edge while Thrall glows only at the top and bottom. Custom messages can use them too. When several
   styles show at once, each edge is drawn once by the strongest style using it. Icon count and size stay shared.
   This replaces the *Visual Style 1-4* sections and the *Visual style* dropdowns; your settings are carried over.
-- Everyone starts with four styles: Style 1 is full-screen and urgent, Style 2 top-and-bottom and subtle, Style 3 every
-  edge with icons sweeping in from the right, Style 4 starts like the shared settings.
+- Everyone starts with the *Default* style and three more: Style 1 is full-screen and urgent, Style 2 top-and-bottom and
+  subtle, Style 3 every edge with icons sweeping in from the right.
 - Chambers of Xeric elder, twisted and kodai potions (all three strengths) as boost potions.
 - Thrall reminders need the Book of the Dead in the inventory or worn.
 - *Hunter meat second heal* (Food): counts down the delayed second heal on the item.

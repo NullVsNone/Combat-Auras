@@ -16,7 +16,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 
-/** The side panel's Warnings tab: how each warning, spell and reminder looks. Swing thread only. */
+/** The side panel's Warnings tab: every warning, spell and reminder. Swing thread only. */
 @Singleton
 public class WarningsPanel extends SectionPanel
 {
@@ -42,7 +42,7 @@ public class WarningsPanel extends SectionPanel
     @Override
     void build()
     {
-        JLabel title = new JLabel("How each warning looks");
+        JLabel title = new JLabel("Tick what to be warned about");
         title.setForeground(Color.WHITE);
         title.setBorder(new EmptyBorder(1, 0, 5, 0));
         add(title);

@@ -12,7 +12,6 @@ import com.combatauras.model.PotionEffect;
 import com.combatauras.model.ReminderContext;
 import com.combatauras.model.ReminderFamily;
 import com.combatauras.model.ReadyStyle;
-import com.combatauras.model.ShowerStartLocation;
 import com.combatauras.model.SpellCooldownDisplayMode;
 import com.combatauras.model.StatusEffect;
 import com.combatauras.style.StyleSet;
@@ -38,26 +37,11 @@ public final class SettingsSnapshot
     public final boolean allowScreenGlows;
     public final boolean allowIconShowers;
     public final boolean allowItemGlows;
-    public final float effectIntensity;
-    public final float edgeDepth;
-    public final float screenTint;
-    public final float motionStrength;
     public final GlowColorMode glowColorMode;
-    public final boolean glowTop;
-    public final boolean glowBottom;
-    public final boolean glowLeft;
-    public final boolean glowRight;
-
-    // ---- icon shower
-    public final ShowerStartLocation showerStartLocation;
-    public final float showerScreenFraction;
     public final int showerMaxIcons;
     public final int showerIconSize;
-    public final float showerSpeed;
-    public final float showerOpacity;
-
-    /** The look from the settings page; the rest are in {@link #styles}. */
-    private final VisualProfile sharedProfile;
+    /** The default style's, for the glows on items and spells: those have no style of their own. */
+    public final float motionStrength;
     private final StyleSet styles;
 
     // ---- item & spellbook icons (drawn every frame per visible item; "allow item glows" is folded in)
@@ -156,26 +140,10 @@ public final class SettingsSnapshot
         allowScreenGlows = c.allowScreenGlows();
         allowIconShowers = c.allowIconShowers();
         allowItemGlows = c.allowItemGlows();
-        effectIntensity = c.effectIntensity() / 100f;
-        edgeDepth = c.edgeDepth() / 100f;
-        screenTint = c.screenTint() / 100f;
-        motionStrength = c.motionStrength() / 100f;
         glowColorMode = c.glowColorMode();
-        glowTop = c.glowTop();
-        glowBottom = c.glowBottom();
-        glowLeft = c.glowLeft();
-        glowRight = c.glowRight();
-
-        showerStartLocation = c.showerStartLocation();
-        showerScreenFraction = Math.max(0.10f, Math.min(1.0f, c.showerScreenPercent() / 100f));
         showerMaxIcons = c.spellShowerMaxIcons();
         showerIconSize = c.spellShowerIconSize();
-        showerSpeed = c.spellShowerSpeed() / 100f;
-        showerOpacity = Math.max(0.10f, Math.min(1f, c.showerOpacity() / 100f));
-
-        sharedProfile = new VisualProfile(glowTop, glowBottom, glowLeft, glowRight, c.effectIntensity(), c.edgeDepth(),
-            c.screenTint(), c.motionStrength(), showerStartLocation, c.showerScreenPercent(), c.spellShowerSpeed(),
-            c.showerOpacity());
+        motionStrength = styles.profile(StyleSet.DEFAULT).motion;
 
         iconGlowStrength = Math.max(0.25f, Math.min(2f, c.iconGlowStrength() / 100f));
         cooldownStyle = c.displayMode();
@@ -283,7 +251,7 @@ public final class SettingsSnapshot
         return new SettingsSnapshot(config, styles);
     }
 
-    /** With no visual styles: everything uses the shared look. */
+    /** Everything uses the default style, as a new player gets it. */
     public static SettingsSnapshot of(CombatAurasConfig config)
     {
         return of(config, StyleSet.EMPTY);
@@ -471,18 +439,18 @@ public final class SettingsSnapshot
         return familyPulse[index];
     }
 
-    /** How many looks there are: the shared one (index 0) and every visual style. */
+    /** How many visual styles there are; index 0 is the default one. */
     public int profileCount()
     {
-        return 1 + styles.size();
+        return styles.size();
     }
 
     public VisualProfile profile(int index)
     {
-        return index == StyleSet.SHARED ? sharedProfile : styles.profile(index);
+        return styles.profile(index);
     }
 
-    /** Index for {@link #profile} of the style with this ID; the shared look when there is none. */
+    /** Index for {@link #profile} of the style with this ID; the default one when there is none. */
     public int styleIndex(int styleId)
     {
         return styles.indexOf(styleId);

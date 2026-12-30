@@ -70,7 +70,7 @@ public class SharingTest
         Assert.assertEquals("a new number", 2, got.slot);
         Assert.assertEquals(77, b.styles.find(got.styleId).depth);
         Assert.assertEquals(0, b.messages.all().get(2).styleId);
-        Assert.assertEquals("only the style that is used", 5, b.styles.all().size());
+        Assert.assertEquals("only the style that is used", 4, b.styles.all().size());
         Assert.assertTrue("saved", b.messageStore.data.get("customMessages").contains("Olm"));
     }
 
@@ -82,18 +82,32 @@ public class SharingTest
         String same = a.sharing.exportStyles(a.styles.all());
         Assert.assertTrue(b.sharing.read(same).isEmpty());
         b.receive(a.sharing.exportMessages(List.of(a.message("Uses style 3", 3))));
-        Assert.assertEquals(4, b.styles.all().size());
+        Assert.assertEquals(3, b.styles.all().size());
         Assert.assertEquals("linked to their own copy", 3, b.messages.all().get(0).styleId);
 
         a.styles.find(2).tint = 50;
         a.styles.save();
         String changed = a.sharing.exportStyles(List.of(a.styles.find(2)));
         b.receive(changed);
-        Assert.assertEquals(5, b.styles.all().size());
-        Assert.assertEquals("Style 2 (imported)", b.styles.find(5).name);
+        Assert.assertEquals(4, b.styles.all().size());
+        Assert.assertEquals("Style 2 (imported)", b.styles.find(4).name);
         Assert.assertEquals("theirs is untouched", 0, b.styles.find(2).tint);
         Assert.assertTrue("importing it twice adds it once", b.sharing.read(changed).isEmpty());
-        Assert.assertSame("nothing starts using it by itself", VisualStyle.SHARED, b.styles.styleOf(StyleUse.LOW_HEALTH));
+        Assert.assertSame("nothing starts using it by itself", b.styles.defaultStyle(), b.styles.styleOf(StyleUse.LOW_HEALTH));
+    }
+
+    @Test
+    public void theDefaultStyleArrivesAsAnotherStyle()
+    {
+        Player a = new Player();
+        Player b = new Player();
+        Assert.assertTrue("the same as theirs", b.sharing.read(a.sharing.exportStyles(List.of(a.styles.defaultStyle()))).isEmpty());
+        a.styles.defaultStyle().depth = 60;
+        a.styles.save();
+        b.receive(a.sharing.exportStyles(List.of(a.styles.defaultStyle())));
+        Assert.assertEquals(20, b.styles.defaultStyle().depth);
+        Assert.assertEquals("Default (imported)", b.styles.find(4).name);
+        Assert.assertEquals(60, b.styles.find(4).depth);
     }
 
     @Test
@@ -132,8 +146,8 @@ public class SharingTest
             + "\"styles\":[{\"id\":-1,\"name\":\"" + html + "\",\"depth\":5000}]}");
         CustomMessage m = b.messages.all().get(0);
         Assert.assertEquals("<img src='http://example.com/x.png'>", m.name);
-        Assert.assertFalse(b.styles.find(5).name.toLowerCase().startsWith("<html>"));
-        Assert.assertEquals(100, b.styles.find(5).depth);
+        Assert.assertFalse(b.styles.find(4).name.toLowerCase().startsWith("<html>"));
+        Assert.assertEquals(100, b.styles.find(4).depth);
         Assert.assertEquals(1, m.slot);
         Assert.assertEquals(0, m.styleId);
         Assert.assertEquals(CustomMessage.MAX_DURATION_SECONDS, m.durationSeconds);

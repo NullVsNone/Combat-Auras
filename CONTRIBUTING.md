@@ -6,9 +6,10 @@ and what you expected matter most.
 ## Before opening a pull request
 1. `./gradlew build` passes (Java 11).
 2. New behaviour has a unit test. Trackers are tested headless through `FakeClient` (see `src/test`).
-3. The settings page holds what to warn about and when (on/off, thresholds, conditions, notifications). How one warning
-   looks, how early it starts and how long it stays goes in the side panel's Warnings tab: a `hidden` config item with a
-   row in `settings/WarningSettings`. `WarningSettingsTest` checks that every hidden item is there.
+3. Each setting is in one place. Everything about a single warning (on/off, thresholds, conditions, notification, look)
+   goes in the side panel's Warnings tab: a `hidden` config item with a row in `settings/WarningSettings`, and
+   `WarningSettingsTest` checks that every hidden item is there. The look warnings share is the *Default* visual style.
+   The settings page only holds what applies to more than one warning.
 4. No reflection, threads, file or network IO in plugin code (Plugin Hub rules).
 5. Update `CHANGELOG.md`. Keep `README.md` for players; technical details go in `docs/` or here.
 
@@ -34,7 +35,7 @@ Each tracked thing is defined once:
   of `MessageTrigger`s (behind a `volatile` reference) for the client thread. The JSON field names are a saved format:
   add new ones with a default, never rename or repurpose one.
 - **Visual styles:** the same, with `VisualStyles` and an immutable `StyleSet`, which `SettingsSnapshot` includes. The
-  `StyleUse` names are saved too.
+  default style always exists and has ID 0. The `StyleUse` names are saved too.
 - **Exports:** `Sharing` reuses those two JSON formats. Its text comes from strangers, so everything read goes through
   `sanitize()`, and names through `DisplayName` (Swing draws a label starting with `<html>` as a web page).
 - **Per game tick:** trackers update first, then the reminder pipeline, then the status overlay's sampled values,

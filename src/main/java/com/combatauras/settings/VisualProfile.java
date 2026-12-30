@@ -3,8 +3,7 @@ package com.combatauras.settings;
 import com.combatauras.model.ShowerStartLocation;
 
 /**
- * The resolved look of one visual style (the shared settings, or one from the side panel): which screen edges glow and how
- * strongly, and how its icon shower moves. Immutable; held by {@link SettingsSnapshot}.
+ * The resolved look of one visual style: which screen edges glow and how strongly, and how its icon shower moves. Immutable; held by {@link SettingsSnapshot}.
  */
 public final class VisualProfile
 {

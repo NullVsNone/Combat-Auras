@@ -29,7 +29,7 @@ public final class CustomMessage
     public boolean glow = true;
     /** Heartbeat strength in percent; 0 is steady. */
     public int pulse;
-    /** The visual style it uses; 0 for the shared look. */
+    /** The visual style it uses; 0 for the default one. */
     public int styleId;
     /** What an earlier version saved instead of {@link #styleId}. */
     private String style;

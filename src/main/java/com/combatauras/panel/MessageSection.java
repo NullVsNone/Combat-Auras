@@ -49,7 +49,7 @@ class MessageSection extends EditorSection
             spinner(message.pulse, 0, 100, v -> message.pulse = v));
         row("Duration", "Seconds it stays up after it last triggered.",
             spinner(message.durationSeconds, 1, CustomMessage.MAX_DURATION_SECONDS, v -> message.durationSeconds = v));
-        row("Visual style", "Which look this message uses: the shared look from the plugin's settings, or a style from the Styles tab.",
+        row("Visual style", "Which look this message uses. They are on the Styles tab.",
             styleBox(styles, styles.find(message.styleId), COMBO_BOX_WIDTH, v -> message.styleId = v.id));
 
         row("Shower icon", "Shower an item or a game sprite down the screen (needs Allow icon showers).",
